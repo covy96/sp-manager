@@ -58,6 +58,26 @@ function Toggle({ checked, onChange, disabled = false }) {
   );
 }
 
+// Campo orario con bozza locale: salva solo all'uscita dal campo (o Invio).
+// Salvare a ogni tasto ri-ordinava la lista e ricreava l'input mentre era in
+// modifica, e Safari andava in crash ("Si è verificato ripetutamente un errore").
+function TaskOrarioInput({ value, label, onCommit }) {
+  const { T } = useTheme();
+  const [draft, setDraft] = useState(value);
+  useEffect(() => { setDraft(value); }, [value]);
+  const commit = () => {
+    if (/^\d{1,2}:\d{2}$/.test(draft) && draft !== value) onCommit(draft);
+    else setDraft(value);
+  };
+  return (
+    <input type="time" value={draft} aria-label={label}
+      onChange={e => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      style={{ border: 'none', background: 'transparent', color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', padding: '3px 0' }} />
+  );
+}
+
 export default function NotifichePage() {
   const { T } = useTheme();
   const showToast = useToast();
@@ -221,10 +241,9 @@ export default function NotifichePage() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 {taskOrari.map((t, i) => (
-                  <div key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 999, padding: '2px 4px 2px 10px' }}>
-                    <input type="time" step={300} value={t} aria-label={`Orario avviso ${i + 1}`}
-                      onChange={e => e.target.value && saveTaskOrari(taskOrari.map((x, j) => j === i ? e.target.value : x))}
-                      style={{ border: 'none', background: 'transparent', color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', padding: '3px 0' }} />
+                  <div key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 999, padding: '2px 4px 2px 10px' }}>
+                    <TaskOrarioInput value={t} label={`Orario avviso ${i + 1}`}
+                      onCommit={v => saveTaskOrari(taskOrari.map((x, j) => j === i ? v : x))} />
                     {taskOrari.length > 1 ? (
                       <button type="button" aria-label={`Togli ${t}`} onClick={() => saveTaskOrari(taskOrari.filter((_, j) => j !== i))}
                         style={{ width: 22, height: 22, borderRadius: '50%', border: 'none', background: 'transparent', color: T.muted, cursor: 'pointer', fontSize: 14, lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
