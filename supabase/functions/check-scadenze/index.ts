@@ -1,6 +1,6 @@
 // supabase/functions/check-scadenze/index.ts
 // Cron giornaliero (es. ogni giorno alle 08:00 Europe/Rome)
-// Controlla: task in scadenza oggi, task scadute, proforma in scadenza, commesse con residuo >60gg,
+// Controlla: proforma in scadenza, commesse con residuo >60gg,
 // offerte ancora "In attesa" dopo 30 e 60 giorni
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -119,64 +119,8 @@ async function notify({
 }
 
 // ── 1. Task in scadenza oggi / scadute ───────────────────────────────────────
-// Raggruppa per utente: una sola notifica di tipo "task_scadenza_oggi" e una
-// di tipo "task_scaduta" per utente, con elenco dei titoli nel messaggio.
-
-async function checkTaskScadenze() {
-  const { data: tasks, error } = await db
-    .from("tasks")
-    .select("id, title, studio, project_id, assigned_member, data_pianificata, status")
-    .lte("data_pianificata", todayISO)
-    .neq("status", "completed")
-    .is("deleted_at", null)
-    .not("assigned_member", "is", null)
-    .not("data_pianificata", "is", null);
-
-  if (error) { console.error("[tasks]", error.message); return; }
-  if (!tasks?.length) return;
-
-  const memberIds = [...new Set(tasks.map((t) => t.assigned_member))];
-  const { data: members } = await db
-    .from("team_members")
-    .select("id, user_email, studio")
-    .in("id", memberIds);
-
-  const emailByMemberId: Record<string, string> = {};
-  const studioByMemberId: Record<string, string> = {};
-  (members ?? []).forEach((m) => {
-    emailByMemberId[m.id] = m.user_email;
-    studioByMemberId[m.id] = m.studio;
-  });
-
-  // Raggruppa: { "studioId|userEmail|type" → task[] }
-  type TaskGroup = { studioId: string; userEmail: string; type: string; tasks: typeof tasks };
-  const groups: Record<string, TaskGroup> = {};
-
-  for (const task of tasks) {
-    const userEmail = emailByMemberId[task.assigned_member];
-    if (!userEmail) continue;
-    const studioId = task.studio;
-    const type = task.data_pianificata === todayISO ? "task_scadenza_oggi" : "task_scaduta";
-    const key = `${studioId}|${userEmail}|${type}`;
-    if (!groups[key]) groups[key] = { studioId, userEmail, type, tasks: [] };
-    groups[key].tasks.push(task);
-  }
-
-  for (const g of Object.values(groups)) {
-    const isToday = g.type === "task_scadenza_oggi";
-    const n = g.tasks.length;
-    const titoli = g.tasks.map((t) => `"${t.title}"`).join(", ");
-    const title = isToday
-      ? `${n} task in scadenza oggi`
-      : `${n} task scadut${n === 1 ? "a" : "e"}`;
-    const message = isToday
-      ? `${n === 1 ? "La task" : "Le task"} ${titoli} ${n === 1 ? "scade" : "scadono"} oggi`
-      : `${n === 1 ? "La task" : "Le task"} ${titoli} ${n === 1 ? "è scaduta" : "sono scadute"} e non ancora completate`;
-    const link = g.tasks[0].project_id ? `/progetti/${g.tasks[0].project_id}` : "/scrivania";
-
-    await notify({ studioId: g.studioId, userEmail: g.userEmail, type: g.type, title, message, link });
-  }
-}
+// Spostati in check-promemoria (ogni 5 minuti): partono agli orari che ogni
+// utente sceglie in Impostazioni → Notifiche (notification_preferences.task_orari).
 
 // ── 2. Proforma in scadenza ───────────────────────────────────────────────────
 
@@ -401,7 +345,6 @@ serve(async (req) => {
   try {
     console.log(`[check-scadenze] avvio per data ${todayISO}`);
     await Promise.all([
-      checkTaskScadenze(),
       checkProformaScadenze(),
       checkCommesseResiduo(),
       checkOfferteInAttesa(),

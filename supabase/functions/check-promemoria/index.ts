@@ -9,6 +9,10 @@
 // Qui c'è anche il promemoria "compila le ore": dal lunedì al venerdì, all'orario
 // scelto in Impostazioni → Notifiche (default 18:00), avvisa chi oggi non ha ancora
 // inserito ore nel timesheet. Solo per chi ha usato il timesheet negli ultimi 30 giorni.
+//
+// E gli avvisi riepilogo "task in scadenza oggi" / "task scadute": partono agli orari
+// che ogni utente sceglie in Impostazioni → Notifiche (notification_preferences.task_orari,
+// es. ["08:00","14:00"]; default 08:00). Prima partivano da check-scadenze alle 8 per tutti.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -69,12 +73,13 @@ function romeNow(): { dateISO: string; minutes: number } {
   return { dateISO, minutes };
 }
 
-/** Crea notifica in DB + invia push. Gestisce preferenze e dedup (non duplica se già inviata oggi). */
+/** Crea notifica in DB + invia push. Gestisce preferenze e dedup (non duplica se già inviata oggi;
+ *  con `since` non duplica se già inviata dopo quell'istante). */
 async function notify({
-  studioId, userEmail, type, title, message, link, taskId, todayISO,
+  studioId, userEmail, type, title, message, link, taskId, todayISO, since,
 }: {
   studioId: string; userEmail: string; type: string;
-  title: string; message: string; link?: string; taskId?: string; todayISO: string;
+  title: string; message: string; link?: string; taskId?: string; todayISO: string; since?: string;
 }) {
   const { data: member } = await db
     .from("team_members")
@@ -93,7 +98,7 @@ async function notify({
     .eq("studio", studioId)
     .eq("user_email", userEmail)
     .eq("type", type)
-    .gte("created_at", todayISO);
+    .gte("created_at", since ?? todayISO);
   if (taskId) dedupQ = dedupQ.eq("task_id", taskId);
   const { count } = await dedupQ;
   if ((count ?? 0) > 0) return;
@@ -160,6 +165,78 @@ async function checkTaskPromemoria() {
       link: task.project_id ? `/progetti/${task.project_id}` : "/scrivania",
       taskId: task.id,
       todayISO: dateISO,
+    });
+  }
+}
+
+// ── Avvisi riepilogo task (in scadenza oggi / scadute) agli orari scelti ─────
+const TASK_ORARI_DEFAULT = ["08:00"];
+
+/** Orari validi scelti dall'utente ("HH:MM"), ordinati; default 08:00. */
+function taskOrari(prefs: any): string[] {
+  const raw = Array.isArray(prefs?.task_orari) ? prefs.task_orari : [];
+  const ok = [...new Set(raw.filter((t: any) => /^\d{1,2}:\d{2}$/.test(String(t))))] as string[];
+  return (ok.length ? ok : TASK_ORARI_DEFAULT).sort((a, b) => _hmToMin(a) - _hmToMin(b));
+}
+
+async function checkTaskScadenze() {
+  const { dateISO, minutes: nowMin } = romeNow();
+
+  const { data: tasks, error } = await db
+    .from("tasks")
+    .select("id, title, studio, project_id, assigned_member, data_pianificata, status")
+    .lte("data_pianificata", dateISO)
+    .neq("status", "completed")
+    .is("deleted_at", null)
+    .not("assigned_member", "is", null)
+    .not("data_pianificata", "is", null);
+
+  if (error) { console.error("[task scadenze]", error.message); return; }
+  if (!tasks?.length) return;
+
+  const memberIds = [...new Set(tasks.map((t) => t.assigned_member))];
+  const { data: members } = await db
+    .from("team_members")
+    .select("id, user_email, notification_preferences")
+    .in("id", memberIds);
+
+  // Ultimo orario già arrivato oggi per ogni membro → istante (UTC) da cui deduplicare
+  const nowMs = Date.now();
+  const memberInfo: Record<string, { email: string; since: string }> = {};
+  for (const m of (members ?? [])) {
+    if (!m.user_email) continue;
+    const passati = taskOrari(m.notification_preferences).filter((t) => _hmToMin(t) <= nowMin);
+    if (!passati.length) continue; // nessun orario ancora arrivato oggi
+    const slotMin = _hmToMin(passati[passati.length - 1]);
+    const slotMs = Math.floor((nowMs - (nowMin - slotMin) * 60000) / 60000) * 60000;
+    memberInfo[m.id] = { email: m.user_email, since: new Date(slotMs).toISOString() };
+  }
+
+  type TaskGroup = { studioId: string; userEmail: string; type: string; since: string; tasks: typeof tasks };
+  const groups: Record<string, TaskGroup> = {};
+  for (const task of tasks) {
+    const info = memberInfo[task.assigned_member];
+    if (!info) continue;
+    const type = String(task.data_pianificata).slice(0, 10) === dateISO ? "task_scadenza_oggi" : "task_scaduta";
+    const key = `${task.studio}|${info.email}|${type}`;
+    if (!groups[key]) groups[key] = { studioId: task.studio, userEmail: info.email, type, since: info.since, tasks: [] };
+    groups[key].tasks.push(task);
+  }
+
+  for (const g of Object.values(groups)) {
+    const isToday = g.type === "task_scadenza_oggi";
+    const n = g.tasks.length;
+    const titoli = g.tasks.map((t) => `"${t.title}"`).join(", ");
+    const title = isToday
+      ? `${n} task in scadenza oggi`
+      : `${n} task scadut${n === 1 ? "a" : "e"}`;
+    const message = isToday
+      ? `${n === 1 ? "La task" : "Le task"} ${titoli} ${n === 1 ? "scade" : "scadono"} oggi`
+      : `${n === 1 ? "La task" : "Le task"} ${titoli} ${n === 1 ? "è scaduta" : "sono scadute"} e non ancora completate`;
+    const link = g.tasks[0].project_id ? `/progetti/${g.tasks[0].project_id}` : "/scrivania";
+    await notify({
+      studioId: g.studioId, userEmail: g.userEmail, type: g.type,
+      title, message, link, todayISO: dateISO, since: g.since,
     });
   }
 }
@@ -241,6 +318,7 @@ serve(async (req) => {
 
   try {
     await checkTaskPromemoria();
+    await checkTaskScadenze();
     await checkOreDaCompilare();
     return new Response(JSON.stringify({ success: true }), {
       headers: { "Content-Type": "application/json" },

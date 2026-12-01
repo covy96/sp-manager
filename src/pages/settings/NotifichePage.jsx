@@ -15,6 +15,10 @@ const DEFAULT_PREFS = {
   ore_da_compilare: true,
 };
 const ORE_ORARIO_DEFAULT = "18:00";
+const TASK_ORARI_DEFAULT = ["08:00"];
+const MAX_TASK_ORARI = 6;
+const hmToMin = hm => { const [h, m] = String(hm).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const ordinaOrari = list => [...new Set(list.filter(t => /^\d{1,2}:\d{2}$/.test(t)))].sort((a, b) => hmToMin(a) - hmToMin(b));
 
 const NOTIF_ITEMS = [
   { key: "task_assegnata",        emoji: "🔔", label: "Task assegnata a me" },
@@ -22,6 +26,7 @@ const NOTIF_ITEMS = [
   { key: "ore_da_compilare",      emoji: "🕒", label: "Promemoria compila le ore (lun–ven)", hasTime: true },
   { key: "task_scadenza_oggi",    emoji: "📅", label: "Task con scadenza oggi" },
   { key: "task_scaduta",          emoji: "⚠️", label: "Task scaduta non completata" },
+  { key: "task_orari",            emoji: "🕗", label: "Orari degli avvisi task", isOrari: true },
   { key: "nuovo_membro",          emoji: "👤", label: "Nuovo membro aggiunto allo studio" },
   { key: "proforma_in_scadenza",  emoji: "📄", label: "Proforma in scadenza", hasDays: true },
   { key: "commessa_residuo_60gg", emoji: "💰", label: "Commessa con residuo da +60 giorni" },
@@ -134,6 +139,22 @@ export default function NotifichePage() {
     await supabase.from("team_members").update({ notification_preferences: newPrefs }).eq("id", teamMember.id);
   };
 
+  // Orari degli avvisi "task in scadenza oggi" / "task scadute" (anche più di uno al giorno)
+  const taskOrari = ordinaOrari(Array.isArray(prefs.task_orari) && prefs.task_orari.length ? prefs.task_orari : TASK_ORARI_DEFAULT);
+  const saveTaskOrari = async list => {
+    if (!teamMember?.id) return;
+    const next = ordinaOrari(list);
+    if (!next.length) return;
+    const newPrefs = { ...prefs, task_orari: next }; setPrefs(newPrefs);
+    await supabase.from("team_members").update({ notification_preferences: newPrefs }).eq("id", teamMember.id);
+  };
+  const aggiungiTaskOrario = () => {
+    const ultimo = hmToMin(taskOrari[taskOrari.length - 1] || "08:00");
+    const m = Math.min(ultimo + 4 * 60, 23 * 60);
+    const nuovo = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    saveTaskOrari([...taskOrari, taskOrari.includes(nuovo) ? "12:00" : nuovo]);
+  };
+
   // Silenzio programmato (fascia ricorrente settimanale)
   const quiet = { ...DEFAULT_QUIET, ...(prefs.quiet_hours ?? {}) };
   const saveQuiet = async patch => {
@@ -189,7 +210,38 @@ export default function NotifichePage() {
         <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, padding: '10px 20px', borderBottom: `0.5px solid ${T.border}` }}>Tipo di notifica</div>
         {prefsLoading ? (
           <div style={{ padding: '24px 0', textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
-        ) : NOTIF_ITEMS.filter(item => !item.soloAlertOfferte || teamMember?.alert_offerte === true).map(item => (
+        ) : NOTIF_ITEMS.filter(item => !item.soloAlertOfferte || teamMember?.alert_offerte === true).map(item => item.isOrari ? (
+          (prefs.task_scadenza_oggi || prefs.task_scaduta) && (
+          <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, padding: '16px 20px', borderBottom: `0.5px solid ${T.border}` }}>
+            <span style={{ fontSize: 18, flexShrink: 0 }}>{item.emoji}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, color: T.ink, marginBottom: 4 }}>{item.label}</div>
+              <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginBottom: 10, lineHeight: 1.5 }}>
+                Quando ricevere il riepilogo delle task in scadenza oggi e scadute. Puoi aggiungere più orari.
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {taskOrari.map((t, i) => (
+                  <div key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 999, padding: '2px 4px 2px 10px' }}>
+                    <input type="time" step={300} value={t} aria-label={`Orario avviso ${i + 1}`}
+                      onChange={e => e.target.value && saveTaskOrari(taskOrari.map((x, j) => j === i ? e.target.value : x))}
+                      style={{ border: 'none', background: 'transparent', color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', padding: '3px 0' }} />
+                    {taskOrari.length > 1 ? (
+                      <button type="button" aria-label={`Togli ${t}`} onClick={() => saveTaskOrari(taskOrari.filter((_, j) => j !== i))}
+                        style={{ width: 22, height: 22, borderRadius: '50%', border: 'none', background: 'transparent', color: T.muted, cursor: 'pointer', fontSize: 14, lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                    ) : <span style={{ width: 6 }} />}
+                  </div>
+                ))}
+                {taskOrari.length < MAX_TASK_ORARI && (
+                  <button type="button" onClick={aggiungiTaskOrario}
+                    style={{ background: 'transparent', color: T.navy, border: `1px dashed ${T.navy}`, borderRadius: 999, fontFamily: "var(--font-label)", fontSize: 11, padding: '6px 12px', cursor: 'pointer' }}>
+                    + Aggiungi orario
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          )
+        ) : (
           <div key={item.key} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', borderBottom: `0.5px solid ${T.border}` }}>
             <span style={{ fontSize: 18, flexShrink: 0 }}>{item.emoji}</span>
             <div style={{ flex: 1 }}>
