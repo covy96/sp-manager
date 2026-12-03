@@ -57,6 +57,9 @@ const presetPatch = (r, key) => {
   const unita = p.tipo === "fornitura_posa" ? (r.unita || "mq") : p.unita;
   return { unita, tipo: p.tipo, sommano_labels: defaultSommanoLabels(unita, p.tipo), assistenza: null };
 };
+// Nome visibile di una versione: nome personalizzato se presente, altrimenti "Versione N".
+const nomeVersione = (v) => (v?.nome && String(v.nome).trim()) || `Versione ${v?.n}`;
+
 const formattaData = (iso) => {
   const d = new Date(iso);
   if (isNaN(d)) return "";
@@ -71,7 +74,8 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
 
   const [open, setOpen] = useState(false);
   useBodyScrollLock(open);
-  useEscKey(() => setOpen(false), open);
+  // Esc durante la rinomina di una versione annulla solo la rinomina, non chiude il pannello.
+  useEscKey(() => { if (renVerRef.current != null) { setRenVer(null); return; } setOpen(false); }, open);
   // apertura esterna (dal Centro documenti)
   useEffect(() => { if (openSignal) setOpen(true); }, [openSignal]);
 
@@ -94,6 +98,10 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
   const [versioni, setVersioni] = useState([]);
   const [versioneAttiva, setVersioneAttiva] = useState(null);
   const [menuVer, setMenuVer] = useState(null);
+  const [renVer, setRenVer] = useState(null); // n della versione in rinomina
+  const [renTesto, setRenTesto] = useState("");
+  const renVerRef = useRef(null);
+  renVerRef.current = renVer;
   const [xlsxMenu, setXlsxMenu] = useState(false); // scelta Excel protetto / modificabile
   const [xlsxPwd, setXlsxPwd] = useState(""); // password per togliere la protezione (non salvata)
   const [view, setView] = useState("versioni"); // versioni | recap | edit
@@ -503,13 +511,38 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
     setView("edit");
   };
 
+  // Rinomina una versione: il nome vive dentro l'elemento dell'array JSONB
+  // capitolati.versioni (campo `nome`), quindi nessuna migration. Nome vuoto →
+  // torna a "Versione N".
+  const avviaRinomina = (v) => { setMenuVer(null); setRenVer(v.n); setRenTesto(v.nome || ""); };
+  const annullaRinomina = () => { setRenVer(null); setRenTesto(""); };
+  const confermaRinomina = async () => {
+    const n = renVer;
+    if (n == null) return;
+    const v = versioni.find((x) => x.n === n);
+    const nome = renTesto.trim().slice(0, 80);
+    setRenVer(null);
+    if (!v || (v.nome || "") === nome) return;
+    const nuove = versioni.map((x) => {
+      if (x.n !== n) return x;
+      const { nome: _old, ...resto } = x; // eslint-disable-line no-unused-vars
+      return nome ? { ...resto, nome } : resto;
+    });
+    const prima = versioni;
+    setVersioni(nuove);
+    try {
+      if (meta.id) await saveVersioni(meta.id, nuove);
+      showToast?.(nome ? `Versione ${n} rinominata` : `Nome della Versione ${n} rimosso`, "success");
+    } catch (e) { console.error(e); setVersioni(prima); showToast?.("Errore nel rinominare la versione", "error"); }
+  };
+
   const eliminaVersione = async (v) => {
     setMenuVer(null);
     const nuove = versioni.filter((x) => x.n !== v.n);
     const ultima = nuove.length === 0; // era l'unica versione rimasta
     const msg = ultima
-      ? `Eliminare la Versione ${v.n}? È l'unica versione: verrà eliminato l'intero capitolato e si ripartirà da zero.`
-      : `Eliminare la Versione ${v.n}? L'operazione non è reversibile.`;
+      ? `Eliminare "${nomeVersione(v)}"? È l'unica versione: verrà eliminato l'intero capitolato e si ripartirà da zero.`
+      : `Eliminare "${nomeVersione(v)}"? L'operazione non è reversibile.`;
     if (!window.confirm(msg)) return;
     try {
       if (ultima) {
@@ -523,7 +556,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
       if (meta.id) await saveVersioni(meta.id, nuove);
       setVersioni(nuove);
       if (versioneAttiva === v.n) setVersioneAttiva(null);
-      showToast?.(`Versione ${v.n} eliminata`, "success");
+      showToast?.(`${nomeVersione(v)} eliminata`, "success");
     } catch (e) { console.error(e); showToast?.("Errore eliminazione versione", "error"); }
   };
 
@@ -621,7 +654,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                     {project?.name || "Progetto"}
                     {view === "versioni"
                       ? ` · ${versioni.length} ${versioni.length === 1 ? "versione" : "versioni"}`
-                      : ` · ${nVoci} ${nVoci === 1 ? "voce" : "voci"}${versioneAttiva ? ` · v${versioneAttiva}` : ""}${autoState === "saving" ? " · salvataggio…" : autoState === "saved" ? " · bozza salvata" : ""}`}
+                      : ` · ${nVoci} ${nVoci === 1 ? "voce" : "voci"}${versioneAttiva ? ` · ${versioni.find((x) => x.n === versioneAttiva)?.nome || `v${versioneAttiva}`}` : ""}${autoState === "saving" ? " · salvataggio…" : autoState === "saved" ? " · bozza salvata" : ""}`}
                   </div>
                 </div>
               </div>
@@ -660,16 +693,39 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                       const att = versioneAttiva === v.n;
                       return (
                         <div key={v.n} style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, padding: "16px 16px", border: `0.5px solid ${att ? T.navy : T.border}`, borderRadius: T.radiusSm, background: T.surface }}>
-                          <button onClick={() => apriVersione(v)} style={{ flex: 1, display: "flex", alignItems: "center", gap: 12, background: "none", border: "none", cursor: "pointer", textAlign: "left", padding: 0 }}>
-                            <span style={{ fontSize: 14, fontWeight: 700, color: att ? T.navy : T.ink }}>Versione {v.n}</span>
+                          {renVer === v.n ? (
+                            <form onSubmit={(e) => { e.preventDefault(); confermaRinomina(); }} style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
+                              <input
+                                autoFocus
+                                value={renTesto}
+                                onChange={(e) => setRenTesto(e.target.value)}
+                                onFocus={(e) => e.target.select()}
+                                placeholder={`Versione ${v.n}`}
+                                maxLength={80}
+                                aria-label="Nome versione"
+                                style={{ flex: "1 1 180px", minWidth: 0, fontSize: 16, fontWeight: 600, color: T.ink, background: T.bg || T.surface, border: `1px solid ${T.navy}`, borderRadius: 8, padding: "7px 10px", outline: "none", fontFamily: "inherit" }}
+                              />
+                              <div style={{ display: "flex", gap: 6 }}>
+                                <button type="button" onClick={annullaRinomina} style={{ background: "none", border: `0.5px solid ${T.border}`, borderRadius: 8, cursor: "pointer", color: T.muted, fontFamily: mono, fontSize: 11, padding: "8px 12px" }}>Annulla</button>
+                                <button type="submit" style={{ background: T.navy, border: "none", borderRadius: 8, cursor: "pointer", color: "#fff", fontFamily: mono, fontSize: 11, padding: "8px 12px" }}>Salva</button>
+                              </div>
+                            </form>
+                          ) : (
+                          <button onClick={() => apriVersione(v)} style={{ flex: 1, display: "flex", alignItems: "center", gap: 12, columnGap: 12, rowGap: 4, flexWrap: "wrap", background: "none", border: "none", cursor: "pointer", textAlign: "left", padding: 0, minWidth: 0 }}>
+                            <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+                              <span style={{ fontSize: 14, fontWeight: 700, color: att ? T.navy : T.ink, overflowWrap: "anywhere" }}>{nomeVersione(v)}</span>
+                              {v.nome ? <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>Versione {v.n} · {formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</span> : null}
+                            </span>
                             {rev ? <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, border: `0.5px solid ${T.border}`, borderRadius: 3, padding: "1px 6px" }}>rev {rev}</span> : null}
-                            <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, flex: 1 }}>{formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</span>
+                            <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, flex: 1 }}>{v.nome ? "" : <>{formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</>}</span>
                             {att ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy }}>attiva</span> : null}
                             <span style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", color: T.navy }}>Apri →</span>
                           </button>
-                          <button onClick={() => setMenuVer(menuVer === v.n ? null : v.n)} title="Altre azioni" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 16, lineHeight: 1, padding: "2px 4px" }}>⋮</button>
+                          )}
+                          {renVer !== v.n && <button onClick={() => setMenuVer(menuVer === v.n ? null : v.n)} title="Altre azioni" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 16, lineHeight: 1, padding: "2px 4px" }}>⋮</button>}
                           {menuVer === v.n && (
-                            <div style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 150 }}>
+                            <div style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.bg, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 170, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}>
+                              <button onClick={() => avviaRinomina(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer", color: T.ink, fontFamily: mono, fontSize: 11, padding: "10px 12px" }}>Rinomina versione</button>
                               <button onClick={() => eliminaVersione(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", color: T.red, fontFamily: mono, fontSize: 11, padding: "10px 12px" }}>Elimina versione</button>
                             </div>
                           )}
@@ -683,7 +739,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
               <div style={{ flex: 1, overflowY: "auto", padding: 20, minHeight: 0 }}>
                 <div style={{ maxWidth: 820, margin: "0 auto" }}>
                   <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginBottom: 16 }}>
-                    {[meta.committente && `Committente: ${meta.committente}`, meta.localita && `Località: ${meta.localita}`, meta.revisione && `Rev ${meta.revisione}`, versioneAttiva && `Versione ${versioneAttiva}`].filter(Boolean).join("  ·  ") || "—"}
+                    {[meta.committente && `Committente: ${meta.committente}`, meta.localita && `Località: ${meta.localita}`, meta.revisione && `Rev ${meta.revisione}`, versioneAttiva && nomeVersione(versioni.find((x) => x.n === versioneAttiva) || { n: versioneAttiva })].filter(Boolean).join("  ·  ") || "—"}
                   </div>
                   {gruppi.length === 0 ? (
                     <div style={{ textAlign: "center", marginTop: 32, color: T.muted, fontFamily: mono, fontSize: 12 }}>
