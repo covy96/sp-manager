@@ -61,13 +61,13 @@ export const CAPITOLATO_CATEGORIE_TUTTE = [
     "code": "L",
     "nome": "Controsoffitti",
     "nomeIndice": "Controsoffitti",
-    "titoloPagina": "L) RIVESTIMENTI A SOFFITTO"
+    "titoloPagina": "L) CONTROSOFFITTI"
   },
   {
     "code": "M",
     "nome": "Illuminazione",
     "nomeIndice": "Illuminazione",
-    "titoloPagina": "M) FORNITURA LUCI"
+    "titoloPagina": "M) ILLUMINAZIONE"
   },
   {
     "code": "N",
@@ -118,7 +118,8 @@ export const CAPITOLATO_CATEGORIE = CAPITOLATO_CATEGORIE_TUTTE
   .filter((c) => !CAPITOLATO_CATEGORIE_RIMOSSE.includes(c.code))
   .map((c, i) => {
     const lettera = LETTERE_IT[i] || c.code;
-    const nome = c.titoloPagina.split(") ").slice(1).join(") ") || c.nomeIndice.toUpperCase();
+    // stesso nome dell'indice, in maiuscolo: indice e titolo di pagina non possono divergere
+    const nome = (c.nomeIndice || c.nome || "").toUpperCase();
     return { ...c, lettera, titoloPagina: `${lettera}) ${nome}` };
   });
 
