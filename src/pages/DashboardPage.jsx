@@ -144,17 +144,28 @@ function KpiCard({ label, value, note, valueColor, isMobile, onClick, icon, acce
   );
 }
 
-function Panel({ title, icon, accent, count, children, isMobile, action }) {
+function Panel({ title, icon, accent, count, children, isMobile, action, collapsible = false, collapsed = false, onToggle }) {
   const { T } = useTheme();
+  const chiuso = collapsible && collapsed;
+  const toggle = collapsible ? onToggle : undefined;
   return (
     <div className="glass-card" style={{ padding: isMobile ? '16px 16px' : '22px 24px', minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: chiuso ? 0 : 14, transition: 'margin-bottom .2s ease' }}>
         {icon && <IconChip name={icon} color={accent || T.navy} />}
-        <div style={{
+        <div
+          onClick={toggle}
+          role={collapsible ? 'button' : undefined}
+          tabIndex={collapsible ? 0 : undefined}
+          aria-expanded={collapsible ? !chiuso : undefined}
+          onKeyDown={collapsible ? (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle?.(); } }) : undefined}
+          style={{
           flex: 1, minWidth: 0,
           fontSize: isMobile ? 14 : 15, fontWeight: 600,
           letterSpacing: '-0.01em', color: T.ink,
           fontFamily: "var(--font-ui)",
+          cursor: collapsible ? 'pointer' : undefined,
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          WebkitTapHighlightColor: 'transparent',
         }}>{title}</div>
         {count > 0 && (
           <span style={{
@@ -163,9 +174,26 @@ function Panel({ title, icon, accent, count, children, isMobile, action }) {
             borderRadius: 99, padding: '3px 9px',
           }}>{count}</span>
         )}
-        {action}
+        {!chiuso && action}
+        {collapsible && (
+          <button type="button" onClick={toggle}
+            aria-label={chiuso ? 'Apri' : 'Chiudi'} aria-expanded={!chiuso}
+            title={chiuso ? 'Apri' : 'Chiudi'}
+            style={{
+              width: 28, height: 28, borderRadius: 99, flexShrink: 0,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)',
+              color: T.navy, cursor: 'pointer', padding: 0,
+              WebkitTapHighlightColor: 'transparent',
+            }}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
+              style={{ transform: chiuso ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform .2s ease' }}>
+              <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
       </div>
-      {children}
+      {!chiuso && children}
     </div>
   );
 }
@@ -315,6 +343,17 @@ export default function DashboardPage() {
   const cambiaFiltroAttesa = (v) => {
     setFiltroAttesa(v);
     try { localStorage.setItem("asm_dash_offerte_attesa", v); } catch { /* storage non disponibile */ }
+  };
+  // Card aperta/chiusa (ricordato sul dispositivo)
+  const [attesaChiusa, setAttesaChiusa] = useState(() => {
+    try { return localStorage.getItem("asm_dash_offerte_attesa_chiusa") === "1"; } catch { return false; }
+  });
+  const toggleAttesa = () => {
+    setAttesaChiusa(prev => {
+      const v = !prev;
+      try { localStorage.setItem("asm_dash_offerte_attesa_chiusa", v ? "1" : "0"); } catch { /* storage non disponibile */ }
+      return v;
+    });
   };
 
   const greeting    = useMemo(() => {
@@ -565,6 +604,8 @@ export default function DashboardPage() {
       {/* Offerte in attesa da 30 / 60+ giorni */}
       {riceveAlertOfferte && offerteAttesa.length > 0 && (
         <Panel title={isMobile ? "Offerte in attesa" : "Offerte in attesa di risposta"} icon="alert" accent={AMBER} isMobile={isMobile}
+          collapsible collapsed={attesaChiusa} onToggle={toggleAttesa}
+          count={attesaChiusa ? offerteAttesa.length : 0}
           action={
             <select value={filtroAttesa} onChange={e => cambiaFiltroAttesa(e.target.value)}
               aria-label="Filtra offerte in attesa"
