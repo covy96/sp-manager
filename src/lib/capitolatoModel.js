@@ -212,8 +212,9 @@ export function componiGruppi(righe, sezioni = [], { includiVuote = false } = {}
     .filter((g) => g.cat && (g.items.length > 0 || (includiVuote && g.cat.custom)));
   return presenti.map((g, gi) => {
     const letter = ALFABETO_IT[gi] || g.cat.code;
-    const namePart = (g.cat.titoloPagina || "").split(") ").slice(1).join(") ")
-      || (g.cat.nomeIndice || "").toUpperCase();
+    // titolo di pagina = nome dell'indice in maiuscolo (un solo nome per sezione,
+    // così indice, titolo pagina, totali e riepilogo coincidono sempre)
+    const namePart = (g.cat.nomeIndice || g.cat.nome || "").toUpperCase();
     return {
       code: letter,
       nomeIndice: g.cat.nomeIndice,

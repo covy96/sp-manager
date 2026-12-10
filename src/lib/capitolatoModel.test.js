@@ -369,3 +369,14 @@ describe("fornitura + posa: togli / rimetti", () => {
     expect(partiMancantiSommano({ tipo: "singolo", unita: "mq", sommano_labels: ["SOMMANO mq"] })).toEqual([]);
   });
 });
+
+describe("componiGruppi: indice e titoli pagina coincidono", () => {
+  it("per ogni sezione (anche L Controsoffitti e le macrovoci) il titolo pagina è il nome dell'indice", () => {
+    const codes = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "L", "M", "N", "O", "P", "Q", "R", "S"];
+    const righe = codes.map((c) => ({ categoria_code: c, titolo: "voce " + c }));
+    righe.push({ categoria_code: "X-1", categoria_nome: "Giardino", titolo: "prato" });
+    const g = componiGruppi(righe, [{ code: "X-1", nome: "Giardino", dopo: "L" }]);
+    for (const x of g) expect(x.titoloPagina).toBe(`${x.code}) ${x.nomeIndice.toUpperCase()}`);
+    expect(g.find((x) => x.originalCode === "L").titoloPagina).toBe("L) CONTROSOFFITTI");
+  });
+});
