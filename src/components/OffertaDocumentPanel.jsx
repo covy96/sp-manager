@@ -6,7 +6,7 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import {
   resolveTemplate, estraiCampi, compilaTesto, testoOpzionePagamento, testoVoce,
-  rateCommessaDaPagamento, importiD, RATE_D_DEFAULT,
+  rateCommessaDaPagamento, importiD, RATE_D_DEFAULT, etichettaSconto,
 } from "../lib/offertaTemplate";
 import {
   normalizzaDocumento, calcolaTotali, importoSezione, euro, quantitaVoce,
@@ -824,6 +824,11 @@ export default function OffertaDocumentPanel({
 
                 {aperta && (
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: `0.5px solid ${T.border}` }}>
+                    {sez.descrizione && (
+                      <div style={{ fontSize: 11.5, color: T.muted, lineHeight: 1.5, whiteSpace: "pre-line", padding: "0 0 8px 24px", borderBottom: `0.5px solid ${T.border}` }}>
+                        {sez.descrizione.replace(/\*\*/g, "")}
+                      </div>
+                    )}
                     {sez.gruppi.map((g, gi) => (
                       <div key={gi} style={{ marginBottom: 10 }}>
                         {g.label && <div style={{ ...mono, fontSize: 9.5, letterSpacing: "0.14em", color: T.muted, marginBottom: 8 }}>{g.label}</div>}
@@ -1042,6 +1047,11 @@ export default function OffertaDocumentPanel({
               <input type="number" min={0} step={0.01} value={doc.scontoFisso} onChange={e => set({ scontoFisso: e.target.value })}
                 style={{ ...inputSt, width: 90, padding: "4px 8px", fontSize: 11.5, textAlign: "right" }} />
             </div>
+            {tot.scontato && (
+              <div style={{ fontSize: 10.5, color: T.muted, textAlign: "right", marginTop: 6 }}>
+                Nel documento: {etichettaSconto(tot.sconto, tot.scontoFisso, euro)} − {euro(Math.round((tot.lordo - tot.totale) * 100) / 100)}
+              </div>
+            )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, marginTop: 12, paddingTop: 10, borderTop: `0.5px solid ${T.borderMd}` }}>
               <span style={{ ...mono, fontSize: 10, letterSpacing: "0.14em", color: T.muted }}>TOTALE PARCELLA</span>
               <span style={{ ...mono, fontSize: 15, fontWeight: 700, color: T.navy }}>{euro(tot.totale)}</span>
