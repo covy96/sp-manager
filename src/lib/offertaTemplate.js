@@ -137,6 +137,7 @@ export const SEZIONI = [
     titolo: "PROJECT MANAGEMENT",
     titoloTabella: "PROJECT MANAGEMENT",
     modoPrezzo: "forfait",
+    conDescrizione: true,
     gruppi: [
       {
         label: null,
@@ -157,6 +158,7 @@ export const SEZIONI = [
     titolo: "DIREZIONE LAVORI",
     titoloTabella: "DIREZIONE LAVORI",
     modoPrezzo: "forfait",
+    conDescrizione: true,
     gruppi: [
       {
         label: null,
@@ -480,8 +482,24 @@ export const TESTI = {
   accettazione: "LE PARTI PER ACCETTAZIONE:",
   accettazioneSx: "Il Committente",
   accettazioneDx: STUDIO_NOME,
+  scontoVoce: "sconto per prestazioni affini e contestuali svolte all'interno dello stesso incarico",
   chiusuraNonConvenuto: "Per quanto non espressamente convenuto nella presente offerta sarà predisposto nuovo preventivo per accettazione da parte del Committente.",
 };
+
+// Sezioni con descrizione: breve paragrafo SENZA pallino sotto il titolo,
+// prima delle voci (solo Project Management e Direzione Lavori). Il testo si
+// scrive in Regolazione offerta (offerta_template.sezioni[id].descrizione).
+export const descrizioneSuggerita = (titolo) =>
+  `Il valore economico della prestazione di seguito descritta e denominata come ${titolo} è calcolata utilizzando i seguenti parametri:\nD.M. Giustizia 17/06/2016, Art. 2233 c.c. e Art. 9, c. 4, D.L. 1/2012`;
+
+// Sconto nel documento: "Sconto per prestazioni affini … (10% + € 500,00)".
+export function etichettaSconto(sconto, scontoFisso, euroFmt) {
+  const parti = [];
+  if (Number(sconto) > 0) parti.push(`${sconto}%`);
+  if (Number(scontoFisso) > 0) parti.push(euroFmt(Number(scontoFisso)));
+  const t = TESTI.scontoVoce.charAt(0).toUpperCase() + TESTI.scontoVoce.slice(1);
+  return parti.length ? `${t} (${parti.join(" + ")})` : t;
+}
 
 // Lettera dell'indice: 0 → A, 1 → B, …
 export const lettera = (i) => String.fromCharCode(65 + i);
@@ -566,7 +584,8 @@ export function resolveTemplate(studio) {
       flat.forEach(v => { if (!added.has(v.id)) ordered.push(v); });
       gruppi = [{ label: null, voci: ordered }];
     }
-    return { ...s, prezzoDefault: o.prezzoDefault != null ? o.prezzoDefault : undefined, gruppi };
+    const descrizione = s.conDescrizione && typeof o.descrizione === "string" ? o.descrizione.trim() : "";
+    return { ...s, prezzoDefault: o.prezzoDefault != null ? o.prezzoDefault : undefined, descrizione, gruppi };
   });
 
   // Blocchi fissi: override titolo/paragrafi/elenco

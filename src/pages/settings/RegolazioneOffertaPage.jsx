@@ -6,7 +6,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { useToast } from "../../contexts/ToastContext";
 import {
   BLOCCHI_FISSI, MODALITA_PAGAMENTO, INQUADRAMENTO,
-  RATE_C_DEFAULT, DEFAULTS_BASE, sezioniBase,
+  RATE_C_DEFAULT, DEFAULTS_BASE, sezioniBase, descrizioneSuggerita,
 } from "../../lib/offertaTemplate";
 
 const mono = { fontFamily: "var(--font-label)" };
@@ -333,6 +333,20 @@ export default function RegolazioneOffertaPage() {
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ ...mono, fontSize: 10, color: T.muted }}>Prezzo forfait default</span>
                           <input type="number" value={so.prezzoDefault ?? ""} onChange={e => setSez(sez.id, { prezzoDefault: e.target.value === "" ? undefined : Number(e.target.value) })} placeholder="€" style={{ ...inputSt, width: 120, textAlign: "right" }} />
+                        </div>
+                      )}
+                      {sez.conDescrizione && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 10, borderBottom: `0.5px solid ${T.border}` }}>
+                          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                            <span style={{ ...mono, fontSize: 8.5, letterSpacing: "0.1em", color: T.navy }}>DESCRIZIONE (SENZA PUNTO)</span>
+                            {!(so.descrizione || "").trim() && (
+                              <button onClick={() => setSez(sez.id, { descrizione: descrizioneSuggerita(sez.titolo.charAt(0) + sez.titolo.slice(1).toLowerCase().replace(/\b(\w)/g, c => c.toUpperCase())) })}
+                                style={{ ...mono, fontSize: 10, background: "none", border: "none", color: T.navy, cursor: "pointer", padding: 0 }}>usa testo suggerito</button>
+                            )}
+                          </div>
+                          <textarea value={so.descrizione || ""} onChange={e => setSez(sez.id, { descrizione: e.target.value })} rows={3}
+                            placeholder="Breve paragrafo mostrato sotto il titolo, prima delle voci, senza pallino. Vuoto = non compare."
+                            style={{ ...inputSt, resize: "vertical", fontSize: 11.5 }} />
                         </div>
                       )}
                       {/* voci in ordine, riordinabili */}

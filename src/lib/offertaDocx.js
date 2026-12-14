@@ -7,7 +7,7 @@
 import { FIRMA_STUDIO_PNG, FIRMA_STUDIO_RATIO } from "../assets/firmaStudio";
 import {
   resolveTemplate, PAGAMENTO_CHIUSURA,
-  TESTI, STUDIO_NOME, compilaTesto, segmentaGrassetto, righeOpzionePagamento, testoVoce,
+  TESTI, STUDIO_NOME, compilaTesto, segmentaGrassetto, righeOpzionePagamento, testoVoce, etichettaSconto,
 } from "./offertaTemplate";
 import {
   sezioniAttive, vociAttive, importoVoce, calcolaTotali, euroSimbolo, numero2, importoInLettere, dataEstesa,
@@ -333,6 +333,9 @@ export async function generaOffertaDocx({ offerta, studio, documento }) {
 
   sezioniAttive(cfg, tpl).forEach((sez) => {
     body.push(P(`(${sez.lettera}) ${sez.titolo}`, { size: 21, bold: true, underline: true, spacing: 120, spacingBefore: 200 }));
+    // Descrizione della sezione (PM / DL): paragrafo senza pallino, rientrato
+    // come il testo delle voci.
+    if (sez.descrizione) body.push(P(sez.descrizione, { spacing: 140, indent: { left: 720 } })); // 720 twip = rientro testo dei bullet docx
 
     vociAttive(sez, cfg).forEach((gruppo) => {
       if (gruppo.label) {
@@ -412,6 +415,23 @@ export async function generaOffertaDocx({ offerta, studio, documento }) {
     ],
   }));
 
+  if (tot.scontato) {
+    righeTabella.push(new TableRow({
+      children: [
+        cella([], 9),
+        cella([new TextRun({ text: etichettaSconto(tot.sconto, tot.scontoFisso, euroSimbolo), size: 20, font: FONT_BODY })], 70),
+        cella([new TextRun({ text: `- ${euroSimbolo(Math.round((tot.lordo - tot.totale) * 100) / 100)}`, size: 20, font: FONT_BODY })], 21, AlignmentType.RIGHT),
+      ],
+    }));
+    righeTabella.push(new TableRow({
+      children: [
+        cellaTot([], 9),
+        cellaTot([new TextRun({ text: `${TESTI.totaleLabel} SCONTATO`, size: 20, font: FONT_BODY })], 70),
+        cellaTot([new TextRun({ text: euroSimbolo(tot.totale), size: 20, font: FONT_BODY })], 21, AlignmentType.RIGHT),
+      ],
+    }));
+  }
+
   body.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     columnWidths: [MM(14), MM(120), MM(36)],
@@ -424,10 +444,7 @@ export async function generaOffertaDocx({ offerta, studio, documento }) {
   body.push(P(TESTI.chiusuraNonConvenuto, { spacing: 300 }));
 
   let etichettaTotale = TESTI.totaleLabel;
-  if (tot.sconto > 0 && tot.scontoFisso > 0)
-    etichettaTotale += ` a seguito di sconto ${tot.sconto}% e ${euroSimbolo(tot.scontoFisso)}`;
-  else if (tot.sconto > 0)      etichettaTotale += ` a seguito di sconto ${tot.sconto}%`;
-  else if (tot.scontoFisso > 0) etichettaTotale += ` con sconto dedicato di ${euroSimbolo(tot.scontoFisso)}`;
+  if (tot.scontato) etichettaTotale += ` a seguito di ${TESTI.scontoVoce}`;
 
   body.push(P(`${etichettaTotale}: ${euroSimbolo(tot.totale)} (${importoInLettere(tot.totale)}) esclusi oneri fiscali e contributi integrativi.`,
     { size: 21, bold: true, spacing: 300 }));

@@ -115,3 +115,24 @@ describe("testoVoce", () => {
     expect(_norm(JSON.parse(JSON.stringify(salvato)), {}).sezioni[sid].voci[vid].testoLibero).toBe("Solo qui");
   });
 });
+
+describe("descrizione sezioni PM / DL e voce sconto", async () => {
+  const { resolveTemplate, etichettaSconto } = await import("./offertaTemplate");
+  it("descrizione solo per Project Management e Direzione Lavori", () => {
+    const tpl = resolveTemplate({ offerta_template: { sezioni: {
+      project_management: { descrizione: "  Valore PM  " },
+      direzione_lavori: { descrizione: "Valore DL" },
+      progettazione: { descrizione: "ignorata" },
+    } } });
+    const by = Object.fromEntries(tpl.SEZIONI.map(s => [s.id, s]));
+    expect(by.project_management.descrizione).toBe("Valore PM");
+    expect(by.direzione_lavori.descrizione).toBe("Valore DL");
+    expect(by.progettazione.descrizione).toBe("");
+    expect(resolveTemplate(null).SEZIONI.every(s => s.descrizione === "")).toBe(true);
+  });
+  it("etichetta sconto", () => {
+    const f = (v) => `€ ${v}`;
+    expect(etichettaSconto(10, 0, f)).toBe("Sconto per prestazioni affini e contestuali svolte all'interno dello stesso incarico (10%)");
+    expect(etichettaSconto(10, 500, f)).toMatch(/\(10% \+ € 500\)$/);
+  });
+});

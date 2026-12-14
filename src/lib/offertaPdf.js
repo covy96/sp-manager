@@ -10,7 +10,7 @@ import { FIRMA_STUDIO_PNG, FIRMA_STUDIO_RATIO } from "../assets/firmaStudio";
 import { buildFontSetter, urlToBase64, imageSize, drawFooters, NAVY } from "./pdfCommon";
 import {
   resolveTemplate, PAGAMENTO_CHIUSURA,
-  TESTI, STUDIO_NOME, compilaTesto, segmentaGrassetto, righeOpzionePagamento, testoVoce,
+  TESTI, STUDIO_NOME, compilaTesto, segmentaGrassetto, righeOpzionePagamento, testoVoce, etichettaSconto,
 } from "./offertaTemplate";
 import {
   sezioniAttive, vociAttive, importoSezione, importoVoce, calcolaTotali,
@@ -274,6 +274,13 @@ export async function generaOffertaPdf({ offerta, studio, documento, modo = "sal
     sottolinea(`(${sez.lettera}) ${sez.titolo}`, ML, 10.5);
     y += 7;
 
+    // Descrizione della sezione (PM / DL): paragrafo senza pallino, allineato
+    // al testo delle voci.
+    if (sez.descrizione) {
+      paragrafoRicco(sez.descrizione, { x: ML + 10, maxW: CW - 10 });
+      y += 4;
+    }
+
     vociAttive(sez, cfg).forEach((gruppo) => {
       if (gruppo.label) {
         ensure(8);
@@ -352,6 +359,10 @@ export async function generaOffertaPdf({ offerta, studio, documento, modo = "sal
     body: [
       ...tot.righe.map(r => [`(${r.lettera})`, r.titolo, euroSimbolo(r.importo)]),
       ["", TESTI.totaleLabel, euroSimbolo(tot.lordo)],
+      ...(tot.scontato ? [
+        ["", etichettaSconto(tot.sconto, tot.scontoFisso, euroSimbolo), `- ${euroSimbolo(Math.round((tot.lordo - tot.totale) * 100) / 100)}`],
+        ["", `${TESTI.totaleLabel} SCONTATO`, euroSimbolo(tot.totale)],
+      ] : []),
     ],
     columnStyles: {
       0: { cellWidth: 14, halign: "left" },
@@ -368,7 +379,8 @@ export async function generaOffertaPdf({ offerta, studio, documento, modo = "sal
       lineColor: [210, 210, 210],
     },
     didParseCell: (data) => {
-      const ultima = data.row.index === tot.righe.length;
+      // Righe di totale (lordo e, se c'è lo sconto, totale scontato): riga sopra.
+      const ultima = data.row.index === tot.righe.length || (tot.scontato && data.row.index === tot.righe.length + 2);
       if (data.column.index === 0) data.cell.styles.fontSize = 8;
       if (ultima) data.cell.styles.lineWidth = { top: 0.5, bottom: 0 };
     },
@@ -383,10 +395,7 @@ export async function generaOffertaPdf({ offerta, studio, documento, modo = "sal
   paragrafo(TESTI.chiusuraNonConvenuto, { spaceAfter: 7 });
 
   let etichettaTotale = TESTI.totaleLabel;
-  if (tot.sconto > 0 && tot.scontoFisso > 0)
-    etichettaTotale += ` a seguito di sconto ${tot.sconto}% e ${euroSimbolo(tot.scontoFisso)}`;
-  else if (tot.sconto > 0)      etichettaTotale += ` a seguito di sconto ${tot.sconto}%`;
-  else if (tot.scontoFisso > 0) etichettaTotale += ` con sconto dedicato di ${euroSimbolo(tot.scontoFisso)}`;
+  if (tot.scontato) etichettaTotale += ` a seguito di ${TESTI.scontoVoce}`;
 
   ensure(12);
   paragrafoRicco(
