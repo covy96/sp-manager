@@ -13,6 +13,8 @@ import {
 } from "../lib/offertaModel";
 import { generaOffertaPdf } from "../lib/offertaPdf";
 import { generaOffertaDocx } from "../lib/offertaDocx";
+import CalcoloCompensoModal from "./CalcoloCompensoModal";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 const mono = { fontFamily: "var(--font-label)" };
 
@@ -100,7 +102,11 @@ export default function OffertaDocumentPanel({
   const { T } = useTheme();
   const showToast = useToast();
   const isCreate = mode === "create";
-  useEscKey(onClose, true);
+  // Popup "Calcola compenso" PM + DL: con il popup aperto Esc chiude solo quello.
+  const [calcoloAperto, setCalcoloAperto] = useState(false);
+  const isMobile = useIsMobile();
+  const chiudiCalcolo = useMemo(() => () => setCalcoloAperto(false), []);
+  useEscKey(calcoloAperto ? chiudiCalcolo : onClose, true);
   useBodyScrollLock(true);
 
   // Template del documento risolto per lo studio (default + override salvati).
@@ -240,6 +246,21 @@ export default function OffertaDocumentPanel({
   const set = (patch) => setDoc(d => ({ ...d, ...patch }));
   const setDest = (k, v) => setDoc(d => ({ ...d, destinatario: { ...d.destinatario, [k]: v } }));
   const setSez = (sid, patch) => setDoc(d => ({ ...d, sezioni: { ...d.sezioni, [sid]: { ...d.sezioni[sid], ...patch } } }));
+  // Sezioni con il pulsante "Calcola" (stesso popup per entrambe).
+  const SEZ_CALCOLO = { project_management: "pm", direzione_lavori: "dl" };
+  // Salva dal popup: PM e DL entrano come prezzo forfettario (sezioni attivate),
+  // i dati inseriti restano nel documento per riaprire il calcolo.
+  const salvaCalcolo = ({ pm, dl, dati }) => {
+    setDoc(d => {
+      const sezioni = { ...d.sezioni };
+      [["project_management", pm], ["direzione_lavori", dl]].forEach(([sid, val]) => {
+        if (sezioni[sid]) sezioni[sid] = { ...sezioni[sid], attiva: true, prezzo: String(val) };
+      });
+      return { ...d, sezioni, calcoloCompenso: dati };
+    });
+    setCalcoloAperto(false);
+    showToast?.("Compensi PM e DL inseriti nell'offerta", "success");
+  };
   const setVoce = (sid, vid, patch) => setDoc(d => ({
     ...d,
     sezioni: { ...d.sezioni, [sid]: { ...d.sezioni[sid], voci: { ...d.sezioni[sid].voci, [vid]: { ...d.sezioni[sid].voci[vid], ...patch } } } },
@@ -809,6 +830,15 @@ export default function OffertaDocumentPanel({
                       {sez.modoPrezzo === "voci" ? "prezzo per voce" : "prezzo forfettario"}
                     </div>
                   </div>
+                  {SEZ_CALCOLO[sez.id] && (
+                    <button type="button" onClick={() => setCalcoloAperto(true)} title="Calcola compenso PM e DL (D.M. 17/06/2016)" aria-label="Calcola compenso PM e DL"
+                      style={{ ...mono, fontSize: 9.5, letterSpacing: "0.08em", fontWeight: 600, color: T.navy, background: T.navyLight || T.surface2, border: `1px solid ${T.navy}`, borderRadius: 999, padding: isMobile ? 0 : "5px 10px", width: isMobile ? 30 : "auto", height: isMobile ? 30 : "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="8" y1="11" x2="8" y2="11.01" /><line x1="12" y1="11" x2="12" y2="11.01" /><line x1="16" y1="11" x2="16" y2="11.01" /><line x1="8" y1="15" x2="8" y2="15.01" /><line x1="12" y1="15" x2="12" y2="15.01" /><line x1="16" y1="15" x2="16" y2="18" /><line x1="8" y1="18" x2="12" y2="18" />
+                      </svg>
+                      {!isMobile && "Calcola"}
+                    </button>
+                  )}
                   {sez.modoPrezzo === "forfait" ? (
                     <input type="number" value={cfgS.prezzo} onChange={e => setSez(sez.id, { prezzo: e.target.value })}
                       disabled={!cfgS.attiva} placeholder="€"
@@ -1085,6 +1115,10 @@ export default function OffertaDocumentPanel({
         </div>
       </div>
     </div>
+
+    {calcoloAperto && (
+      <CalcoloCompensoModal iniziale={doc.calcoloCompenso} onClose={chiudiCalcolo} onSave={salvaCalcolo} />
+    )}
 
     {/* Modal: aggiorna la commessa collegata dopo modifica offerta accettata */}
     {syncModal && (
