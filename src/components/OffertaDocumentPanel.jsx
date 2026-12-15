@@ -96,6 +96,7 @@ function CampoInlineMultiriga({ value, onChange, placeholder = "", color, style 
 export default function OffertaDocumentPanel({
   offerta, studio, onClose, onSaved,
   mode = "edit",
+  numeroIniziale = "",
   progetti = [], globalContacts: globalContactsProp = [], serviceTemplates = [], teamMembers = [],
   onCreate, canManage = true,
 }) {
@@ -135,6 +136,11 @@ export default function OffertaDocumentPanel({
     numero_offerta: "", data_offerta: new Date().toISOString().slice(0, 10),
     nome_offerta: "", cliente: "", note: "",
   });
+  // Numero proposto (successivo all'offerta più recente): arriva anche dopo
+  // l'apertura, si applica solo se il campo è ancora vuoto.
+  useEffect(() => {
+    if (mode === "create" && numeroIniziale) setAna((p) => (p.numero_offerta ? p : { ...p, numero_offerta: numeroIniziale }));
+  }, [mode, numeroIniziale]);
   const [clientSuggestions, setClientSuggestions] = useState([]);
   const [createError, setCreateError] = useState("");
 

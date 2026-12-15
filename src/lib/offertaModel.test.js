@@ -136,3 +136,32 @@ describe("descrizione sezioni PM / DL e voce sconto", async () => {
     expect(etichettaSconto(10, 500, f)).toMatch(/\(10% \+ € 500\)$/);
   });
 });
+
+import { numeroNuovaOfferta } from "./offertaModel";
+describe("numeroNuovaOfferta", () => {
+  it("successivo all'offerta più recente, nell'anno corrente", () => {
+    const righe = [
+      { numero_offerta: "209-26", created_at: "2026-12-01T10:00:00Z" },
+      { numero_offerta: "210-26", created_at: "2026-12-10T10:00:00Z" },
+      { numero_offerta: "150-25", created_at: "2025-06-01T10:00:00Z" },
+    ];
+    expect(numeroNuovaOfferta(righe, 2026)).toBe("211-26");
+  });
+  it("salta i numeri già usati anche se più alti di quello recente", () => {
+    const righe = [
+      { numero_offerta: "215-26", created_at: "2026-11-01T10:00:00Z" },
+      { numero_offerta: "210-26", created_at: "2026-12-10T10:00:00Z" },
+    ];
+    expect(numeroNuovaOfferta(righe, 2026)).toBe("216-26");
+  });
+  it("anno nuovo riparte da 1", () => {
+    expect(numeroNuovaOfferta([{ numero_offerta: "230-26", created_at: "2026-12-20T10:00:00Z" }], 2027)).toBe("1-27");
+  });
+  it("ignora i numeri di ripiego e restituisce vuoto senza offerte", () => {
+    expect(numeroNuovaOfferta([], 2026)).toBe("");
+    expect(numeroNuovaOfferta([
+      { numero_offerta: "OFF.1734567890123", created_at: "2026-12-12T10:00:00Z" },
+      { numero_offerta: "12-26", created_at: "2026-12-01T10:00:00Z" },
+    ], 2026)).toBe("13-26");
+  });
+});

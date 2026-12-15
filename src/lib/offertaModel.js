@@ -277,6 +277,22 @@ export function prossimoNumeroOfferta(numero, esistenti = [], annoOggi = new Dat
   return cand;
 }
 
+// Numero proposto per una NUOVA offerta: parte dal formato dell'offerta creata
+// più di recente e prende il progressivo successivo (es. ultima "210-26" →
+// "211-26"; a gennaio riparte dall'anno nuovo). `righe` = [{ numero_offerta,
+// created_at }] di tutte le offerte dello studio, così non riusa numeri già
+// presi (anche archiviate o nel cestino). Senza offerte restituisce "".
+// Il numero resta modificabile nel form.
+export function numeroNuovaOfferta(righe = [], annoOggi = new Date().getFullYear()) {
+  const valide = (righe || []).filter((r) => String(r?.numero_offerta || "").trim()
+    // Scarta i numeri di ripiego "OFF.<timestamp>" generati quando il campo era vuoto.
+    && !/^OFF\.\d{10,}$/i.test(String(r.numero_offerta).trim()));
+  if (valide.length === 0) return "";
+  const t = (r) => new Date(r.created_at || r.created_date || r.data_offerta || 0).getTime() || 0;
+  const recente = valide.reduce((a, b) => (t(b) > t(a) ? b : a));
+  return prossimoNumeroOfferta(recente.numero_offerta, valide.map((r) => r.numero_offerta), annoOggi);
+}
+
 // Campi che identificano la singola offerta o il suo esito: non si copiano.
 const CAMPI_NON_DUPLICABILI = [
   "id", "created_at", "updated_at", "created_date", "updated_date",

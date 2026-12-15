@@ -9,7 +9,7 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { usePermissions } from "../hooks/usePermissions";
 import OffertaDocumentPanel from "../components/OffertaDocumentPanel";
-import { duplicaOfferta } from "../lib/offertaDuplica";
+import { duplicaOfferta, proponiNumeroNuovaOfferta } from "../lib/offertaDuplica";
 import { rateCommessaDaPagamento } from "../lib/offertaTemplate";
 import { ordinaOfferte } from "../lib/offertaModel";
 import SlidingTabs from "../components/SlidingTabs";
@@ -385,6 +385,18 @@ export default function OffertePage() {
     await loadData();
   };
 
+  // Numero proposto per la nuova offerta (successivo all'offerta più recente),
+  // calcolato all'apertura della scelta e modificabile nei form.
+  const [numeroProposto, setNumeroProposto] = useState("");
+  const apriNuovaOfferta = () => {
+    setChoiceOpen(true);
+    proponiNumeroNuovaOfferta(studioId).then((n) => {
+      setNumeroProposto(n);
+      // Aggiorna il form rapido se vuoto o con la proposta precedente (non tocca un numero scritto a mano).
+      if (n) setForm((p) => (!p.numero_offerta || p.numero_offerta === numeroProposto ? { ...p, numero_offerta: n } : p));
+    });
+  };
+
   const [duplicandoId, setDuplicandoId] = useState(null);
   const handleDuplica = async (offerta) => {
     if (duplicandoId) return;
@@ -495,7 +507,7 @@ export default function OffertePage() {
             <option value={0}>Tutti gli anni</option>
             {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
           </select>
-          {canManage && <button onClick={()=>setChoiceOpen(true)} style={{ background:T.navy, color:'#EEF1F6', border:'none', borderRadius:T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 20px', cursor:'pointer', whiteSpace:'nowrap' }}>
+          {canManage && <button onClick={apriNuovaOfferta} style={{ background:T.navy, color:'#EEF1F6', border:'none', borderRadius:T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 20px', cursor:'pointer', whiteSpace:'nowrap' }}>
             + Nuova offerta
           </button>}
         </div>
@@ -538,7 +550,7 @@ export default function OffertePage() {
           <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'56px 32px', textAlign:'center', gridColumn:'1/-1', borderRadius:T.radius, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
             <div style={{ fontSize:32, opacity:0.25 }}>📄</div>
             <div style={{ ...mono, fontSize:11, color:T.muted }}>{searchQuery ? `Nessuna offerta trovata per "${searchQuery}".` : 'Nessuna offerta trovata'}</div>
-            {!searchQuery && canManage && <button onClick={()=>setChoiceOpen(true)} style={{ marginTop:4, background:T.navy, color:T.bg, border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>+ Nuova offerta</button>}
+            {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ marginTop:4, background:T.navy, color:T.bg, border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>+ Nuova offerta</button>}
           </div>
         ) : visibili.map(o => {
           const st = STATI[o.stato]||STATI.offerta;
@@ -624,6 +636,7 @@ export default function OffertePage() {
       {docCreateOpen && (
         <OffertaDocumentPanel
           mode="create"
+          numeroIniziale={numeroProposto}
           studio={studio}
           progetti={progetti}
           globalContacts={globalContacts}
