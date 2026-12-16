@@ -6,6 +6,7 @@ import { useStudio } from "../hooks/useStudio";
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from "../hooks/useIsMobile";
 import { usePermissions } from "../hooks/usePermissions";
+import { annoProforma } from "../lib/statisticheModel";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(Number(v) || 0);
@@ -94,11 +95,8 @@ export default function ProformaPage() {
     const anni = new Set();
     anni.add(new Date().getFullYear());
     proformaList.forEach(p => {
-      const d = p.data_creazione || p.created_at;
-      if (d) {
-        const y = new Date(d).getFullYear();
-        if (!isNaN(y) && y >= 2000 && y <= 2100) anni.add(y);
-      }
+      const y = annoProforma(p);
+      if (y && y >= 2000 && y <= 2100) anni.add(y);
     });
     return Array.from(anni).sort((a,b)=>b-a);
   }, [proformaList]);
@@ -106,10 +104,7 @@ export default function ProformaPage() {
   const filteredProforma = useMemo(() => {
     let list = mostraPagate ? proformaList : proformaList.filter(p => !p.pagato);
     if (annoFiltro !== 0) {
-      list = list.filter(p => {
-        const d = p.data_creazione || p.created_at;
-        return d && new Date(d).getFullYear() === annoFiltro;
-      });
+      list = list.filter(p => annoProforma(p) === annoFiltro);
     }
     return [...list].sort((a, b) => {
       let vA = a[sortField], vB = b[sortField];
