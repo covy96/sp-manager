@@ -120,10 +120,7 @@ export default function ProformaPage() {
   const stats = useMemo(() => {
     const base = annoFiltro === 0
       ? proformaList
-      : proformaList.filter(p => {
-          const d = p.data_emissione || p.created_at;
-          return d && new Date(d).getFullYear() === annoFiltro;
-        });
+      : proformaList.filter(p => annoProforma(p) === annoFiltro);
     const totale = base.reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
     const pagato = base.filter(p => p.pagato).reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
     return { totale, pagato, daIncassare: totale - pagato, count: base.length, countPagate: base.filter(p=>p.pagato).length, countAperte: base.filter(p=>!p.pagato).length };
