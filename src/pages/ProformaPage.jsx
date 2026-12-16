@@ -6,7 +6,7 @@ import { useStudio } from "../hooks/useStudio";
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from "../hooks/useIsMobile";
 import { usePermissions } from "../hooks/usePermissions";
-import { annoProforma } from "../lib/statisticheModel";
+import { annoProforma, annoIncasso } from "../lib/statisticheModel";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(Number(v) || 0);
@@ -118,12 +118,15 @@ export default function ProformaPage() {
   }, [proformaList, mostraPagate, annoFiltro, sortField, sortDesc, commesseMap]);
 
   const stats = useMemo(() => {
+    // Totale e aperte: proforma dell'anno (data creazione). Pagate: incassate
+    // nell'anno (data pagamento), così coincide con "Totale emesso" in Fatture.
     const base = annoFiltro === 0
       ? proformaList
       : proformaList.filter(p => annoProforma(p) === annoFiltro);
-    const totale = base.reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
-    const pagato = base.filter(p => p.pagato).reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
-    return { totale, pagato, daIncassare: totale - pagato, count: base.length, countPagate: base.filter(p=>p.pagato).length, countAperte: base.filter(p=>!p.pagato).length };
+    const pagate = proformaList.filter(p => p.pagato && (annoFiltro === 0 || annoIncasso(p) === annoFiltro));
+    const aperte = base.filter(p => !p.pagato);
+    const somma = l => l.reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
+    return { totale: somma(base), pagato: somma(pagate), daIncassare: somma(aperte), count: base.length, countPagate: pagate.length, countAperte: aperte.length };
   }, [proformaList, annoFiltro]);
 
   const handleSort = field => {

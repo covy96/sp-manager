@@ -8,7 +8,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { usePermissions } from "../hooks/usePermissions";
-import { parseDay, annoProforma } from "../lib/statisticheModel";
+import { parseDay, annoProforma, annoIncasso } from "../lib/statisticheModel";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(v)||0);
@@ -93,7 +93,7 @@ export default function FatturePage() {
   // manca, mai la data di registrazione nell'app se c'è un'altra data);
   // proforma pagate → data pagamento; fatture → data emissione.
   const annoFattura   = f => (parseDay(f.data_emissione) || parseDay(f.created_at))?.getFullYear() ?? null;
-  const annoPagamento = p => (parseDay(p.data_pagamento) || parseDay(p.data_creazione) || parseDay(p.created_at))?.getFullYear() ?? null;
+  const annoPagamento = annoIncasso;
 
   const anniDisponibili = useMemo(() => {
     const anni = new Set();

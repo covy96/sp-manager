@@ -113,3 +113,11 @@ describe("annoProforma", () => {
     expect(annoProforma({ created_at: "2026-12-01T10:00:00Z" })).toBe(2026);
   });
 });
+
+describe("annoIncasso", () => {
+  it("usa la data di pagamento", async () => {
+    const { annoIncasso } = await import("./statisticheModel.js");
+    expect(annoIncasso({ data_creazione: "2025-12-10", data_pagamento: "2026-01-15" })).toBe(2026);
+    expect(annoIncasso({ data_creazione: "2025-12-10" })).toBe(2025);
+  });
+});

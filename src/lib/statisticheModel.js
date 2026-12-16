@@ -43,6 +43,8 @@ export function importoRata(r, commessa) {
  */
 export const dataEmissione = p => parseDay(p?.data_creazione) || parseDay(p?.data_pagamento) || parseDay(p?.created_at);
 export const annoProforma = p => dataEmissione(p)?.getFullYear() ?? null;
+/** Anno dell'incasso di una proforma pagata (= anno della fattura emessa): data pagamento, poi come sopra. */
+export const annoIncasso = p => (parseDay(p?.data_pagamento) || dataEmissione(p))?.getFullYear() ?? null;
 const commessaPrincipale = p => p.commessa_id || (Array.isArray(p.commessa_ids) ? p.commessa_ids[0] : null) || null;
 
 /** Voci attive di un'offerta con prezzo normalizzato (annulla lo sconto già applicato), come in Statistiche offerte. */
