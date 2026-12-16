@@ -104,3 +104,12 @@ describe("cantieri", () => {
     expect(r.nFineEntro30).toBe(1);
   });
 });
+
+describe("annoProforma", () => {
+  it("usa data_creazione, poi data_pagamento, poi created_at", async () => {
+    const { annoProforma } = await import("./statisticheModel.js");
+    expect(annoProforma({ data_creazione: "2025-11-03", data_pagamento: "2026-01-10", created_at: "2026-12-01T10:00:00Z" })).toBe(2025);
+    expect(annoProforma({ data_creazione: null, data_pagamento: "2025-06-30", created_at: "2026-12-01T10:00:00Z" })).toBe(2025);
+    expect(annoProforma({ created_at: "2026-12-01T10:00:00Z" })).toBe(2026);
+  });
+});

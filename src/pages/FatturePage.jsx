@@ -8,6 +8,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { usePermissions } from "../hooks/usePermissions";
+import { parseDay, annoProforma } from "../lib/statisticheModel";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(v)||0);
@@ -86,61 +87,52 @@ export default function FatturePage() {
   const commessaName = id => commesse.find(c=>c.id===id)?.nome_commessa||'—';
   const commessaCliente = id => commesse.find(c=>c.id===id)?.cliente||'—';
 
-  // KPI
   const isFatturaSRL = tipoFatturazione === 'fattura';
-  const totaleEmesso  = isFatturaSRL
-    ? proformeTutte.reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
-    : tipoFatturazione === 'proforma'
-      ? proformePagate.reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
-      : fatture.reduce((s,f)=>s+(Number(f.importo_totale)||0),0);
-  const totalePagato  = isFatturaSRL
-    ? proformeTutte.filter(p=>p.pagato).reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
-    : tipoFatturazione === 'proforma'
-      ? totaleEmesso
-      : fatture.filter(f=>f.pagato).reduce((s,f)=>s+(Number(f.importo_totale)||0),0);
-  const daIncassare   = isFatturaSRL
-    ? proformeTutte.filter(p=>!p.pagato).reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
-    : tipoFatturazione === 'proforma'
-      ? 0
-      : fatture.filter(f=>!f.pagato).reduce((s,f)=>s+(Number(f.importo_totale)||0),0);
-  const scadute       = isFatturaSRL
-    ? proformeTutte.filter(p=>isOverdue(p.data_scadenza,p.pagato)).length
-    : tipoFatturazione === 'proforma'
-      ? 0
-      : fatture.filter(f=>isOverdue(f.data_scadenza,f.pagato)).length;
+
+  // Anno di riferimento: proforma/fatture SRL → data creazione (o pagamento se
+  // manca, mai la data di registrazione nell'app se c'è un'altra data);
+  // proforma pagate → data pagamento; fatture → data emissione.
+  const annoFattura   = f => (parseDay(f.data_emissione) || parseDay(f.created_at))?.getFullYear() ?? null;
+  const annoPagamento = p => (parseDay(p.data_pagamento) || parseDay(p.data_creazione) || parseDay(p.created_at))?.getFullYear() ?? null;
 
   const anniDisponibili = useMemo(() => {
     const anni = new Set();
     anni.add(new Date().getFullYear());
-    const source = isFatturaSRL ? proformeTutte : fatture;
-    source.forEach(f => {
-      const d = f.data_emissione || f.data_creazione || f.created_at;
-      if (d) anni.add(new Date(d).getFullYear());
-    });
+    if (isFatturaSRL) proformeTutte.forEach(p => { const y = annoProforma(p); if (y) anni.add(y); });
+    else if (tipoFatturazione === 'proforma') proformePagate.forEach(p => { const y = annoPagamento(p); if (y) anni.add(y); });
+    else fatture.forEach(f => { const y = annoFattura(f); if (y) anni.add(y); });
     return Array.from(anni).sort((a,b)=>b-a);
-  }, [fatture, proformeTutte, isFatturaSRL]);
+  }, [fatture, proformeTutte, proformePagate, isFatturaSRL, tipoFatturazione]);
 
-  const visibiliSRL = useMemo(() => {
-    let list = showPagate ? proformeTutte : proformeTutte.filter(p=>!p.pagato);
-    if (annoFiltro !== 0) {
-      list = list.filter(p => {
-        const d = p.data_creazione || p.created_at;
-        return d && new Date(d).getFullYear() === annoFiltro;
-      });
-    }
-    return list;
-  }, [proformeTutte, showPagate, annoFiltro]);
+  // Liste filtrate per anno (KPI e tabelle seguono l'anno scelto)
+  const proformeAnno = useMemo(() => annoFiltro === 0 ? proformeTutte : proformeTutte.filter(p => annoProforma(p) === annoFiltro), [proformeTutte, annoFiltro]);
+  const pagateAnno   = useMemo(() => annoFiltro === 0 ? proformePagate : proformePagate.filter(p => annoPagamento(p) === annoFiltro), [proformePagate, annoFiltro]);
+  const fattureAnno  = useMemo(() => annoFiltro === 0 ? fatture : fatture.filter(f => annoFattura(f) === annoFiltro), [fatture, annoFiltro]);
 
-  const visibili = useMemo(() => {
-    let list = showPagate ? fatture : fatture.filter(f=>!f.pagato);
-    if (annoFiltro !== 0) {
-      list = list.filter(f => {
-        const d = f.data_emissione || f.created_at;
-        return d && new Date(d).getFullYear() === annoFiltro;
-      });
-    }
-    return list;
-  }, [fatture, showPagate, annoFiltro]);
+  // KPI
+  const totaleEmesso  = isFatturaSRL
+    ? proformeAnno.reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
+    : tipoFatturazione === 'proforma'
+      ? pagateAnno.reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
+      : fattureAnno.reduce((s,f)=>s+(Number(f.importo_totale)||0),0);
+  const totalePagato  = isFatturaSRL
+    ? proformeAnno.filter(p=>p.pagato).reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
+    : tipoFatturazione === 'proforma'
+      ? totaleEmesso
+      : fattureAnno.filter(f=>f.pagato).reduce((s,f)=>s+(Number(f.importo_totale)||0),0);
+  const daIncassare   = isFatturaSRL
+    ? proformeAnno.filter(p=>!p.pagato).reduce((s,p)=>s+(Number(p.importo_totale)||0),0)
+    : tipoFatturazione === 'proforma'
+      ? 0
+      : fattureAnno.filter(f=>!f.pagato).reduce((s,f)=>s+(Number(f.importo_totale)||0),0);
+  const scadute       = isFatturaSRL
+    ? proformeAnno.filter(p=>isOverdue(p.data_scadenza,p.pagato)).length
+    : tipoFatturazione === 'proforma'
+      ? 0
+      : fattureAnno.filter(f=>isOverdue(f.data_scadenza,f.pagato)).length;
+
+  const visibiliSRL = useMemo(() => showPagate ? proformeAnno : proformeAnno.filter(p=>!p.pagato), [proformeAnno, showPagate]);
+  const visibili    = useMemo(() => showPagate ? fattureAnno : fattureAnno.filter(f=>!f.pagato), [fattureAnno, showPagate]);
 
   const openNew = () => {
     setEditFattura(null);
@@ -261,10 +253,10 @@ export default function FatturePage() {
           <div style={{fontSize: 26,fontWeight: 700,letterSpacing: '-0.025em',color:T.ink,marginBottom:4}}>Fatture</div>
           <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>
             {isFatturaSRL
-              ? `${proformeTutte.length} fatture emesse`
+              ? `${proformeAnno.length} fatture emesse`
               : tipoFatturazione === 'proforma'
-                ? `${proformePagate.length} proforma pagate — fatture emesse`
-                : `${fatture.length} fatture emesse`
+                ? `${pagateAnno.length} proforma pagate — fatture emesse`
+                : `${fattureAnno.length} fatture emesse`
             }
           </div>
         </div>
@@ -285,11 +277,11 @@ export default function FatturePage() {
       {/* KPI */}
       <div style={{display:'grid',gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(4,1fr)',gap: 16,minWidth:0}}>
         <KpiCard label="Totale emesso"  value={currency(totaleEmesso)}  color={T.ink}
-          sub={isFatturaSRL ? `${proformeTutte.length} fatture` : tipoFatturazione==='proforma' ? `${proformePagate.length} proforma pagate` : `${fatture.length} fatture`}/>
+          sub={isFatturaSRL ? `${proformeAnno.length} fatture` : tipoFatturazione==='proforma' ? `${pagateAnno.length} proforma pagate` : `${fattureAnno.length} fatture`}/>
         <KpiCard label="Pagato"         value={currency(totalePagato)}  color={T.green}
-          sub={isFatturaSRL ? `${proformeTutte.filter(p=>p.pagato).length} pagate` : tipoFatturazione==='proforma' ? 'tutte incassate' : `${fatture.filter(f=>f.pagato).length} pagate`}/>
+          sub={isFatturaSRL ? `${proformeAnno.filter(p=>p.pagato).length} pagate` : tipoFatturazione==='proforma' ? 'tutte incassate' : `${fattureAnno.filter(f=>f.pagato).length} pagate`}/>
         <KpiCard label="Da incassare"   value={currency(daIncassare)}   color={daIncassare>0?T.red:T.muted}
-          sub={isFatturaSRL ? `${proformeTutte.filter(p=>!p.pagato).length} aperte` : tipoFatturazione==='proforma' ? '—' : `${fatture.filter(f=>!f.pagato).length} aperte`}/>
+          sub={isFatturaSRL ? `${proformeAnno.filter(p=>!p.pagato).length} aperte` : tipoFatturazione==='proforma' ? '—' : `${fattureAnno.filter(f=>!f.pagato).length} aperte`}/>
         <KpiCard label="Scadute"        value={scadute}                 color={scadute>0?T.red:T.muted} sub="non pagate"/>
       </div>
 
@@ -368,7 +360,7 @@ export default function FatturePage() {
       ) : tipoFatturazione === 'proforma' ? (
         <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius,backdropFilter:T.blurSm,WebkitBackdropFilter:T.blurSm,boxShadow:T.shadow}}>
           <div style={{padding:'12px 16px',borderBottom:`0.5px solid ${T.border}`,fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted}}>
-            {proformePagate.length} proforma pagate
+            {pagateAnno.length} proforma pagate
           </div>
           <div style={{overflowX:'auto'}}>
             <table style={{width:'100%',borderCollapse:'collapse'}}>
@@ -384,11 +376,11 @@ export default function FatturePage() {
                 </tr>
               </thead>
               <tbody>
-                {proformePagate.length === 0 ? (
+                {pagateAnno.length === 0 ? (
                   <tr><td colSpan={6} style={{...tdSt,textAlign:'center',color:T.muted,padding:'32px 0'}}>
                     Nessuna proforma pagata ancora — le proforma pagate appaiono qui come fatture emesse.
                   </td></tr>
-                ) : [...proformePagate].sort((a,b)=>{
+                ) : [...pagateAnno].sort((a,b)=>{
                     const v = r => {
                       if(sortCol==='commessa') return (commessaName(r.commessa_id)||'').toLowerCase();
                       if(sortCol==='cliente') return (commessaCliente(r.commessa_id)||'').toLowerCase();
