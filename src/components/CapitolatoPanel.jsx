@@ -4,6 +4,7 @@ import GlidePills from "./GlidePills";
 import Toggle from "./Toggle";
 import { supabase } from "../lib/supabase";
 import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal } from "./ProjectTools";
 import RichTextEditor, { RichText } from "./RichTextEditor";
 import { richToPlain } from "../lib/richText";
 import { useTheme } from "../contexts/ThemeContext";
@@ -76,10 +77,11 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
   const showToast = useToast();
   const isMobile = useIsMobile();
 
-  const [open, setOpen] = useState(false);
-  useBodyScrollLock(open);
+  const tool = useProjectTool("capitolato");
+  const { open, setOpen } = tool;
+  useBodyScrollLock(tool.modal);
   // Esc durante la rinomina di una versione annulla solo la rinomina, non chiude il pannello.
-  useEscKey(() => { if (renVerRef.current != null) { setRenVer(null); return; } setOpen(false); }, open);
+  useEscKey(() => { if (renVerRef.current != null) { setRenVer(null); return; } if (tool.modal) setOpen(false); }, open);
   // apertura esterna (dal Centro documenti)
   useEffect(() => { if (openSignal) setOpen(true); }, [openSignal]);
 
@@ -627,7 +629,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
 
   return (
     <>
-      <button onClick={() => setOpen(true)} style={{
+      <button {...tool.pillProps} onClick={() => setOpen(true)} style={{
         display: "flex", alignItems: "center", gap: 8, height: 34, padding: "0 16px",
         border: `0.5px solid ${versCount > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
         background: versCount > 0 ? T.navyLight : "transparent",
@@ -640,9 +642,10 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
       </button>
       <BodyPortal>
 
-      {open && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}>
-          <div style={{ width: "100%", maxWidth: 1180, height: "92vh", display: "flex", flexDirection: "column", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, overflow: "hidden", boxShadow: "0 24px 80px rgba(0,0,0,0.35)" }}>
+      <ToolModal tool={tool}
+          overlayStyle={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}
+          cardStyle={{ width: "100%", maxWidth: 1180, height: "92vh", display: "flex", flexDirection: "column", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, overflow: "hidden", boxShadow: "0 24px 80px rgba(0,0,0,0.35)" }}
+          inlineStyle={view === "edit" ? { height: isMobile ? "calc(100dvh - 150px)" : "calc(100dvh - 120px)", minHeight: 520, overflow: "hidden" } : undefined}>
 
             {/* Intestazione */}
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexShrink: 0 }}>
@@ -662,7 +665,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   </div>
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1 }}>×</button>
+              {!tool.inline && <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1 }}>×</button>}
             </div>
 
             {loading ? (
@@ -931,9 +934,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
+      </ToolModal>
 
       {/* Selettore "Importa da un altro progetto" */}
       {importOpen && (

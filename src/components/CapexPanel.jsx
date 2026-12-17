@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import ProgressLabel from "./ProgressLabel";
-import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal } from "./ProjectTools";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -42,9 +42,10 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   const [voci, setVoci]       = useState([]);
   const [pagamenti, setPagamenti] = useState([]); // tutti i pagamenti delle voci accettate del progetto
   const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
-  useBodyScrollLock(modalOpen);
-  useEscKey(() => setModalOpen(false), modalOpen);
+  const tool = useProjectTool("capex");
+  const { open: modalOpen, setOpen: setModalOpen } = tool;
+  useBodyScrollLock(tool.modal);
+  useEscKey(() => setModalOpen(false), tool.modal);
 
   const [tab, setTab] = useState("preventivi");
   const [form, setForm] = useState(EMPTY_VOCE);
@@ -176,7 +177,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
     setEditingId(null);
     setExtraParent(parent);
     setForm({ categoria: parent.categoria || "", fornitore: parent.fornitore || "", data_preventivo: "", importo: "", note: "" });
-    if (modalScrollRef.current) modalScrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    if (modalScrollRef.current) { if (tool.inline) modalScrollRef.current.scrollIntoView({ behavior: "smooth", block: "start" }); else modalScrollRef.current.scrollTo({ top: 0, behavior: "smooth" }); }
   };
 
   const handleSaveVoce = async () => {
@@ -299,7 +300,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   // ── PILL ───────────────────────────────────────────────────────────
   const hasData = voci.length > 0;
   const widget = (
-    <button onClick={() => { setModalOpen(true); setConfirmDelete(null); }} style={{
+    <button {...tool.pillProps} onClick={() => { setModalOpen(true); setConfirmDelete(null); }} style={{
       display: 'flex', alignItems: 'center', gap: 8,
       border: `1px solid ${hasData ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
       background: hasData ? T.navyLight : 'transparent',
@@ -651,9 +652,11 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   );
 
   // ── MODAL ────────────────────────────────────────────────────────
-  const modal = modalOpen && (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,14,13,0.5)', padding: isMobile ? 12 : 16 }}>
-      <div ref={modalScrollRef} style={{ width: '100%', maxWidth: 880, boxSizing: 'border-box', background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusLg, padding: isMobile ? 18 : 28, maxHeight: '90vh', overflowY: 'auto' }}>
+  const modal = (
+    <ToolModal tool={tool}
+      overlayStyle={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,14,13,0.5)', padding: isMobile ? 12 : 16 }}
+      cardProps={{ ref: modalScrollRef }}
+      cardStyle={{ width: '100%', maxWidth: 880, boxSizing: 'border-box', background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusLg, padding: isMobile ? 18 : 28, maxHeight: '90vh', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
@@ -664,7 +667,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
             {voci.length > 0 && (
               <button onClick={exportXlsx} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>↓ Excel</button>
             )}
-            <button onClick={() => { setModalOpen(false); resetForm(); setConfirmDelete(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>
+            {!tool.inline && <button onClick={() => { setModalOpen(false); resetForm(); setConfirmDelete(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>}
           </div>
         </div>
 
@@ -681,8 +684,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
         </div>
 
         {tab === "preventivi" ? tabPreventivi : tabAccettati}
-      </div>
-    </div>
+    </ToolModal>
   );
 
   if (loading) return null;
@@ -690,7 +692,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   return (
     <>
       {widget}
-      <BodyPortal>{modal}</BodyPortal>
+      {modal}
     </>
   );
 }

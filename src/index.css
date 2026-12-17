@@ -618,3 +618,27 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
 @keyframes asm-sheet-up    { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes asm-cal-in-next { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes asm-cal-in-prev { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+/* Pill attiva della barra strumenti: lo sfondo blu lo disegna GlidePills
+   (scivola da una pill all'altra), qui solo testo bianco e niente bordo. */
+.pd-tools > button[data-glide-active="true"],
+.pd-tools > button[data-glide-active="true"]:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.pd-tools > button[data-glide-active="true"],
+.pd-tools > button[data-glide-active="true"] * {
+  color: #fff !important;
+  border-color: rgba(255,255,255,0.55) !important;
+  transition: color 0.2s ease;
+}
+.pd-tools > button[data-glide-active="true"] .pd-tool-count { opacity: 0.8; }
+/* lo strumento scelto entra con una leggera dissolvenza */
+.pd-tool-sheet { animation: pdToolIn 0.32s var(--ease-spring, ease) both; }
+@keyframes pdToolIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pd-tool-sheet { animation: none; } }
+.pd-tools > button[data-glide-active="true"] span[style*="background"] { background: rgba(255,255,255,0.22) !important; }

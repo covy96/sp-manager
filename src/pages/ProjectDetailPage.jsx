@@ -19,6 +19,8 @@ import DocumentiPanel from '../components/DocumentiPanel';
 import ProjectNotes from '../components/ProjectNotes';
 import LinkedCommesseField from '../components/LinkedCommesseField';
 import SlidingTabs from '../components/SlidingTabs';
+import GlidePills from '../components/GlidePills';
+import { ProjectToolsProvider, TOOL_ATTIVITA } from '../components/ProjectTools';
 import { ProjectForm } from './ProjectsPage';
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -479,6 +481,27 @@ export default function ProjectDetailPage() {
   const [dragColIdx, setDragColIdx]             = useState(null);
   const [dragOverIdx, setDragOverIdx]           = useState(null);
   const touchDragRef = useRef({ active: false, timer: null, fromIdx: null, phantom: null });
+
+  // Strumento mostrato sotto le pill (Attività, Pratiche, Documenti…):
+  // si apre in linea al posto dei task, ricordato per progetto nella sessione.
+  const toolKey = `asm_pd_tool_${projectId}`;
+  const [activeTool, setActiveTool] = useState(() => {
+    try { return sessionStorage.getItem(`asm_pd_tool_${projectId}`) || TOOL_ATTIVITA; } catch { return TOOL_ATTIVITA; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem(toolKey, activeTool); } catch { /* ignore */ }
+  }, [toolKey, activeTool]);
+  const [toolSlot, setToolSlot] = useState(null);
+  // su mobile la barra scorre: porta in vista la pill attiva
+  useEffect(() => {
+    const bar = document.querySelector('.pd-tools');
+    const a = bar?.querySelector(':scope > [data-glide-active="true"]');
+    if (!a) return;
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    const left = a.offsetLeft - 16, right = a.offsetLeft + a.offsetWidth + 16;
+    if (left < bar.scrollLeft) bar.scrollTo({ left, behavior: 'smooth' });
+    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: right - bar.clientWidth, behavior: 'smooth' });
+  }, [activeTool]);
 
   useEffect(() => {
     if (!projectId || projectId === "null" || projectId === "undefined") { navigate("/progetti"); return; }
@@ -1027,8 +1050,18 @@ export default function ProjectDetailPage() {
         </div>
       </div>
 
-      {/* STRUMENTI — tutti i pannelli del progetto in un'unica barra uniforme */}
-      <div className="pd-tools" style={{ marginBottom: 16 }}>
+      {/* STRUMENTI — Attività + pannelli del progetto: la pill scelta mostra
+          lo strumento qui sotto (niente popup), con lo sfondo che scivola. */}
+      <ProjectToolsProvider active={activeTool} setActive={setActiveTool} slot={toolSlot}>
+      <GlidePills className="pd-tools" style={{ marginBottom: 16 }}
+        pillStyle={{ background: T.navy, borderRadius: 999, boxShadow: '0 2px 8px rgba(19,49,92,0.25)' }}>
+        <button type="button" data-glide-active={activeTool === TOOL_ATTIVITA ? "true" : "false"} aria-pressed={activeTool === TOOL_ATTIVITA}
+          onClick={() => setActiveTool(TOOL_ATTIVITA)}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', color: T.ink, fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 600 }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
+          Attività
+          <span className="pd-tool-count" style={{ fontSize: 10, color: T.muted, fontWeight: 500, letterSpacing: '0.02em' }}>{taskStats.done}/{taskStats.total}</span>
+        </button>
         <PraticaEdiliziaPanel projectId={id} studioId={studioId} commesse={commesseProgetto.filter(c => !c.archived)} autoOpenForm={autoOpenPratica} openSignal={docOpenReq.type === "pratiche" ? docOpenReq.n : 0} />
         <DocumentiPanel projectId={id} studioId={studioId} project={project} commesse={commesseProgetto} onOpen={openDoc} />
         <CapitolatoPanel projectId={id} studioId={studioId} project={project} openSignal={docOpenReq.type === "capitolati" ? docOpenReq.n : 0} />
@@ -1044,10 +1077,14 @@ export default function ProjectDetailPage() {
         {isPro && <CapexPanel projectId={id} studioId={studioId} projectName={project?.name} />}
         <AnagraficaPanel projectId={id} studioId={studioId} />
         <OrePanel projectId={id} studioId={studioId} projectName={project?.name} />
-      </div>
+      </GlidePills>
+      </ProjectToolsProvider>
+
+      {/* Strumento scelto (Pratiche, Documenti, Capitolato…) */}
+      <div ref={setToolSlot} className="pd-tool-slot" style={activeTool === TOOL_ATTIVITA ? { display: 'none' } : { marginBottom: 24 }} />
 
       {/* Note di progetto — bacheca condivisa del team */}
-      {teamMember?.id && (
+      {activeTool === TOOL_ATTIVITA && teamMember?.id && (
         <ProjectNotes projectId={id} studioId={studioId} currentMemberId={teamMember.id} currentMemberName={teamMember.user_name || teamMember.user_email} teamMembers={teamMembers} />
       )}
 
@@ -1115,6 +1152,7 @@ export default function ProjectDetailPage() {
         </div>
       )}
 
+      {activeTool === TOOL_ATTIVITA && (<>
       {/* BOARD — barra con filtro (segmented control) e nuova colonna */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink }}>Attività</div>
@@ -1408,6 +1446,7 @@ export default function ProjectDetailPage() {
           ) : null}
         </div>
       )}
+      </>)}
     </div>
   );
 }

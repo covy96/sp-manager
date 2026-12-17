@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "../lib/supabase";
-import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal } from "./ProjectTools";
 import { useTheme } from "../contexts/ThemeContext";
 import { formatOre } from "../lib/utils";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
@@ -133,9 +133,10 @@ export default function OrePanel({ projectId, studioId, projectName }) {
   const { T, isDark } = useTheme();
   const mono = { fontFamily: "var(--font-label)" };
 
-  const [open, setOpen]           = useState(false);
-  useBodyScrollLock(open);
-  useEscKey(() => setOpen(false), open);
+  const tool = useProjectTool("ore");
+  const { open, setOpen } = tool;
+  useBodyScrollLock(tool.modal);
+  useEscKey(() => setOpen(false), tool.modal);
   const [entries, setEntries]     = useState([]);
   const [memberMap, setMemberMap] = useState({}); // team_member id → user_name
   const [loading, setLoading]     = useState(false);
@@ -226,7 +227,8 @@ export default function OrePanel({ projectId, studioId, projectName }) {
     <>
       {/* Trigger */}
       <button
-        onClick={() => { setOpen(true); loadEntries(); }}
+        {...tool.pillProps}
+        onClick={() => { if (!open) loadEntries(); setOpen(true); }}
         style={{
           display: "flex", alignItems: "center", gap: 6,
           padding: "8px 12px", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm,
@@ -240,27 +242,21 @@ export default function OrePanel({ projectId, studioId, projectName }) {
         </svg>
         {loading ? "…" : `${formatOre(totalOre)} h`}
       </button>
-      <BodyPortal>
-
-      {/* Modal */}
-      {open && (
-        <div
-          onClick={() => setOpen(false)}
-          style={{
+      <ToolModal tool={tool}
+          overlayProps={{ onClick: () => setOpen(false) }}
+          overlayStyle={{
             position: "fixed", inset: 0, zIndex: 60,
             background: "rgba(0,0,0,0.45)",
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
           }}
-        >
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{
+          cardProps={{ onClick: e => e.stopPropagation() }}
+          cardStyle={{
               width: "100%", maxWidth: 540,
               background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg,
               maxHeight: "80vh", display: "flex", flexDirection: "column",
               boxShadow: `0 8px 32px rgba(0,0,0,${isDark ? "0.5" : "0.14"})`,
-            }}
-          >
+          }}
+      >
             {/* Header modal */}
             <div style={{
               display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -288,8 +284,8 @@ export default function OrePanel({ projectId, studioId, projectName }) {
                   </svg>
                   PDF
                 </button>
-                <button onClick={() => setOpen(false)}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1, padding: "0 4px" }}>×</button>
+                {!tool.inline && <button onClick={() => setOpen(false)}
+                  style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1, padding: "0 4px" }}>×</button>}
               </div>
             </div>
 
@@ -346,10 +342,7 @@ export default function OrePanel({ projectId, studioId, projectName }) {
                 );
               })}
             </div>
-          </div>
-        </div>
-      )}
-      </BodyPortal>
+      </ToolModal>
     </>
   );
 }

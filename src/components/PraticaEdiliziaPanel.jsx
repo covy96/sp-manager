@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ProgressLabel from "./ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal } from "./ProjectTools";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
@@ -465,7 +466,8 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
   const [loading, setLoading]     = useState(true);
   const [saving, setSaving]       = useState(false);
 
-  const [listOpen, setListOpen]   = useState(false);
+  const tool = useProjectTool("pratiche");
+  const { open: listOpen, setOpen: setListOpen } = tool;
   const [formOpen, setFormOpen]   = useState(false);
   // apertura esterna (dal Centro documenti)
   useEffect(() => { if (openSignal) setListOpen(true); }, [openSignal]);
@@ -489,13 +491,13 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
   const [chosenCommessaId, setChosenCommessaId] = useState("");
 
   const anySubModal = variantiOpen || fineLavoriOpen || scadenzaOpen;
-  useBodyScrollLock(listOpen && !anySubModal);
+  useBodyScrollLock(tool.modal && !anySubModal);
   useBodyScrollLock(formOpen && !anySubModal);
   useEscKey(() => {
     if (anySubModal) return;
     if (formOpen)  { setFormOpen(false);  return; }
-    if (listOpen)  { setListOpen(false);  }
-  }, (listOpen || formOpen) && !anySubModal);
+    if (tool.modal) { setListOpen(false);  }
+  }, (tool.modal || formOpen) && !anySubModal);
 
   // ── LOAD ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -670,7 +672,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
   return (
     <>
       {/* ── WIDGET ─────────────────────────────────────────────── */}
-      <button onClick={() => setListOpen(true)} style={{
+      <button {...tool.pillProps} onClick={() => setListOpen(true)} style={{
         display:"flex", alignItems:"center", gap:8,
         border:`0.5px solid ${T.navy}`, borderRadius:T.radiusSm,
         background: totale > 0 ? (T.navyLight||"rgba(19,49,92,0.07)") : "transparent",
@@ -687,9 +689,10 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
       <BodyPortal>
 
       {/* ── MODAL LISTA ────────────────────────────────────────── */}
-      {listOpen && (
-        <div style={{ position:"fixed", inset:0, zIndex:60, display:"flex", alignItems:"center", justifyContent:"center", background:"rgba(14,14,13,0.5)", padding:16 }}>
-          <div style={{ width:"100%", maxWidth:680, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:28, maxHeight:"88vh", overflowY:"auto" }}>
+      <ToolModal tool={tool}
+          overlayStyle={{ position:"fixed", inset:0, zIndex:60, display:"flex", alignItems:"center", justifyContent:"center", background:"rgba(14,14,13,0.5)", padding:16 }}
+          cardStyle={{ width:"100%", maxWidth:680, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:28, maxHeight:"88vh", overflowY:"auto" }}
+          inlineStyle={typeof window !== "undefined" && window.innerWidth < 768 ? { padding: 18 } : undefined}>
 
             {/* Header */}
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20 }}>
@@ -697,7 +700,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                 <div style={{ fontSize:16, fontWeight:600, color:T.ink, letterSpacing:"-0.02em" }}>Pratiche</div>
                 <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>Autorizzazioni e pratiche collegate al progetto</div>
               </div>
-              <button onClick={() => setListOpen(false)} style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:20, lineHeight:1 }}>×</button>
+              {!tool.inline && <button onClick={() => setListOpen(false)} style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:20, lineHeight:1 }}>×</button>}
             </div>
 
             {/* Lista */}
@@ -792,17 +795,15 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
             )}
 
             {/* Footer lista */}
-            <div style={{ borderTop:`0.5px solid ${T.border}`, paddingTop:16, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-              <button onClick={() => setListOpen(false)} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
+            <div style={{ borderTop:`0.5px solid ${T.border}`, paddingTop:16, display:"flex", justifyContent: tool.inline ? "flex-end" : "space-between", alignItems:"center" }}>
+              {!tool.inline && <button onClick={() => setListOpen(false)} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
                 Chiudi
-              </button>
+              </button>}
               <button onClick={openNew} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:"pointer" }}>
                 + Aggiungi pratica
               </button>
             </div>
-          </div>
-        </div>
-      )}
+      </ToolModal>
 
       {/* ── MODAL FORM AGGIUNGI / MODIFICA ─────────────────────── */}
       {formOpen && (

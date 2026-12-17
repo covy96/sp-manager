@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal } from "./ProjectTools";
 import { useTheme } from '../contexts/ThemeContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscKey } from '../hooks/useEscKey';
@@ -12,9 +11,10 @@ function currency(v) {
 export default function CommessePanel({ commesse = [] }) {
   const { T } = useTheme();
   const navigate = useNavigate();
-  const [modalOpen, setModalOpen] = useState(false);
-  useBodyScrollLock(modalOpen);
-  useEscKey(() => setModalOpen(false), modalOpen);
+  const tool = useProjectTool("commesse");
+  const { open: modalOpen, setOpen: setModalOpen } = tool;
+  useBodyScrollLock(tool.modal);
+  useEscKey(() => setModalOpen(false), tool.modal);
 
   if (commesse.length === 0) return null;
 
@@ -25,7 +25,7 @@ export default function CommessePanel({ commesse = [] }) {
 
   return (
     <>
-      <button onClick={()=>setModalOpen(true)} style={{
+      <button {...tool.pillProps} onClick={()=>setModalOpen(true)} style={{
         display:'flex', alignItems:'center', gap:8, height:34, padding:'0 16px',
         border:`0.5px solid ${senzaImporto.length > 0 ? '#b45309' : T.borderMd}`,
         borderRadius: T.radiusSm, background:'transparent',
@@ -41,11 +41,9 @@ export default function CommessePanel({ commesse = [] }) {
           <span title={`${senzaImporto.length} commessa senza importo`} style={{ color:'#b45309', fontSize:12, lineHeight:1 }}>⚠</span>
         )}
       </button>
-      <BodyPortal>
-
-      {modalOpen && (
-        <div style={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.5)', padding:16 }}>
-          <div style={{ width:'100%', maxWidth:560, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:24, maxHeight:'85vh', overflowY:'auto' }}>
+      <ToolModal tool={tool}
+          overlayStyle={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.5)', padding:16 }}
+          cardStyle={{ width:'100%', maxWidth:560, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:24, maxHeight:'85vh', overflowY:'auto' }}>
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
               <div>
                 <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Commesse collegate</div>
@@ -53,7 +51,7 @@ export default function CommessePanel({ commesse = [] }) {
                   {commesse.length} commesse · {currency(totale)} totale · {currency(incassato)} incassato
                 </div>
               </div>
-              <button onClick={()=>setModalOpen(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
+              {!tool.inline && <button onClick={()=>setModalOpen(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>}
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
               {commesse.map(c => {
@@ -86,15 +84,12 @@ export default function CommessePanel({ commesse = [] }) {
                 );
               })}
             </div>
-            <div style={{ marginTop:16, paddingTop:16, borderTop:`0.5px solid ${T.border}`, display:'flex', justifyContent:'flex-end' }}>
+            {!tool.inline && <div style={{ marginTop:16, paddingTop:16, borderTop:`0.5px solid ${T.border}`, display:'flex', justifyContent:'flex-end' }}>
               <button onClick={()=>setModalOpen(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>
                 Chiudi
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-      </BodyPortal>
+            </div>}
+      </ToolModal>
     </>
   );
 }
