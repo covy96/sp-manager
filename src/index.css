@@ -613,3 +613,8 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
   .asm-menu, .asm-hold-hint { animation: none; }
   .asm-prog[data-phase="busy"] .asm-prog-fill { animation: none; transform: scaleX(1); opacity: 0.12; }
 }
+
+/* Calendario: foglio dal basso e cambio periodo con direzione */
+@keyframes asm-sheet-up    { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes asm-cal-in-next { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes asm-cal-in-prev { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
