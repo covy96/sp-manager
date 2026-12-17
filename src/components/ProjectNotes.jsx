@@ -80,7 +80,7 @@ export default function ProjectNotes({ projectId, studioId, currentMemberId, cur
   const [rows, setRows] = useState([emptyRow()]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true); // parte sempre chiusa: la apre l'utente
 
   const isTyping = useRef(false);
   const saveTimer = useRef(null);
