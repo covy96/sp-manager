@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import HoldButton from "../components/HoldButton";
 import ProgressLabel from "../components/ProgressLabel";
 import Toggle from "../components/Toggle";
 import { createPortal } from "react-dom";
@@ -1061,7 +1062,7 @@ export default function CommessaDetailPage() {
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 <Input type="number" value={newCollab.importo} onChange={e => setNewCollab(p => ({ ...p, importo: e.target.value }))} placeholder="Importo €" style={{ flex: 1, minWidth: 0 }} />
-                <BtnPrimary type="submit" disabled={savingCollab} style={{ flexShrink: 0, borderRadius: T.radiusSm, padding: '8px 12px' }}>+</BtnPrimary>
+                <BtnPrimary type="submit" disabled={savingCollab} style={{ flexShrink: 0, borderRadius: T.radiusSm, padding: '8px 12px' }}><ProgressLabel busy={savingCollab}>+</ProgressLabel></BtnPrimary>
               </div>
             </form>
           </MonitorSection>
@@ -1100,7 +1101,7 @@ export default function CommessaDetailPage() {
                   onKeyDown={e => { if (e.key === 'Enter') handleAddCostoInterno(); }}
                   placeholder='€'
                   style={{ flex: '1 1 0', minWidth: 0, padding: '8px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none' }} />
-                <BtnPrimary onClick={handleAddCostoInterno} disabled={savingCostoInt || !newCostoInterno.descrizione.trim() || !newCostoInterno.importo} style={{ flexShrink: 0, borderRadius: T.radiusSm, padding: '8px 12px' }}>+</BtnPrimary>
+                <BtnPrimary onClick={handleAddCostoInterno} disabled={savingCostoInt || !newCostoInterno.descrizione.trim() || !newCostoInterno.importo} style={{ flexShrink: 0, borderRadius: T.radiusSm, padding: '8px 12px' }}><ProgressLabel busy={savingCostoInt}>+</ProgressLabel></BtnPrimary>
               </div>
             </div>
           </MonitorSection>
@@ -1267,7 +1268,7 @@ export default function CommessaDetailPage() {
                   const used = r.pagato || rateGiaUsate.has(r.id);
                   return (
                     <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.4 : 1 }}>
-                      <input type="checkbox" checked={proformaRateIds.includes(r.id)} disabled={used} onChange={() => setProformaRateIds(p => p.includes(r.id) ? p.filter(x => x !== r.id) : [...p, r.id])} style={{ accentColor: T.navy, width: 13, height: 13 }} />
+                      <Toggle size="sm" checked={proformaRateIds.includes(r.id)} disabled={used} onChange={() => setProformaRateIds(p => p.includes(r.id) ? p.filter(x => x !== r.id) : [...p, r.id])} />
                       <span style={{ fontSize: 12, color: T.ink }}>Rata {r.numero_rata || i + 1}{r.percentuale ? ` — ${pct(r.percentuale)}` : ''}</span>
                       <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginLeft: 'auto' }}>{currency(imp)}</span>
                     {used && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: r.pagato ? T.green : T.muted, whiteSpace: 'nowrap' }}>{r.pagato ? '✓ pagata' : 'già in proforma'}</span>}
@@ -1284,7 +1285,7 @@ export default function CommessaDetailPage() {
                   const used = c.pagato || costiGiaUsati.has(c.id);
                   return (
                     <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.4 : 1 }}>
-                      <input type="checkbox" checked={proformaCostiIds.includes(c.id)} disabled={used} onChange={() => setProformaCostiIds(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} style={{ accentColor: T.navy, width: 13, height: 13 }} />
+                      <Toggle size="sm" checked={proformaCostiIds.includes(c.id)} disabled={used} onChange={() => setProformaCostiIds(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} />
                       <span style={{ fontSize: 12, color: T.ink }}>{c.tipo_costo || '—'}{c.description ? ` — ${c.description}` : ''}</span>
                       <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginLeft: 'auto' }}>{currency(c.importo)}</span>
                     {used && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: c.pagato ? T.green : T.muted, whiteSpace: 'nowrap' }}>{c.pagato ? '✓ pagato' : 'già in proforma'}</span>}
@@ -1307,9 +1308,7 @@ export default function CommessaDetailPage() {
                   const used = r.pagato || rateGiaUsate.has(r.id);
                   return (
                     <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.5 : 1 }}>
-                      <input type="checkbox" checked={checked} disabled={used}
-                        onChange={e => setProformaRateIds(p => e.target.checked ? [...p, r.id] : p.filter(x => x !== r.id))}
-                        style={{ accentColor: T.navy }} />
+                      <Toggle size="sm" checked={checked} disabled={used} onChange={__on => (e => setProformaRateIds(p => e.target.checked ? [...p, r.id] : p.filter(x => x !== r.id)))({ target: { checked: __on } })} />
                       <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>
                         {r.label || (r.numero_rata != null ? `Rata ${r.numero_rata}` : '—')} — {r.importo_fisso ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(r.importo_fisso) : `${r.percentuale ?? '?'}%`}
                       </span>
@@ -1322,9 +1321,7 @@ export default function CommessaDetailPage() {
                   const used = ce.pagato || costiGiaUsati.has(ce.id);
                   return (
                     <label key={ce.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.5 : 1 }}>
-                      <input type="checkbox" checked={checked} disabled={used}
-                        onChange={e => setProformaCostiIds(p => e.target.checked ? [...p, ce.id] : p.filter(x => x !== ce.id))}
-                        style={{ accentColor: T.navy }} />
+                      <Toggle size="sm" checked={checked} disabled={used} onChange={__on => (e => setProformaCostiIds(p => e.target.checked ? [...p, ce.id] : p.filter(x => x !== ce.id)))({ target: { checked: __on } })} />
                       <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>
                         {ce.tipo_costo || '—'}{ce.description ? ` — ${ce.description}` : ''} — {new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(ce.importo)}
                       </span>
@@ -1486,9 +1483,7 @@ export default function CommessaDetailPage() {
                 <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Vuoi eliminare anche l'offerta collegata?</div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  disabled={deletingSaving}
-                  onClick={async () => {
+                <HoldButton busy={deletingSaving} onConfirm={async () => {
                     setDeletingSaving(true);
                     const { error } = await supabase.rpc('elimina_commessa', { p_commessa_id: commessaId });
                     if (error) { showToast('Errore: ' + error.message); setDeletingSaving(false); return; }
@@ -1504,23 +1499,13 @@ export default function CommessaDetailPage() {
                       if (oErr) { showToast('Commessa eliminata, ma offerta non eliminata: ' + oErr.message, 'error'); }
                     }
                     navigate('/commesse');
-                  }}
-                  style={{ flex: 1, padding: '10px 10px', background: '#b91c1c', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: deletingSaving ? 0.6 : 1 }}
-                >
-                  <ProgressLabel busy={deletingSaving}>Sì, elimina entrambe</ProgressLabel>
-                </button>
-                <button
-                  disabled={deletingSaving}
-                  onClick={async () => {
+                  }} style={{ flex: 1, fontSize: 10 }}>Sì, elimina entrambe</HoldButton>
+                <HoldButton busy={deletingSaving} onConfirm={async () => {
                     setDeletingSaving(true);
                     const { error } = await supabase.rpc('elimina_commessa', { p_commessa_id: commessaId });
                     if (error) { showToast('Errore: ' + error.message); setDeletingSaving(false); return; }
                     navigate('/commesse');
-                  }}
-                  style={{ flex: 1, padding: '10px 10px', background: 'transparent', color: T.ink, border: `1px solid ${T.borderMd}`, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: deletingSaving ? 0.6 : 1 }}
-                >
-                  <ProgressLabel busy={deletingSaving}>No, solo la commessa</ProgressLabel>
-                </button>
+                  }} style={{ flex: 1, fontSize: 10 }}>No, solo la commessa</HoldButton>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <BtnGhost onClick={() => setDeleteCommessaModal(false)} disabled={deletingSaving}>Annulla</BtnGhost>
@@ -1529,18 +1514,12 @@ export default function CommessaDetailPage() {
           ) : (
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <BtnGhost onClick={() => setDeleteCommessaModal(false)} disabled={deletingSaving}>Annulla</BtnGhost>
-              <button
-                disabled={deletingSaving}
-                onClick={async () => {
+              <HoldButton busy={deletingSaving} onConfirm={async () => {
                   setDeletingSaving(true);
                   const { error } = await supabase.rpc('elimina_commessa', { p_commessa_id: commessaId });
                   if (error) { showToast('Errore: ' + error.message); setDeletingSaving(false); return; }
                   navigate('/commesse');
-                }}
-                style={{ padding: '8px 20px', background: '#b91c1c', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: deletingSaving ? 0.6 : 1 }}
-              >
-                <ProgressLabel busy={deletingSaving} busyLabel="Eliminazione">Elimina</ProgressLabel>
-              </button>
+                }} style={{ fontSize: 10 }}>Elimina</HoldButton>
             </div>
           )}
         </div>

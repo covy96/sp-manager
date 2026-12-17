@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Toggle from "./Toggle";
 import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
@@ -530,8 +531,7 @@ export default function OffertaDocumentPanel({
   };
 
   const Check = ({ checked, onChange }) => (
-    <input type="checkbox" checked={!!checked} onChange={onChange}
-      style={{ accentColor: T.navy, width: 14, height: 14, flexShrink: 0, cursor: "pointer" }} />
+    <Toggle size="sm" checked={!!checked} onChange={__on => onChange({ target: { checked: __on } })} />
   );
 
   // Campo modificabile "in linea" nel fac-simile della lettera: testo rosso,

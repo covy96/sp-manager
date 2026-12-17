@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import GlidePills from "../../components/GlidePills";
+import HoldButton from "../../components/HoldButton";
 import ProgressLabel from "../../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
@@ -265,12 +267,12 @@ export default function ProfiloStudioPage() {
               <button onClick={()=>setTipoModal(false)} style={{background:'none',border:'none',cursor:'pointer',color:T.muted,fontSize:20}}>×</button>
             </div>
 
-            <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
+            <GlidePills style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: T.radiusSm }}>
               {TIPO_OPTIONS.map(t=>(
-                <button key={t.id} onClick={()=>setNuovoTipo(t.id)} style={{
+                <button key={t.id} data-glide-active={nuovoTipo===t.id} onClick={()=>setNuovoTipo(t.id)} style={{
                   display:'flex',flexDirection:'column',gap:6,padding:'16px 16px',textAlign:'left',
-                  border:`0.5px solid ${nuovoTipo===t.id?T.navy:T.border}`, borderRadius: T.radiusSm,
-                  background:nuovoTipo===t.id?T.navyLight:T.surface,cursor:'pointer',
+                  border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm,
+                  background:T.surface,cursor:'pointer',
                 }}>
                   <div style={{display:'flex',alignItems:'center',gap:8}}>
                     <span style={{fontSize:18}}>{t.emoji}</span>
@@ -281,7 +283,7 @@ export default function ProfiloStudioPage() {
                   <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginLeft:28}}>{t.desc}</div>
                 </button>
               ))}
-            </div>
+            </GlidePills>
 
             <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
               <button onClick={()=>setTipoModal(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
@@ -359,9 +361,7 @@ export default function ProfiloStudioPage() {
 
             <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
               <button onClick={()=>setDeleteModal(false)} disabled={deleting} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:deleting?'not-allowed':'pointer',opacity:deleting?0.6:1}}>Annulla</button>
-              <button onClick={handleDeleteStudio} disabled={deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE} style={{background:T.red,border:'none',color:'#fff',fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',borderRadius:T.radiusSm,cursor:(deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE)?'not-allowed':'pointer',opacity:(deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE)?0.5:1}}>
-                <ProgressLabel busy={deleting} busyLabel="Cancellazione">Cancella definitivamente</ProgressLabel>
-              </button>
+              <HoldButton busy={deleting} disabled={deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE} onConfirm={handleDeleteStudio} style={{ fontSize: 10 }}>Cancella definitivamente</HoldButton>
             </div>
           </div>
         </div>

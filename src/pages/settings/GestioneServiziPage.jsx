@@ -174,7 +174,7 @@ export default function GestioneServiziPage() {
                       <form onSubmit={handleUpdateName} style={{ display:'flex', alignItems:'center', gap:8, flex:1 }}>
                         <input type="text" value={editName} onChange={e => setEditName(e.target.value)} autoFocus
                           style={{ ...inputSt, padding:'6px 8px', flex:1 }} />
-                        <button type="submit" disabled={saving} style={{ background:T.navy, color:T.bg, border:'none', padding:'6px 10px', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10 }}>✓</button>
+                        <button type="submit" disabled={saving} style={{ background:T.navy, color:T.bg, border:'none', padding:'6px 10px', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10 }}><ProgressLabel busy={saving}>✓</ProgressLabel></button>
                         <button type="button" onClick={() => { setEditingService(null); setEditName(""); }} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, padding:'6px 10px', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>✕</button>
                       </form>
                     ) : (

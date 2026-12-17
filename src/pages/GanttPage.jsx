@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import SlidingTabs from "../components/SlidingTabs";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -612,12 +613,12 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
           {versions.length > 0 && (
             <button onClick={handleCopyLast} disabled={creating}
               style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.muted, padding:'5px 14px', ...mono, fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity: creating ? 0.5 : 1 }}>
-              ⎘ Copia ultima
+              <ProgressLabel busy={creating}>⎘ Copia ultima</ProgressLabel>
             </button>
           )}
           <button onClick={handleNewVersion} disabled={creating}
             style={{ background:T.navy, border:'none', cursor:'pointer', color:T.bg, padding:'6px 16px', ...mono, fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity: creating ? 0.5 : 1 }}>
-            + Nuova versione
+            <ProgressLabel busy={creating}>+ Nuova versione</ProgressLabel>
           </button>
         </div>
       </div>
@@ -1428,7 +1429,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
           const pct = Number(lav.percentuale_completamento)||0;
           return (
             <BodyPortal>
-              <div ref={tipRef} style={{position:'fixed',...tipPos(barTip.x,barTip.y),zIndex:3000,width:'max-content',maxWidth:260,pointerEvents:'none',
+              <div ref={tipRef} className="asm-menu asm-menu-t" style={{position:'fixed',...tipPos(barTip.x,barTip.y),zIndex:3000,width:'max-content',maxWidth:260,pointerEvents:'none',
                 background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:10,boxShadow:'0 8px 24px rgba(0,0,0,0.18)',padding:'9px 11px',fontFamily:"var(--font-ui)"}}>
                 <div style={{display:'flex',gap:7,alignItems:'flex-start'}}>
                   <span style={{width:8,height:8,borderRadius:'50%',background:color,flexShrink:0,marginTop:5}}/>
@@ -1675,7 +1676,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
               </div>
               <button onClick={handleSaveNew} disabled={savingNew||!newRow.descrizione.trim()}
                 style={{background:T.navy,border:'none',cursor:'pointer',color:T.bg,padding:'11px',borderRadius:8,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',opacity:savingNew||!newRow.descrizione.trim()?0.4:1}}>
-                + Aggiungi lavorazione
+                <ProgressLabel busy={savingNew}>+ Aggiungi lavorazione</ProgressLabel>
               </button>
             </div>
           </div>
@@ -1910,7 +1911,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
               {/* Salva */}
               <div style={{display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <button onClick={handleSaveNew} disabled={savingNew||!newRow.descrizione.trim()}
-                  style={{background:T.navy,border:'none',cursor:'pointer',color:T.bg,width:22,height:22,fontSize:16,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:2,opacity:savingNew||!newRow.descrizione.trim()?0.4:1}}>+</button>
+                  style={{background:T.navy,border:'none',cursor:'pointer',color:T.bg,width:22,height:22,fontSize:16,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:2,opacity:savingNew||!newRow.descrizione.trim()?0.4:1}}><ProgressLabel busy={savingNew}>+</ProgressLabel></button>
               </div>
             </div>
             {/* Spazio in fondo: l'elenco può scorrere quanto il grafico */}

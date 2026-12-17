@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
 import Toggle from "./Toggle";
 import BodyPortal from "./BodyPortal";
 import SlidingTabs from "./SlidingTabs";
@@ -146,7 +147,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
           )}
           {filtered.map(v => (
             <div key={v.id} style={{ ...s.row, cursor: "pointer", background: selected.has(v.id) ? T.navyLight : "transparent" }} onClick={() => toggle(v.id)}>
-              <input type="checkbox" checked={selected.has(v.id)} onChange={() => toggle(v.id)} onClick={e => e.stopPropagation()} style={{ accentColor: T.navy, width: 16, height: 16, flexShrink: 0 }} />
+              <span onClick={e => e.stopPropagation()} style={{ display: "inline-flex" }}><Toggle size="sm" checked={selected.has(v.id)} onChange={() => toggle(v.id)} /></span>
               {voceText(v.descrizione, v.operatore, v.durata_giorni)}
               <button onClick={e => { e.stopPropagation(); handleDelete(v); }} aria-label="Togli dal registro" title="Togli dal registro"
                 style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18, lineHeight: 1, padding: "0 4px", flexShrink: 0 }}>×</button>
@@ -162,7 +163,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 90px auto", gap: 8 }}>
             <input value={nuova.operatore} onChange={e => setNuova(p => ({ ...p, operatore: e.target.value }))} placeholder="Impresa (facoltativa)" style={s.input} />
             <input type="number" min={1} value={nuova.durata_giorni} onChange={e => setNuova(p => ({ ...p, durata_giorni: e.target.value }))} title="Durata (giorni)" style={s.input} />
-            <button onClick={handleNuova} disabled={busy || !nuova.descrizione.trim()} style={{ ...s.primary, padding: "0 14px", opacity: busy || !nuova.descrizione.trim() ? 0.4 : 1 }}>Salva</button>
+            <button onClick={handleNuova} disabled={busy || !nuova.descrizione.trim()} style={{ ...s.primary, padding: "0 14px", opacity: busy || !nuova.descrizione.trim() ? 0.4 : 1 }}><ProgressLabel busy={busy}>Salva</ProgressLabel></button>
           </div>
         </div>
       </div>
@@ -176,7 +177,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
           {daSalvare.map(l => (
             <div key={l.id} style={s.row}>
               {voceText(l.descrizione, l.operatore, l.durata_giorni)}
-              <button onClick={() => saveToRegistro([l])} disabled={busy} style={{ ...s.small, opacity: busy ? 0.5 : 1 }}>Salva</button>
+              <button onClick={() => saveToRegistro([l])} disabled={busy} style={{ ...s.small, opacity: busy ? 0.5 : 1 }}><ProgressLabel busy={busy}>Salva</ProgressLabel></button>
             </div>
           ))}
         </div>
@@ -199,14 +200,14 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
           </label>
         </div>
         <button onClick={handleAdd} disabled={busy || selected.size === 0} style={{ ...s.primary, opacity: busy || selected.size === 0 ? 0.4 : 1 }}>
-          {selected.size > 0 ? `Aggiungi ${selected.size} al Gantt` : "Aggiungi al Gantt"}
+          <ProgressLabel busy={busy}>{selected.size > 0 ? `Aggiungi ${selected.size} al Gantt` : "Aggiungi al Gantt"}</ProgressLabel>
         </button>
       </>
     );
   } else if (!registroError && daSalvare.length > 1) {
     footer = (
       <button onClick={() => saveToRegistro(daSalvare)} disabled={busy} style={{ ...s.primary, opacity: busy ? 0.4 : 1 }}>
-        Salva tutte ({daSalvare.length})
+        <ProgressLabel busy={busy}>Salva tutte ({daSalvare.length})</ProgressLabel>
       </button>
     );
   }

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import GlidePills from "../components/GlidePills";
+import HoldButton from "../components/HoldButton";
 import ProgressLabel from "../components/ProgressLabel";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { usePermissions } from "../hooks/usePermissions";
@@ -535,14 +537,14 @@ export default function TeamPage() {
                           Non puoi modificare il tuo stesso ruolo.
                         </div>
                       )}
-                      <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                      <GlidePills style={{ display:'flex', flexDirection:'column', gap:6 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: T.radiusSm }}>
                         {ROLE_OPTIONS.map(role => {
                           const isSel = editRole === role;
                           const canClick = canEditRoles && !isOwnProfile;
                           const perms = PERM_SUMMARY[role] || [];
                           return (
-                            <button key={role} onClick={() => canClick && setEditRole(role)}
-                              style={{ padding:'10px 12px', border:`0.5px solid ${isSel ? T.navy : T.border}`, borderRadius: T.radiusSm, background:isSel ? T.navyLight : T.surface, cursor:canClick ? 'pointer' : 'not-allowed', textAlign:'left', opacity:canEditRoles ? 1 : 0.6 }}>
+                            <button key={role} data-glide-active={isSel} onClick={() => canClick && setEditRole(role)}
+                              style={{ padding:'10px 12px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, cursor:canClick ? 'pointer' : 'not-allowed', textAlign:'left', opacity:canEditRoles ? 1 : 0.6 }}>
                               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
                                 <span style={{ fontSize:12, fontWeight:600, color:isSel ? T.navy : T.ink }}>{ROLE_LABELS[role]}</span>
                                 {isSel && <span style={{ color:T.navy, fontSize:12 }}>✓</span>}
@@ -556,7 +558,7 @@ export default function TeamPage() {
                             </button>
                           );
                         })}
-                      </div>
+                      </GlidePills>
                       {canEditRoles && !isOwnProfile && (
                         <div style={{ marginTop:16, display:'flex', justifyContent:'space-between', alignItems:'center', gap:8 }}>
                           {!confirmRemove ? (
@@ -573,10 +575,7 @@ export default function TeamPage() {
                                 Le ore, task e dati inseriti rimarranno. L'account verrà disattivato.
                               </div>
                               <div style={{ display:'flex', gap:6 }}>
-                                <button onClick={handleRemoveUser} disabled={removing}
-                                  style={{ background:'#ff453a', color:'#fff', border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:removing ? 'not-allowed' : 'pointer', opacity:removing ? 0.6 : 1 }}>
-                                  <ProgressLabel busy={removing} busyLabel="Rimozione">Sì, elimina</ProgressLabel>
-                                </button>
+                                <HoldButton busy={removing} onConfirm={handleRemoveUser} style={{ fontSize: 10 }}>Sì, elimina</HoldButton>
                                 <button onClick={() => setConfirmRemove(false)}
                                   style={{ background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>
                                   Annulla

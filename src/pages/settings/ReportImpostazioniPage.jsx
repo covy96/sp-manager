@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import GlidePills from "../../components/GlidePills";
+import Toggle from "../../components/Toggle";
 import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
@@ -331,7 +333,7 @@ export default function ReportImpostazioniPage() {
           </div>
           <div style={{ display: "flex", gap: 10 }}>
             <Btn onClick={() => doSave(true)} disabled={saving}><ProgressLabel busy={saving}>Sì, aggiorna tutti</ProgressLabel></Btn>
-            <Btn ghost onClick={() => doSave(false)} disabled={saving}>No, solo i nuovi</Btn>
+            <Btn ghost onClick={() => doSave(false)} disabled={saving}><ProgressLabel busy={saving}>No, solo i nuovi</ProgressLabel></Btn>
             <Btn ghost onClick={() => setConfirmAll(false)} disabled={saving}>Annulla</Btn>
           </div>
         </div>
@@ -378,37 +380,34 @@ export default function ReportImpostazioniPage() {
               <div>
                 <FL>Font documento</FL>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <div style={{ display: "flex", gap: 6 }}>
+                  <GlidePills style={{ display: "flex", gap: 6 }} pillStyle={{ background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: T.radiusSm }}>
                     {[{ val:"helvetica", label:"Helvetica" },{ val:"times", label:"Times" },{ val:"courier", label:"Courier" }].map(({ val, label }) => {
                       const sel = form.report_footer_font === val;
                       return (
-                        <button key={val} onClick={() => setForm(f => ({ ...f, report_footer_font: val, report_body_font_enabled: false }))}
-                          style={{ padding: "6px 12px", border: `1px solid ${sel ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background: sel ? T.navyLight : "transparent", color: sel ? T.navy : T.ink, cursor: "pointer", fontSize: 11 }}>
+                        <button key={val} data-glide-active={sel} onClick={() => setForm(f => ({ ...f, report_footer_font: val, report_body_font_enabled: false }))}
+                          style={{ padding: "6px 12px", border: `1px solid ${sel ? "transparent" : T.borderMd}`, borderRadius: T.radiusSm, background: "transparent", transition: "color 200ms ease, border-color 200ms ease", color: sel ? T.navy : T.ink, cursor: "pointer", fontSize: 11 }}>
                           {label}
                         </button>
                       );
                     })}
-                  </div>
+                  </GlidePills>
                   <div>
                     <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginBottom: 4, letterSpacing: "0.1em" }}>GROTESKA</div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <GlidePills style={{ display: "flex", gap: 6, flexWrap: "wrap" }} pillStyle={{ background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: T.radiusSm }}>
                       {GROTESKA_VARIANTS.map(g => {
                         const sel = form.report_footer_font === g.key;
                         return (
-                          <button key={g.key} onClick={() => setForm(f => ({ ...f, report_footer_font: g.key }))}
-                            style={{ padding: "6px 12px", border: `1px solid ${sel ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background: sel ? T.navyLight : "transparent", color: sel ? T.navy : T.ink, cursor: "pointer", fontSize: 11, fontFamily: "var(--font-ui)" }}>
+                          <button key={g.key} data-glide-active={sel} onClick={() => setForm(f => ({ ...f, report_footer_font: g.key }))}
+                            style={{ padding: "6px 12px", border: `1px solid ${sel ? "transparent" : T.borderMd}`, borderRadius: T.radiusSm, background: "transparent", transition: "color 200ms ease, border-color 200ms ease", color: sel ? T.navy : T.ink, cursor: "pointer", fontSize: 11, fontFamily: "var(--font-ui)" }}>
                             {g.label}
                           </button>
                         );
                       })}
-                    </div>
+                    </GlidePills>
                   </div>
                   {GROTESKA_VARIANTS.find(g => g.key === form.report_footer_font) && (
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4, padding: "8px 10px", background: T.bg, border: `1px solid ${T.border}` }}>
-                      <button onClick={() => setForm(f => ({ ...f, report_body_font_enabled: !f.report_body_font_enabled }))}
-                        style={{ width: 36, height: 20, borderRadius: 10, border: "none", cursor: "pointer", position: "relative", flexShrink: 0, transition: "background 0.2s", background: form.report_body_font_enabled ? T.navy : T.borderMd }}>
-                        <div style={{ position: "absolute", top: 2, left: form.report_body_font_enabled ? 18 : 2, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left 0.2s" }} />
-                      </button>
+                      <Toggle size="sm" checked={!!(form.report_body_font_enabled)} onChange={() => setForm(f => ({ ...f, report_body_font_enabled: !f.report_body_font_enabled }))} />
                       <div>
                         <div style={{ fontSize: 12, color: T.ink, fontWeight: 500 }}>Applica a tutto il documento</div>
                         <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 1 }}>Titolo → Bold · Etichette → Regular · Testo → Book</div>

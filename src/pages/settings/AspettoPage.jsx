@@ -1,4 +1,5 @@
 import { usePageTitleOnMount } from '../../hooks/usePageTitle';
+import GlidePills from "../../components/GlidePills";
 import { useTheme } from '../../contexts/ThemeContext';
 
 const THEMES = [
@@ -18,15 +19,15 @@ export default function AspettoPage() {
         <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>Scegli il tema dell'applicazione</div>
       </div>
 
-      <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+      <GlidePills style={{ display:'flex', flexDirection:'column', gap:8 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: 0 }}>
         {THEMES.map(t => {
           const active = theme === t.id;
           return (
-            <button key={t.id} onClick={() => setTheme(t.id)} style={{
+            <button key={t.id} data-glide-active={active} onClick={() => setTheme(t.id)} style={{
               display:'flex', alignItems:'center', gap:16,
               padding:'16px 20px',
-              background: active ? T.navyLight : T.surface,
-              border:`0.5px solid ${active ? T.navy : T.border}`,
+              background: T.surface,
+              border:`0.5px solid ${T.border}`,
               cursor:'pointer', textAlign:'left', width:'100%',
               transition:'all 0.15s',
             }}>
@@ -41,7 +42,7 @@ export default function AspettoPage() {
             </button>
           );
         })}
-      </div>
+      </GlidePills>
     </div>
   );
 }

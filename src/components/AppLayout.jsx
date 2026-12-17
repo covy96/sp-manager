@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import GlidePills from "./GlidePills";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { usePermissions } from "../hooks/usePermissions";
 import { useStudio } from "../hooks/useStudio";
@@ -375,16 +376,16 @@ export default function AppLayout({ session, children }) {
           <AsmSeal size="sm" showBorder={false} showBottom={false} showTop={false} theme="dark" style={{ padding:0 }}/>
         </button>
 
-        <nav style={{ padding:'10px 10px', flex:1, display:'flex', flexDirection:'column', gap:2, overflowY:'auto' }}>
+        <GlidePills as="nav" style={{ padding:'10px 10px', flex:1, display:'flex', flexDirection:'column', gap:2, overflowY:'auto' }} pillStyle={{ background: T.sidebarActive, borderRadius: 10 }}>
           {menuItems.map((item, idx) => {
             if (item.divider) return (
               <div key={`div-${idx}`} style={{ margin:'8px 12px', height:'0.5px', background:'rgba(255,255,255,0.08)' }}/>
             );
             return (
-              <NavLink key={item.path} to={item.path} data-tour={item.path} style={({ isActive }) => ({
+              <NavLink key={item.path} to={item.path} data-tour={item.path} data-glide-active={location.pathname.startsWith(item.path)} style={() => ({
                 display:'flex', alignItems:'center', gap:10, padding:'8px 12px',
                 borderRadius:10, textDecoration:'none',
-                background: isActive ? T.sidebarActive : 'transparent',
+                background: 'transparent',
                 transition:'background 0.15s',
               })}
                 onMouseEnter={e => { if (!location.pathname.startsWith(item.path)) e.currentTarget.style.background='rgba(255,255,255,0.06)'; }}
@@ -397,7 +398,7 @@ export default function AppLayout({ session, children }) {
               </NavLink>
             );
           })}
-        </nav>
+        </GlidePills>
 
         <div style={{ padding:'12px 22px', borderTop:`1px solid ${T.sidebarBorder}`, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           {/* Logo ASM — apre pagina Info */}
