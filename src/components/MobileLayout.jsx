@@ -375,7 +375,7 @@ export default function MobileLayout({ session, children }) {
       <div aria-hidden style={{ height:HEADER_H, flexShrink:0 }}/>
 
       {/* ── CONTENT ── */}
-      <main className="asm-glass-bg" style={{ flex:1, padding:'16px 16px 80px', overflowY:'auto', overflowX:'hidden' }}>
+      <main className="asm-glass-bg" style={{ flex:1, padding:'16px 16px 80px', overflowX:'clip' }}>
         <ErrorBoundary>
           {children}
         </ErrorBoundary>

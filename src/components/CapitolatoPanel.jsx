@@ -647,7 +647,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
       <ToolModal tool={tool}
           overlayStyle={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}
           cardStyle={{ width: "100%", maxWidth: 1180, height: "92vh", display: "flex", flexDirection: "column", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, overflow: "hidden", boxShadow: "0 24px 80px rgba(0,0,0,0.35)" }}
-          inlineStyle={view === "edit" ? { height: isMobile ? "calc(100dvh - 150px)" : "calc(100dvh - 120px)", minHeight: 520, overflow: "hidden" } : undefined}>
+          inlineStyle={view === "edit" ? (isMobile ? { height: "calc(100dvh - 150px)", minHeight: 520, overflow: "hidden" } : { flex: "1 1 0", height: 0, minHeight: 420, overflow: "hidden" }) : undefined}>
 
             {/* Intestazione */}
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexShrink: 0 }}>
