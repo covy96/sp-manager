@@ -4,6 +4,7 @@ import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useStudio } from "../hooks/useStudio";
 import { supabase } from "../lib/supabase";
+import { numeroNuovaProforma, numeroNuovaFattura } from "../lib/numerazioneDocumenti";
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useEscKey } from '../hooks/useEscKey';
@@ -643,6 +644,35 @@ export default function CommessaDetailPage() {
     await loadData();
   };
 
+  // Numerazione automatica (modificabile): numeri dello studio letti all'apertura
+  // del popup; il numero proposto segue l'anno della data del documento finché
+  // l'utente non lo cambia a mano.
+  const numeriStudioRef = useRef({ proforme: [], fatture: [] });
+  const numeroManualeRef = useRef(false);
+  const caricaNumeriStudio = async () => {
+    const [{ data: pr }, { data: ft }] = await Promise.all([
+      supabase.from("proforma").select("numero_proforma, numero_fattura, data_pagamento, created_at").eq("studio", studioId),
+      supabase.from("fatture").select("numero_fattura, numero_fattura_fiscale, data_emissione, created_at").eq("studio", studioId),
+    ]);
+    numeriStudioRef.current = { proforme: pr || [], fatture: ft || [] };
+  };
+  const proponiNumeroProforma = async () => {
+    numeroManualeRef.current = false;
+    if (!studioId) return;
+    await caricaNumeriStudio();
+    if (numeroManualeRef.current) return;
+    setProformaForm(f => {
+      const { proforme, fatture } = numeriStudioRef.current;
+      const numero = numeroNuovaProforma(proforme, fatture, f.data_creazione);
+      return numero ? { ...f, numero_proforma: numero } : f;
+    });
+  };
+  const cambiaDataProforma = data => setProformaForm(f => {
+    if (numeroManualeRef.current) return { ...f, data_creazione: data };
+    const { proforme, fatture } = numeriStudioRef.current;
+    return { ...f, data_creazione: data, numero_proforma: numeroNuovaProforma(proforme, fatture, data) || f.numero_proforma };
+  });
+
   // Proforma — usa nomi originali: data_creazione, suddivisione_pagamento_ids, costo_extra_ids, pagato
   const handleSaveProforma = async e => {
     e.preventDefault(); setProformaError(""); setProformaSaving(true);
@@ -712,7 +742,25 @@ export default function CommessaDetailPage() {
   };
 
   // Pagamento — aggiorna "pagato" (nome originale) + cascata su rate e costi
-  const openPagamentoProforma = p => { setSelectedProforma(p); setPagProformaData({ numero_fattura: "", data_pagamento: "" }); setPagProformaModal(true); };
+  const openPagamentoProforma = p => { setSelectedProforma(p); setPagProformaData({ numero_fattura: "", data_pagamento: "" }); setPagProformaModal(true); proponiNumeroFattura(); };
+  // Numero fattura proposto (modificabile): successivo alla fattura più alta
+  // dell'anno della data di pagamento.
+  const proponiNumeroFattura = async () => {
+    numeroManualeRef.current = false;
+    if (!studioId) return;
+    await caricaNumeriStudio();
+    if (numeroManualeRef.current) return;
+    setPagProformaData(d => {
+      const { proforme, fatture } = numeriStudioRef.current;
+      const numero = numeroNuovaFattura(proforme, fatture, d.data_pagamento);
+      return numero ? { ...d, numero_fattura: numero } : d;
+    });
+  };
+  const cambiaDataPagamento = data => setPagProformaData(d => {
+    if (numeroManualeRef.current) return { ...d, data_pagamento: data };
+    const { proforme, fatture } = numeriStudioRef.current;
+    return { ...d, data_pagamento: data, numero_fattura: numeroNuovaFattura(proforme, fatture, data) || d.numero_fattura };
+  });
   const handleSavePagamento = async e => {
     e.preventDefault(); setPagProformaSaving(true);
     await supabase.from("proforma").update({ pagato: true, numero_fattura: pagProformaData.numero_fattura || null, data_pagamento: pagProformaData.data_pagamento || null }).eq("id", selectedProforma.id);
@@ -962,7 +1010,7 @@ export default function CommessaDetailPage() {
               : <span style={{ color: T.muted, fontWeight: 400 }}>{proforma.length === 0 ? (isFattura ? 'Nessuna fattura' : 'Nessuna proforma') : 'Tutte incassate'}</span>}
             badge={proforma.length > 0 ? `${proforma.length}` : null}
             action={hasAnyRates
-              ? <BtnPrimary onClick={() => { setProformaRateIds([]); setProformaCostiIds([]); setProformaForm({ numero_proforma: "", data_creazione: "", note: "" }); setProformaModal(true); }} style={{ fontSize: 10, padding: '8px 16px', borderRadius: T.radiusSm }}>{isFattura ? "+ Nuova fattura" : "+ Nuova proforma"}</BtnPrimary>
+              ? <BtnPrimary onClick={() => { setProformaRateIds([]); setProformaCostiIds([]); setProformaForm({ numero_proforma: "", data_creazione: "", note: "" }); setProformaModal(true); proponiNumeroProforma(); }} style={{ fontSize: 10, padding: '8px 16px', borderRadius: T.radiusSm }}>{isFattura ? "+ Nuova fattura" : "+ Nuova proforma"}</BtnPrimary>
               : null}>
             {proforma.length === 0 && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, padding: '12px 16px', textAlign: 'center' }}>{hasAnyRates ? (isFattura ? "Nessuna fattura" : "Nessuna proforma") : "Crea prima la suddivisione pagamenti"}</div>}
             {[...proformaDaPagare, ...proforma.filter(p => p.pagato)].map(p => (
@@ -1204,8 +1252,8 @@ export default function CommessaDetailPage() {
       <Modal open={proformaModal} onClose={() => setProformaModal(false)} title={isFattura ? "Nuova Fattura" : "Nuova Proforma"} subtitle={`Importo selezionato: ${currency(importoProformaSelezionata)}`} width={600}>
         <form onSubmit={handleSaveProforma} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div><FieldLabel>{isFattura ? "N° Fattura *" : "N° Proforma *"}</FieldLabel><Input value={proformaForm.numero_proforma} onChange={e => setProformaForm(p => ({ ...p, numero_proforma: e.target.value }))} required /></div>
-            <div><FieldLabel>Data creazione</FieldLabel><Input type="date" value={proformaForm.data_creazione} onChange={e => setProformaForm(p => ({ ...p, data_creazione: e.target.value }))} /></div>
+            <div><FieldLabel>{isFattura ? "N° Fattura *" : "N° Proforma *"}</FieldLabel><Input value={proformaForm.numero_proforma} onChange={e => { numeroManualeRef.current = true; setProformaForm(p => ({ ...p, numero_proforma: e.target.value })); }} required /></div>
+            <div><FieldLabel>Data creazione</FieldLabel><Input type="date" value={proformaForm.data_creazione} onChange={e => cambiaDataProforma(e.target.value)} /></div>
             <div><FieldLabel>Data scadenza *</FieldLabel><Input type="date" value={proformaForm.data_scadenza} onChange={e => setProformaForm(p => ({ ...p, data_scadenza: e.target.value }))} required /></div>
           </div>
           {suddivisione.length > 0 && (
@@ -1292,8 +1340,8 @@ export default function CommessaDetailPage() {
 
       <Modal open={pagProformaModal} onClose={() => setPagProformaModal(false)} title="Conferma Pagamento" subtitle={selectedProforma ? `${isFattura ? "Fattura" : "Proforma"} ${selectedProforma.numero_proforma} — ${currency(selectedProforma.importo_totale)}` : ""} width={420}>
         <form onSubmit={handleSavePagamento} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div><FieldLabel>N° Fattura</FieldLabel><Input value={pagProformaData.numero_fattura} onChange={e => setPagProformaData(p => ({ ...p, numero_fattura: e.target.value }))} /></div>
-          <div><FieldLabel>Data Pagamento</FieldLabel><Input type="date" value={pagProformaData.data_pagamento} onChange={e => setPagProformaData(p => ({ ...p, data_pagamento: e.target.value }))} /></div>
+          <div><FieldLabel>N° Fattura</FieldLabel><Input value={pagProformaData.numero_fattura} onChange={e => { numeroManualeRef.current = true; setPagProformaData(p => ({ ...p, numero_fattura: e.target.value })); }} /></div>
+          <div><FieldLabel>Data Pagamento</FieldLabel><Input type="date" value={pagProformaData.data_pagamento} onChange={e => cambiaDataPagamento(e.target.value)} /></div>
           <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setPagProformaModal(false)} disabled={pagProformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={pagProformaSaving}>{pagProformaSaving ? "Salvataggio..." : "Segna pagata"}</BtnPrimary></div>
         </form>
       </Modal>
