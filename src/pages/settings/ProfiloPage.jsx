@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
@@ -131,7 +132,7 @@ export default function ProfiloPage() {
           </div>
           {message && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: msgColor }}>{message}</div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <BtnPrimary type="submit" disabled={loading}>{loading ? "Salvataggio..." : "Salva modifiche"}</BtnPrimary>
+            <BtnPrimary type="submit" disabled={loading}><ProgressLabel busy={loading} busyLabel="Salvataggio">Salva modifiche</ProgressLabel></BtnPrimary>
           </div>
         </form>
       </Panel>
@@ -157,7 +158,7 @@ export default function ProfiloPage() {
                 fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
                 padding: '8px 16px', cursor: notifEnabled ? 'default' : 'pointer', opacity: notifLoading ? 0.6 : 1,
               }}>
-              {notifLoading ? "Attivazione..." : notifEnabled ? "Attive ✓" : "Abilita"}
+              <ProgressLabel busy={notifLoading} busyLabel="Attivazione">{notifEnabled ? "Attive ✓" : "Abilita"}</ProgressLabel>
             </button>
           </div>
           {notifError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginTop: 10 }}>{notifError}</div>}
@@ -178,7 +179,7 @@ export default function ProfiloPage() {
           {pwError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{pwError}</div>}
           {pwSuccess && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.green }}>{pwSuccess}</div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <BtnPrimary type="submit" disabled={pwLoading}>{pwLoading ? "Aggiornamento..." : "Cambia password"}</BtnPrimary>
+            <BtnPrimary type="submit" disabled={pwLoading}><ProgressLabel busy={pwLoading} busyLabel="Aggiornamento">Cambia password</ProgressLabel></BtnPrimary>
           </div>
         </form>
       </Panel>

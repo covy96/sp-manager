@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { supabase, seedServiceTaskTemplates } from "../lib/supabase";
 
@@ -316,7 +317,7 @@ export default function OnboardingPage() {
               </div>
               {error && <p className="text-sm text-[#ff453a]">{error}</p>}
               <button type="submit" disabled={loading || !nuovoStudio.trim()} className={btnPrimary}>
-                {loading ? "Creazione in corso..." : "Crea Studio →"}
+                <ProgressLabel busy={loading} busyLabel="Creazione in corso">Crea Studio →</ProgressLabel>
               </button>
             </form>
           ) : (
@@ -341,7 +342,7 @@ export default function OnboardingPage() {
                 disabled={loading || inviteCode.trim().length < 6}
                 className={btnPrimary}
               >
-                {loading ? "Verifica in corso..." : "Accedi allo Studio"}
+                <ProgressLabel busy={loading} busyLabel="Verifica in corso">Accedi allo Studio</ProgressLabel>
               </button>
             </form>
           )}

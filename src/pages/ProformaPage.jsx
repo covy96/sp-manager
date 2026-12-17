@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Toggle from "../components/Toggle";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
@@ -155,7 +156,7 @@ export default function ProformaPage() {
             {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
           </select>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
-            <input type="checkbox" checked={mostraPagate} onChange={e => setMostraPagate(e.target.checked)} style={{ accentColor: T.navy, width: 13, height: 13 }} />
+            <Toggle size="sm" checked={mostraPagate} onChange={v => setMostraPagate(v)} />
             Mostra anche pagate
           </label>
         </div>

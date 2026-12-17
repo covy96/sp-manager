@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../contexts/ToastContext";
@@ -15,6 +16,7 @@ import { generaOffertaPdf } from "../lib/offertaPdf";
 import { generaOffertaDocx } from "../lib/offertaDocx";
 import CalcoloCompensoModal from "./CalcoloCompensoModal";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { conferma } from "../lib/conferma";
 
 const mono = { fontFamily: "var(--font-label)" };
 
@@ -370,7 +372,7 @@ export default function OffertaDocumentPanel({
 
   const eliminaVersione = async (v) => {
     setMenuVer(null);
-    if (!window.confirm(`Eliminare la Versione ${v.n}? L'operazione non è reversibile.`)) return;
+    if (!(await conferma(`Eliminare la Versione ${v.n}? L'operazione non è reversibile.`))) return;
     const nuove = versioni.filter(x => x.n !== v.n);
     const { error } = await supabase.from("offerte").update({ documento_versioni: nuove }).eq("id", offerta.id);
     if (error) { showToast("Errore eliminazione: " + error.message, "error"); return; }
@@ -597,7 +599,7 @@ export default function OffertaDocumentPanel({
                     onChange={e => onClienteChange(e.target.value)}
                     onBlur={() => setTimeout(() => setClientSuggestions([]), 150)} />
                   {clientSuggestions.length > 0 && (
-                    <div style={{ position: "absolute", left: 0, right: 0, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
+                    <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
                       {clientSuggestions.map(c => (
                         <button key={c.id} type="button" onMouseDown={() => { onClienteChange(c.full_name); setClientSuggestions([]); }}
                           style={{ display: "block", width: "100%", padding: "10px 12px", textAlign: "left", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink, fontFamily: "var(--font-ui)" }}>
@@ -641,7 +643,7 @@ export default function OffertaDocumentPanel({
                       <button type="button" onClick={() => setMenuVer(menuVer === v.n ? null : v.n)} title="Altre azioni"
                         style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 16, lineHeight: 1, padding: "2px 4px", flexShrink: 0 }}>⋮</button>
                       {menuVer === v.n && (
-                        <div style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 150 }}>
+                        <div className="asm-menu" style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 150 }}>
                           <button type="button" onClick={() => eliminaVersione(v)}
                             style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", color: T.red, ...mono, fontSize: 11, padding: "10px 12px" }}>
                             Elimina versione
@@ -684,7 +686,7 @@ export default function OffertaDocumentPanel({
                   }}
                   onBlur={() => setTimeout(() => setClienteSugg([]), 150)} />
                 {clienteSugg.length > 0 && (
-                  <div style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 20, background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}>
+                  <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 20, background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}>
                     {clienteSugg.map(c => (
                       <button key={c.id} type="button" onMouseDown={() => { setClienteEdit(c.full_name); setClienteSugg([]); }}
                         style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 12px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink }}>
@@ -801,7 +803,7 @@ export default function OffertaDocumentPanel({
               <input value={ricerca} onChange={e => setRicerca(e.target.value)} placeholder="Cerca voce (es. CILA)…"
                 style={{ ...inputSt, height: 30, padding: "6px 10px", fontSize: 11.5 }} />
               {ricerca.trim().length >= 2 && (
-                <div style={{ position: "absolute", left: 0, right: 0, top: "100%", marginTop: 4, zIndex: 40, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 300, overflowY: "auto" }}>
+                <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", marginTop: 4, zIndex: 40, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 300, overflowY: "auto" }}>
                   {risultatiRicerca.length === 0 ? (
                     <div style={{ ...mono, fontSize: 10, color: T.muted, padding: "10px 12px" }}>Nessuna voce trovata</div>
                   ) : risultatiRicerca.map(r => {
@@ -1103,18 +1105,18 @@ export default function OffertaDocumentPanel({
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button onClick={generaWord} disabled={!!busy} style={btn(false, { borderColor: T.navy, color: T.navy, opacity: busy ? 0.6 : 1 })}>
-              {busy === "docx" ? "Genero…" : "Genera Word"}
+              <ProgressLabel busy={busy === "docx"} busyLabel="Genero">Genera Word</ProgressLabel>
             </button>
             <button onClick={generaPdf} disabled={!!busy} style={btn(false, { borderColor: T.navy, color: T.navy, opacity: busy ? 0.6 : 1 })}>
-              {busy === "pdf" ? "Genero…" : "Genera PDF"}
+              <ProgressLabel busy={busy === "pdf"} busyLabel="Genero">Genera PDF</ProgressLabel>
             </button>
             {isCreate ? (
               canManage && <button onClick={crea} disabled={saving} style={btn(true, { opacity: saving ? 0.6 : 1 })}>
-                {saving ? "Creo…" : "Crea offerta"}
+                <ProgressLabel busy={saving} busyLabel="Creo">Crea offerta</ProgressLabel>
               </button>
             ) : (
               canManage && <button onClick={salva} disabled={saving} style={btn(true, { opacity: saving ? 0.6 : 1 })}>
-                {saving ? "Salvo…" : "Salva configurazione"}
+                <ProgressLabel busy={saving} busyLabel="Salvo">Salva configurazione</ProgressLabel>
               </button>
             )}
           </div>
@@ -1156,7 +1158,7 @@ export default function OffertaDocumentPanel({
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
                 <button onClick={() => setSyncModal(null)} style={btn(false)}>Annulla</button>
-                <button onClick={() => applicaSync("ricalibra")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}>{syncSaving ? "Aggiorno…" : "Aggiorna commessa"}</button>
+                <button onClick={() => applicaSync("ricalibra")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}><ProgressLabel busy={syncSaving} busyLabel="Aggiorno">Aggiorna commessa</ProgressLabel></button>
               </div>
             </>
           ) : syncStep === "scelta" ? (
@@ -1202,7 +1204,7 @@ export default function OffertaDocumentPanel({
               })()}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                 <button onClick={() => setSyncStep("scelta")} style={btn(false)}>← Indietro</button>
-                <button onClick={() => applicaSync("tieni")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}>{syncSaving ? "Aggiorno…" : "Conferma"}</button>
+                <button onClick={() => applicaSync("tieni")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}><ProgressLabel busy={syncSaving} busyLabel="Aggiorno">Conferma</ProgressLabel></button>
               </div>
             </>
           )}

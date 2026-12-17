@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabase";
 import * as XLSX from "xlsx";
 import GanttRegistroModal from "../components/GanttRegistroModal";
 import BodyPortal from "../components/BodyPortal";
+import { conferma } from "../lib/conferma";
 
 // Riposiziona le lavorazioni indicate in base alla data di inizio: ognuna va
 // subito prima della prima voce che inizia dopo di lei. Le altre restano
@@ -564,7 +565,7 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
   };
 
   const handleDeleteVersion = async (v) => {
-    if (!confirm(`Eliminare "${v.name}"? Le lavorazioni associate saranno rimosse.`)) return;
+    if (!(await conferma(`Eliminare "${v.name}"? Le lavorazioni associate saranno rimosse.`))) return;
     await supabase.from('gantt_versions').update({ deleted_at: new Date().toISOString() }).eq('id', v.id);
     await loadVersions();
   };
@@ -695,7 +696,7 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
       {contextMenu && (() => {
         const ver = versions.find(v => v.id === contextMenu.id);
         return (
-          <div
+          <div className="asm-menu asm-menu-tl"
             onClick={e => e.stopPropagation()}
             style={{ position:'fixed', left:contextMenu.x, top:contextMenu.y, zIndex:9999, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowMd, borderRadius:12, minWidth:160 }}
           >
@@ -1115,7 +1116,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Eliminare questa lavorazione?")) return;
+    if (!(await conferma("Eliminare questa lavorazione?"))) return;
     await supabase.from("lavorazioni_gantt").update({ deleted_at: new Date().toISOString() }).eq("id", id);
     loadData();
   };
@@ -1557,7 +1558,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                         onBlur={e=>{handleInlineEdit(lav,'operatore',e.target.value);setTimeout(()=>setImpresaSuggest(null),150);}}
                         placeholder="—" style={mInput}/>
                       {impresaSuggest?.rowId===lav.id && impresaOptions.filter(o=>!lav.operatore||o.toLowerCase().includes(lav.operatore.toLowerCase())).length>0 && (
-                        <div style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',maxHeight:160,overflowY:'auto'}}>
+                        <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',maxHeight:160,overflowY:'auto'}}>
                           {impresaOptions.filter(o=>!lav.operatore||o.toLowerCase().includes(lav.operatore.toLowerCase())).map(opt=>(
                             <div key={opt} onMouseDown={()=>{handleInlineEdit(lav,'operatore',opt);setImpresaSuggest(null);}}
                               style={{padding:'9px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:12,display:'flex',alignItems:'center',gap:8}}>
@@ -1611,7 +1612,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   placeholder="+ Nuova lavorazione..."
                   style={{flex:1,minWidth:0,border:'none',background:'transparent',color:T.ink,fontSize:15,fontWeight:600,fontFamily:"var(--font-ui)",outline:'none',padding:0}}/>
                 {voceSuggest && voceOptions.length>0 && (
-                  <div style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:220,maxHeight:220,overflowY:'auto'}}>
+                  <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:220,maxHeight:220,overflowY:'auto'}}>
                     <div style={{padding:'6px 10px 2px',fontFamily:"var(--font-label)",fontSize:9,letterSpacing:'0.12em',textTransform:'uppercase',color:T.muted}}>Dal registro</div>
                     {voceOptions.map(v=>(
                       <div key={v.id} onMouseDown={e=>{e.preventDefault();pickVoce(v);}}
@@ -1634,7 +1635,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                     onBlur={()=>setTimeout(()=>setImpresaSuggest(null),150)}
                     placeholder="—" style={mInput}/>
                   {impresaSuggest?.rowId==='new' && impresaOptions.filter(o=>!newRow.operatore||o.toLowerCase().includes(newRow.operatore.toLowerCase())).length>0 && (
-                    <div style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',maxHeight:160,overflowY:'auto'}}>
+                    <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',maxHeight:160,overflowY:'auto'}}>
                       {impresaOptions.filter(o=>!newRow.operatore||o.toLowerCase().includes(newRow.operatore.toLowerCase())).map(opt=>(
                         <div key={opt} onMouseDown={()=>{updateNewRow('operatore',opt);setImpresaSuggest(null);}}
                           style={{padding:'9px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:12,display:'flex',alignItems:'center',gap:8}}>
@@ -1772,7 +1773,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                       onKeyDown={e=>{ if(e.key==='Enter') e.target.blur(); }}
                       style={{...inputSt,fontSize:10}}/>
                     {impresaSuggest?.rowId===lav.id && Object.keys(impresaColorMap).filter(o=>!lav.operatore||o.toLowerCase().includes(lav.operatore.toLowerCase())).length>0 && (
-                      <div style={{position:'absolute',top:'100%',left:0,zIndex:1000,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:130,maxHeight:160,overflowY:'auto'}}>
+                      <div className="asm-menu asm-menu-tl" style={{position:'absolute',top:'100%',left:0,zIndex:1000,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:130,maxHeight:160,overflowY:'auto'}}>
                         {Object.keys(impresaColorMap).filter(o=>!lav.operatore||o.toLowerCase().includes(lav.operatore.toLowerCase())).map(opt=>(
                           <div key={opt} onMouseDown={()=>{handleInlineEdit(lav,'operatore',opt);setImpresaSuggest(null);}}
                             style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:10,display:'flex',alignItems:'center',gap:8}}
@@ -1839,7 +1840,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   placeholder="+ Nuova lavorazione..."
                   style={{...inputSt,fontSize:12,fontFamily:"var(--font-ui)",color:T.muted}}/>
                 {voceSuggest && voceOptions.length>0 && (
-                  <div style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:220,maxHeight:220,overflowY:'auto'}}>
+                  <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:220,maxHeight:220,overflowY:'auto'}}>
                     <div style={{padding:'6px 10px 2px',fontFamily:"var(--font-label)",fontSize:9,letterSpacing:'0.12em',textTransform:'uppercase',color:T.muted}}>Dal registro</div>
                     {voceOptions.map(v=>(
                       <div key={v.id} onMouseDown={e=>{e.preventDefault();pickVoce(v);}}
@@ -1863,7 +1864,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   placeholder="Impresa..."
                   style={{...inputSt,fontSize:10,color:T.muted}}/>
                 {impresaSuggest?.rowId==='new' && Object.keys(impresaColorMap).filter(o=>!newRow.operatore||o.toLowerCase().includes(newRow.operatore.toLowerCase())).length>0 && (
-                  <div style={{position:'absolute',top:'100%',left:0,zIndex:1000,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:130,maxHeight:160,overflowY:'auto'}}>
+                  <div className="asm-menu asm-menu-tl" style={{position:'absolute',top:'100%',left:0,zIndex:1000,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:130,maxHeight:160,overflowY:'auto'}}>
                     {Object.keys(impresaColorMap).filter(o=>!newRow.operatore||o.toLowerCase().includes(newRow.operatore.toLowerCase())).map(opt=>(
                       <div key={opt} onMouseDown={()=>{updateNewRow('operatore',opt);setImpresaSuggest(null);}}
                         style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:10,display:'flex',alignItems:'center',gap:8}}

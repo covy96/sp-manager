@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
@@ -310,7 +311,7 @@ export default function ReportImpostazioniPage() {
         {/* Azioni in alto a destra */}
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>
           <Btn ghost onClick={() => setShowPreview(true)}>⬚ Anteprima</Btn>
-          <Btn onClick={handleSave} disabled={saving}>{saving ? "Salvataggio..." : "Salva impostazioni"}</Btn>
+          <Btn onClick={handleSave} disabled={saving}><ProgressLabel busy={saving} busyLabel="Salvataggio">Salva impostazioni</ProgressLabel></Btn>
         </div>
       </div>
 
@@ -329,7 +330,7 @@ export default function ReportImpostazioniPage() {
             Hai {reportCount} report salvati. Vuoi applicare la nuova intestazione anche a quelli già creati?
           </div>
           <div style={{ display: "flex", gap: 10 }}>
-            <Btn onClick={() => doSave(true)} disabled={saving}>{saving ? "..." : "Sì, aggiorna tutti"}</Btn>
+            <Btn onClick={() => doSave(true)} disabled={saving}><ProgressLabel busy={saving}>Sì, aggiorna tutti</ProgressLabel></Btn>
             <Btn ghost onClick={() => doSave(false)} disabled={saving}>No, solo i nuovi</Btn>
             <Btn ghost onClick={() => setConfirmAll(false)} disabled={saving}>Annulla</Btn>
           </div>
@@ -356,7 +357,7 @@ export default function ReportImpostazioniPage() {
                   )}
                   <input ref={fileRef} type="file" accept="image/*" onChange={handleLogoUpload} style={{ display: "none" }} />
                   <Btn onClick={() => fileRef.current?.click()} disabled={uploading} ghost>
-                    {uploading ? "..." : form.report_logo_url ? "Cambia" : "Carica logo"}
+                    <ProgressLabel busy={uploading}>{form.report_logo_url ? "Cambia" : "Carica logo"}</ProgressLabel>
                   </Btn>
                   {form.report_logo_url && <Btn ghost onClick={() => setForm(f => ({ ...f, report_logo_url: "" }))}>Rimuovi</Btn>}
                 </div>

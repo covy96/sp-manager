@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
@@ -218,7 +219,7 @@ export default function PianoPage() {
               {isCurrent ? (
                 pid !== "free" && stripeCustomerId ? (
                   <button onClick={handleManageSubscription} disabled={loading} style={{ width:'100%', padding:'10px 0', background:'transparent', border:`0.5px solid ${T.navy}`, color:T.navy, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', cursor:'pointer', opacity:loading?0.6:1 }}>
-                    {loading ? "Caricamento..." : "Gestisci abbonamento"}
+                    <ProgressLabel busy={loading} busyLabel="Caricamento">Gestisci abbonamento</ProgressLabel>
                   </button>
                 ) : (
                   <div style={{ width:'100%', padding:'10px 0', background:T.bg, border:`1px solid ${T.border}`, color:T.muted, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', textAlign:'center' }}>
@@ -235,7 +236,7 @@ export default function PianoPage() {
                 // esiste) e, se il target non è free, apre un nuovo checkout senza un
                 // secondo periodo di prova gratuito.
                 <button onClick={() => handleSwitchPlan(pid)} disabled={loading} style={{ width:'100%', padding:'10px 0', background:isUpgrade?T.navy:'transparent', border:isUpgrade?'none':`0.5px solid ${T.navy}`, color:isUpgrade?T.bg:T.navy, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', cursor:loading?'not-allowed':'pointer', opacity:loading?0.6:1 }}>
-                  {loading ? "Caricamento..." : pid === "free" ? "Annulla abbonamento" : `Passa a ${p.name}`}
+                  <ProgressLabel busy={loading} busyLabel="Caricamento">{pid === "free" ? "Annulla abbonamento" : `Passa a ${p.name}`}</ProgressLabel>
                 </button>
               )}
             </div>

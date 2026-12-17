@@ -524,7 +524,7 @@ export default function CalendarioPage() {
           </button>
 
           {showMemberFilter && (
-            <div style={{ position:'absolute', right:0, top:'100%', marginTop:4, width:220, background:T.surface, border:`1px solid ${T.borderMd}`, zIndex:30 }}>
+            <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, width:220, background:T.surface, border:`1px solid ${T.borderMd}`, zIndex:30 }}>
               <div style={{ padding:8, maxHeight:240, overflowY:'auto' }}>
                 {teamMembers.map(m=>(
                   <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0', cursor:'pointer' }}>

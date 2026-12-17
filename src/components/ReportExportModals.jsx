@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
+import Toggle from "./Toggle";
 import BodyPortal from "./BodyPortal";
 import SlidingTabs from "./SlidingTabs";
 import { useTheme } from "../contexts/ThemeContext";
@@ -183,7 +185,7 @@ export function ReportFatturaModal({ studioId, teamMember, projectMap, onClose }
       onClose={onClose}
       footer={<>
         <label style={{ display:"flex", alignItems:"center", gap:6, marginRight:"auto", fontFamily:"var(--font-ui)", fontSize:12, color:T.ink, cursor:"pointer" }}>
-          <input type="checkbox" checked={withHours} onChange={e => { setWithHours(e.target.checked); setCopied(false); }} style={{ accentColor:T.navy }}/>
+          <Toggle size="sm" checked={withHours} onChange={v => { setWithHours(v); setCopied(false); }} />
           Includi ore
         </label>
         <button onClick={doCopy} disabled={!list.length} style={{ ...S.primary, opacity: list.length ? 1 : 0.4, cursor: list.length ? "pointer" : "default" }}>
@@ -314,7 +316,7 @@ export function ExportCsvModal({ studioId, projectMap, memberMap, initial, onClo
       onClose={onClose}
       footer={<>
         <button onClick={onClose} style={S.secondary}>Annulla</button>
-        <button onClick={download} disabled={busy} style={{ ...S.primary, opacity: busy ? 0.6 : 1 }}>{busy ? "Preparazione…" : "Scarica CSV"}</button>
+        <button onClick={download} disabled={busy} style={{ ...S.primary, opacity: busy ? 0.6 : 1 }}><ProgressLabel busy={busy} busyLabel="Preparazione">Scarica CSV</ProgressLabel></button>
       </>}
     >
       <span style={S.label}>Periodo</span>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import SlidingTabs from "../components/SlidingTabs";
 import { useTheme } from '../contexts/ThemeContext';
@@ -11,6 +12,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { notifyNotaCondivisa, notifyNotaAggiornata } from "../lib/notifications";
+import { conferma } from "../lib/conferma";
 
 const NOTE_COLORS = [
   '#FFF9C4','#F8BBD0','#C8E6C9','#BBDEFB','#E1BEE7','#FFE0B2','#FFFFFF',
@@ -220,7 +222,7 @@ function NoteCard({ note, currentMemberId, teamMembers, studioId, onDelete, onUp
             <div style={{ position:'relative' }}>
               <button onClick={() => setShowMenu(!showMenu)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:14, lineHeight:1, padding:'0 2px' }}>···</button>
               {showMenu && (
-                <div style={{ position:'absolute', right:0, top:'100%', background: T.surface, border:`0.5px solid ${T.borderMd}`, width:160, zIndex:30, marginTop:2 }}>
+                <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', background: T.surface, border:`0.5px solid ${T.borderMd}`, width:160, zIndex:30, marginTop:2 }}>
                   <button onClick={() => { setShowShare(!showShare); setShowMenu(false); }}
                     style={{ display:'block', width:'100%', padding:'8px 12px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:11, color:T.ink }}>
                     Condivisione
@@ -501,7 +503,7 @@ export default function ScrivaniaPage() {
 
   const handleNoteUpdate = (id, updates) => setNotes(p => p.map(n => n.id === id ? { ...n, ...updates } : n));
   const handleNoteDelete = async (id) => {
-    if (!confirm("Eliminare questa nota? Verrà spostata nel cestino.")) return;
+    if (!(await conferma("Eliminare questa nota? Verrà spostata nel cestino."))) return;
     // Rimuovi subito dallo stato locale (ottimistico)
     setNotes(p => p.filter(n => n.id !== id));
     const { error } = await supabase.rpc('delete_note_by_member', {
@@ -547,7 +549,7 @@ export default function ScrivaniaPage() {
           padding: isMobile ? '8px 16px' : '8px 20px', cursor: creatingNote ? 'not-allowed' : 'pointer', opacity: creatingNote ? 0.6 : 1,
           flexShrink: 0,
         }}>
-          {creatingNote ? '...' : '+ Nuova nota'}
+          <ProgressLabel busy={creatingNote}>+ Nuova nota</ProgressLabel>
         </button>
       </div>
 

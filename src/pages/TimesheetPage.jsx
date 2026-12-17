@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
 import { supabase } from "../lib/supabase";
@@ -6,6 +7,7 @@ import { formatOre } from "../lib/utils";
 import { useTheme } from "../contexts/ThemeContext";
 import SlidingTabs from "../components/SlidingTabs";
 import { useToast } from "../contexts/ToastContext";
+import { conferma } from "../lib/conferma";
 
 function getTodayDate() { return new Date().toISOString().slice(0, 10); }
 function formatDateDisplay(dateStr) {
@@ -427,7 +429,7 @@ export default function TimesheetPage() {
   };
 
   const handleDeleteEntry = async () => {
-    if (!editingEntry || !confirm("Sei sicuro di voler eliminare questa registrazione?")) return;
+    if (!editingEntry || !(await conferma("Sei sicuro di voler eliminare questa registrazione?"))) return;
     const { error: dErr } = await supabase.rpc('elimina_timesheet', { p_id: editingEntry.id });
     if (dErr) { showToast("Errore: " + dErr.message); return; }
     setEntries(p => p.filter(en => en.id !== editingEntry.id)); setEditingEntry(null); setTeamRefreshKey(k => k + 1);
@@ -501,12 +503,12 @@ export default function TimesheetPage() {
                   </div>
                 )}
                 {showDrop && filteredProjects.isEmpty && (
-                  <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, padding: '12px 16px', marginTop: 2, fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+                  <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, padding: '12px 16px', marginTop: 2, fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
                     Nessun progetto trovato
                   </div>
                 )}
                 {showDrop && !filteredProjects.isEmpty && (filteredProjects.active.length > 0 || filteredProjects.archived.length > 0) && (
-                  <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 220, overflowY: 'auto', marginTop: 2 }}>
+                  <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 220, overflowY: 'auto', marginTop: 2 }}>
                     {filteredProjects.active.map(p => (
                       <button key={p.id} type="button" onClick={() => handleSelectProject(p)}
                         style={{ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', borderBottom: `0.5px solid ${T.ink10}` }}
@@ -570,7 +572,7 @@ export default function TimesheetPage() {
                     style={{ ...selectSt }} />
                 </div>
                 <BtnPrimary type="submit" disabled={adding || !selectedProject} style={{ width: '100%', padding: '10px', justifyContent: 'center', display: 'flex', alignItems: 'center', fontSize: 13, letterSpacing: '0.08em' }}>
-                  {adding ? "..." : "+ Aggiungi"}
+                  <ProgressLabel busy={adding}>+ Aggiungi</ProgressLabel>
                 </BtnPrimary>
               </div>
             )}
@@ -661,7 +663,7 @@ export default function TimesheetPage() {
             <BtnGhost danger onClick={handleDeleteEntry}>Elimina</BtnGhost>
             <div style={{ display: 'flex', gap: 10 }}>
               <BtnGhost onClick={() => setEditingEntry(null)} disabled={savingEdit}>Annulla</BtnGhost>
-              <BtnPrimary type="submit" disabled={savingEdit}>{savingEdit ? "Salvataggio..." : "Salva"}</BtnPrimary>
+              <BtnPrimary type="submit" disabled={savingEdit}><ProgressLabel busy={savingEdit} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary>
             </div>
           </div>
         </form>

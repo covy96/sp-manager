@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
+import GlidePills from "./GlidePills";
+import Toggle from "./Toggle";
 import { supabase } from "../lib/supabase";
 import BodyPortal from "./BodyPortal";
 import RichTextEditor, { RichText } from "./RichTextEditor";
@@ -17,6 +20,7 @@ import {
   sezioniCustomEffettive, isSezioneCustom, nuovoCodiceSezione, inserisciSezione, rimuoviSezione, spostaSezione,
 } from "../lib/capitolatoModel";
 import { generaCapitolatoPdf } from "../lib/capitolatoPdf";
+import { conferma } from "../lib/conferma";
 
 const STUDIO_FIELDS =
   "name,indirizzo,città,cap,piva,report_header_name,report_header_text,report_logo_url,report_logo_size,report_footer_left,report_footer_center,report_footer_right,report_footer_font,report_body_font_enabled";
@@ -307,10 +311,10 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
     touch();
     setSezModal(null);
   };
-  const eliminaMacrovoce = (code) => {
+  const eliminaMacrovoce = async (code) => {
     const sez = sezioniEff.find((x) => x.code === code);
     const n = righe.filter((r) => r.categoria_code === code).length;
-    if (n > 0 && !window.confirm(`Eliminare la macrovoce "${sez?.nome || ""}" e ${n === 1 ? "la sua voce" : `le sue ${n} voci`}?`)) return;
+    if (n > 0 && !(await conferma(`Eliminare la macrovoce "${sez?.nome || ""}" e ${n === 1 ? "la sua voce" : `le sue ${n} voci`}?`))) return;
     setSezioni(rimuoviSezione(sezioniEff, code));
     setRighe((p) => p.filter((r) => r.categoria_code !== code));
     if (dest === code) setDest("");
@@ -543,7 +547,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
     const msg = ultima
       ? `Eliminare "${nomeVersione(v)}"? È l'unica versione: verrà eliminato l'intero capitolato e si ripartirà da zero.`
       : `Eliminare "${nomeVersione(v)}"? L'operazione non è reversibile.`;
-    if (!window.confirm(msg)) return;
+    if (!(await conferma(msg))) return;
     try {
       if (ultima) {
         // Ultima versione → elimina l'intero capitolato e azzera lo stato, così
@@ -563,7 +567,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
   // Elimina l'intero capitolato (righe + versioni), anche quando non ci sono
   // versioni salvate: rimuove la bozza residua nel DB e riparte da zero.
   const eliminaCapitolato = async () => {
-    if (!window.confirm("Eliminare l'intero capitolato? Tutte le voci verranno rimosse e si ripartirà da zero. L'operazione non è reversibile.")) return;
+    if (!(await conferma("Eliminare l'intero capitolato? Tutte le voci verranno rimosse e si ripartirà da zero. L'operazione non è reversibile."))) return;
     try {
       if (meta.id) await deleteCapitolato(meta.id);
       resetCapitolatoLocale();
@@ -724,7 +728,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                           )}
                           {renVer !== v.n && <button onClick={() => setMenuVer(menuVer === v.n ? null : v.n)} title="Altre azioni" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 16, lineHeight: 1, padding: "2px 4px" }}>⋮</button>}
                           {menuVer === v.n && (
-                            <div style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.bg, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 170, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}>
+                            <div className="asm-menu" style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.bg, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 170, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}>
                               <button onClick={() => avviaRinomina(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer", color: T.ink, fontFamily: mono, fontSize: 11, padding: "10px 12px" }}>Rinomina versione</button>
                               <button onClick={() => eliminaVersione(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", color: T.red, fontFamily: mono, fontSize: 11, padding: "10px 12px" }}>Elimina versione</button>
                             </div>
@@ -803,12 +807,12 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   </div>
                   <div style={{ padding: "12px 16px", borderBottom: `1px solid ${T.border}` }}>
                     <input autoFocus placeholder="Cerca voci (es. cartongessi)…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...inputSt, width: "100%" }} />
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
-                      <button onClick={() => setCatFilter("")} style={{ ...chip(T, catFilter === "") }}>Tutte</button>
+                    <GlidePills style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }} pillStyle={{ background: T.navy, borderRadius: T.radiusSm }}>
+                      <button data-glide-active={catFilter === ""} onClick={() => setCatFilter("")} style={{ ...chip(T, catFilter === "") }}>Tutte</button>
                       {catConVoci.map((c) => (
-                        <button key={c.code} onClick={() => setCatFilter(catFilter === c.code ? "" : c.code)} title={c.nome} style={{ ...chip(T, catFilter === c.code) }}>{c.lettera}</button>
+                        <button key={c.code} data-glide-active={catFilter === c.code} onClick={() => setCatFilter(catFilter === c.code ? "" : c.code)} title={c.nome} style={{ ...chip(T, catFilter === c.code) }}>{c.lettera}</button>
                       ))}
-                    </div>
+                    </GlidePills>
                     <button onClick={openNuovaVoce} style={{ ...btnGhost, width: "100%", marginTop: 8, padding: "8px 10px", borderStyle: "dashed" }}>+ Nuova voce (non in libreria)</button>
                     {destGruppo && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, padding: "8px 10px", borderRadius: T.radiusSm, background: T.navyLight, border: `0.5px solid ${T.navy}` }}>
@@ -903,7 +907,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   <div style={{ position: "relative" }}>
                     <button onClick={() => setXlsxMenu(m => !m)} disabled={busy || !nVoci} style={{ ...btnGhost, opacity: busy || !nVoci ? 0.5 : 1 }}>Export Excel ▾</button>
                     {xlsxMenu && (
-                      <div style={{ position: "absolute", right: 0, bottom: "100%", marginBottom: 4, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 300 }}>
+                      <div className="asm-menu asm-menu-br" style={{ position: "absolute", right: 0, bottom: "100%", marginBottom: 4, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 300 }}>
                         <div style={{ padding: "10px 12px", borderBottom: `0.5px solid ${T.border}` }}>
                           <div style={{ fontFamily: mono, fontSize: 11, color: T.ink }}>Per l'impresa (protetto)</div>
                           <div style={{ fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.35 }}>Modificabili solo i prezzi. La password serve per Revisione › Rimuovi protezione foglio.</div>
@@ -920,10 +924,10 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                       </div>
                     )}
                   </div>
-                  <button onClick={handlePdf} disabled={busy || !nVoci} style={{ ...btnGhost, opacity: busy || !nVoci ? 0.5 : 1 }}>{busy ? "…" : "Stampa PDF"}</button>
+                  <button onClick={handlePdf} disabled={busy || !nVoci} style={{ ...btnGhost, opacity: busy || !nVoci ? 0.5 : 1 }}><ProgressLabel busy={busy}>Stampa PDF</ProgressLabel></button>
                   {view === "recap"
                     ? <button onClick={() => setView("edit")} style={btnPrimary}>Modifica</button>
-                    : <button onClick={handleSaveExit} disabled={saving || !nVoci} style={{ ...btnPrimary, opacity: saving || !nVoci ? 0.6 : 1 }} title="Salva una versione (snapshot) e chiudi. Durante la compilazione la bozza si salva da sola.">{saving ? "Salvo…" : "Salva ed esci"}</button>}
+                    : <button onClick={handleSaveExit} disabled={saving || !nVoci} style={{ ...btnPrimary, opacity: saving || !nVoci ? 0.6 : 1 }} title="Salva una versione (snapshot) e chiudi. Durante la compilazione la bozza si salva da sola."><ProgressLabel busy={saving} busyLabel="Salvo">Salva ed esci</ProgressLabel></button>}
                 </div>
               </div>
             )}
@@ -1017,14 +1021,14 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                 </div>
               ) : (
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: mono, fontSize: 11, color: T.ink, cursor: studioId ? "pointer" : "not-allowed", opacity: studioId ? 1 : 0.5 }}>
-                  <input type="checkbox" checked={nuova.salvaLibreria && !!studioId} disabled={!studioId} onChange={(e) => setNuova((n) => ({ ...n, salvaLibreria: e.target.checked }))} />
+                  <Toggle size="sm" checked={nuova.salvaLibreria && !!studioId} disabled={!studioId} onChange={(v) => setNuova((n) => ({ ...n, salvaLibreria: v }))} />
                   Salva anche in libreria (riutilizzabile nei prossimi capitolati)
                 </label>
               )}
             </div>
             <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button onClick={() => setNuovaOpen(false)} style={btnGhost}>Annulla</button>
-              <button onClick={confermaNuovaVoce} disabled={busy || !nuova.titolo.trim() || !nuova.categoria_code} style={{ ...btnPrimary, opacity: busy || !nuova.titolo.trim() || !nuova.categoria_code ? 0.5 : 1 }}>{busy ? "…" : "Aggiungi al capitolato"}</button>
+              <button onClick={confermaNuovaVoce} disabled={busy || !nuova.titolo.trim() || !nuova.categoria_code} style={{ ...btnPrimary, opacity: busy || !nuova.titolo.trim() || !nuova.categoria_code ? 0.5 : 1 }}><ProgressLabel busy={busy}>Aggiungi al capitolato</ProgressLabel></button>
             </div>
           </div>
         </div>
@@ -1096,7 +1100,9 @@ function chip(T, active) {
   return {
     fontFamily: "var(--font-label)", fontSize: 10, padding: "4px 8px", cursor: "pointer",
     border: `0.5px solid ${active ? T.navy : T.border}`, borderRadius: T.radiusSm,
-    background: active ? T.navy : "transparent", color: active ? T.bg : T.muted,
+    // lo sfondo dell'attivo è la pillola che scivola (GlidePills)
+    background: "transparent", color: active ? T.bg : T.muted,
+    transition: "color 200ms ease, border-color 200ms ease",
   };
 }
 
@@ -1138,7 +1144,7 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
             {catMenu && (
               <>
                 <div onClick={() => setCatMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 9 }} />
-                <div style={{ position: "absolute", right: 0, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 220, maxHeight: 280, overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,0.28)" }}>
+                <div className="asm-menu" style={{ position: "absolute", right: 0, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 220, maxHeight: 280, overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,0.28)" }}>
                   <div style={{ padding: "8px 12px", fontFamily: mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted, borderBottom: `0.5px solid ${T.border}` }}>Sposta in</div>
                   {CAPITOLATO_CATEGORIE.map((c) => {
                     const cur = c.code === r.categoria_code;

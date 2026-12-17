@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import BodyPortal from "./BodyPortal";
 import { supabase } from "../lib/supabase";
@@ -6,6 +7,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
+import { conferma } from "../lib/conferma";
 
 // ── TIPI E CATEGORIE ──────────────────────────────────────────────
 const CATEGORIE = [
@@ -125,7 +127,7 @@ function FineLavoriModal({ pratica, onClose, onSaved }) {
   };
 
   const handleRemove = async () => {
-    if (!confirm("Rimuovere la data di fine lavori?")) return;
+    if (!(await conferma("Rimuovere la data di fine lavori?"))) return;
     setSaving(true);
     const clearNote = serializeNote(existingNota, existingV, "", existingScad, existingStato);
     await supabase.from("pratiche_edilizie").update({ data_fine_lavori: null, note: clearNote }).eq("id", pratica.id);
@@ -174,7 +176,7 @@ function FineLavoriModal({ pratica, onClose, onSaved }) {
             </button>
             <button onClick={handleSave} disabled={saving || !data}
               style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!data ? "not-allowed" : "pointer", opacity: saving||!data ? 0.6 : 1 }}>
-              {saving ? "Salvataggio..." : "Salva"}
+              <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva</ProgressLabel>
             </button>
           </div>
         </div>
@@ -297,7 +299,7 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
             Annulla
           </button>
           <button onClick={saveAll} disabled={saving} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:saving?"not-allowed":"pointer", opacity:saving?0.6:1 }}>
-            {saving ? "Salvataggio..." : "Salva varianti"}
+            <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva varianti</ProgressLabel>
           </button>
         </div>
       </div>
@@ -362,7 +364,7 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
   };
 
   const handleRemove = async () => {
-    if (!confirm("Rimuovere la scadenza?")) return;
+    if (!(await conferma("Rimuovere la scadenza?"))) return;
     setSaving(true);
     const { error } = await persistScadenza(null);
     setSaving(false);
@@ -437,7 +439,7 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
           )}
           <button onClick={handleSave} disabled={saving || !dataCalcolata}
             style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 24px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!dataCalcolata?"not-allowed":"pointer", opacity: saving||!dataCalcolata?0.6:1 }}>
-            {saving ? "Salvataggio..." : "Imposta scadenza"}
+            <ProgressLabel busy={saving} busyLabel="Salvataggio">Imposta scadenza</ProgressLabel>
           </button>
         </div>
       </div>
@@ -597,7 +599,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
 
   // ── ELIMINA ──────────────────────────────────────────────────────
   const handleDelete = async (id) => {
-    if (!confirm("Eliminare questa pratica?")) return;
+    if (!(await conferma("Eliminare questa pratica?"))) return;
     const pratica = pratiche.find(p => p.id === id);
     const { error } = await supabase.from("pratiche_edilizie").delete().eq("id", id);
     if (error) { showToast("Errore: "+error.message); return; }
@@ -1021,7 +1023,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
               </button>
               <button onClick={handleSave} disabled={saving || !form.tipo_pratica}
                 style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!form.tipo_pratica ? "not-allowed" : "pointer", opacity: saving||!form.tipo_pratica ? 0.6 : 1 }}>
-                {saving ? "Salvataggio..." : editingId ? "Aggiorna" : "Salva pratica"}
+                <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Salva pratica"}</ProgressLabel>
               </button>
             </div>
           </div>

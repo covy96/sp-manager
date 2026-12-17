@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { usePermissions } from "../hooks/usePermissions";
@@ -10,6 +11,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
+import { conferma } from "../lib/conferma";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(v)||0);
@@ -98,11 +100,11 @@ function CommessaCard({ commessa, incassato, onClick, onArchive, onDelete }) {
           <div ref={menuRef} style={{position:'relative',flexShrink:0}}>
             <button onClick={e=>{e.stopPropagation();setMenuOpen(p=>!p);}} style={{background:'none',border:`0.5px solid ${T.borderMd}`,cursor:'pointer',color:T.muted,width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,lineHeight:1}}>···</button>
             {menuOpen&&(
-              <div style={{position:'absolute',right:0,top:'100%',zIndex:20,background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,minWidth:160,boxShadow:T.shadowMd,borderRadius:12}}>
-                <button onClick={async e=>{e.stopPropagation();setMenuOpen(false);if(!confirm('Archiviare questa commessa?'))return;await onArchive(commessa.id);}} style={{display:'flex',alignItems:'center',width:'100%',padding:'8px 10px',background:'none',border:'none',cursor:'pointer',color:T.muted,fontFamily:"var(--font-ui)",fontSize:13,textAlign:'left'}}>
+              <div className="asm-menu" style={{position:'absolute',right:0,top:'100%',zIndex:20,background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,minWidth:160,boxShadow:T.shadowMd,borderRadius:12}}>
+                <button onClick={async e=>{e.stopPropagation();setMenuOpen(false);if(!(await conferma('Archiviare questa commessa?', { tieni: false })))return;await onArchive(commessa.id);}} style={{display:'flex',alignItems:'center',width:'100%',padding:'8px 10px',background:'none',border:'none',cursor:'pointer',color:T.muted,fontFamily:"var(--font-ui)",fontSize:13,textAlign:'left'}}>
                   Archivia
                 </button>
-                <button onClick={async e=>{e.stopPropagation();setMenuOpen(false);if(!confirm('Eliminare questa commessa? Verrà spostata nel cestino.'))return;await onDelete(commessa.id);}} style={{display:'flex',alignItems:'center',width:'100%',padding:'8px 10px',background:'none',border:'none',cursor:'pointer',color:T.red,fontFamily:"var(--font-ui)",fontSize:13,textAlign:'left'}}>
+                <button onClick={async e=>{e.stopPropagation();setMenuOpen(false);if(!(await conferma('Eliminare questa commessa? Verrà spostata nel cestino.')))return;await onDelete(commessa.id);}} style={{display:'flex',alignItems:'center',width:'100%',padding:'8px 10px',background:'none',border:'none',cursor:'pointer',color:T.red,fontFamily:"var(--font-ui)",fontSize:13,textAlign:'left'}}>
                   Elimina
                 </button>
               </div>
@@ -442,7 +444,7 @@ export default function CommessePage() {
                   <FieldLabel>Cliente *</FieldLabel>
                   <Input value={clientInput} onChange={handleClientInput} placeholder="Cerca o inserisci..." required/>
                   {clientSugg.length>0 && (
-                    <div style={{position:'absolute',left:0,right:0,top:'100%',background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, zIndex:40,maxHeight:160,overflowY:'auto'}}>
+                    <div className="asm-menu asm-menu-t" style={{position:'absolute',left:0,right:0,top:'100%',background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, zIndex:40,maxHeight:160,overflowY:'auto'}}>
                       {clientSugg.map(c=>(
                         <button key={c.id} type="button" onMouseDown={()=>{setClientInput(c.full_name);setClientSugg([]);}}
                           style={{display:'block',width:'100%',padding:'8px 12px',textAlign:'left',background:'none',border:'none',cursor:'pointer',fontSize:13,color:T.ink,fontFamily:"var(--font-ui)"}}
@@ -587,7 +589,7 @@ export default function CommessePage() {
                   <div style={{display:'flex',gap:10}}>
                     <BtnGhost onClick={resetModal} disabled={saving}>Annulla</BtnGhost>
                     <BtnPrimary type="submit" disabled={saving||(projectMode==="existing"&&freeProjects.length>0&&!selectedProjectId)||(projectMode==="new"&&!newProjectData.name.trim())}>
-                      {saving?"Salvataggio...":"Salva commessa"}
+                      <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva commessa</ProgressLabel>
                     </BtnPrimary>
                   </div>
                 </div>
@@ -628,7 +630,7 @@ export default function CommessePage() {
                       setDeleteModal(null);setDeletingSaving(false);await loadData();
                     }}
                     style={{ flex:1, padding:'10px 10px', background:T.red, color:'#fff', border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity:deletingSaving?0.6:1 }}
-                  >{deletingSaving?'...':'Sì, elimina entrambe'}</button>
+                  ><ProgressLabel busy={deletingSaving}>Sì, elimina entrambe</ProgressLabel></button>
                   <button
                     disabled={deletingSaving}
                     onClick={async()=>{
@@ -638,7 +640,7 @@ export default function CommessePage() {
                       setDeleteModal(null);setDeletingSaving(false);await loadData();
                     }}
                     style={{ flex:1, padding:'10px 10px', background:'transparent', color:T.ink, border:`1px solid ${T.borderMd}`, cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity:deletingSaving?0.6:1 }}
-                  >{deletingSaving?'...':'No, solo la commessa'}</button>
+                  ><ProgressLabel busy={deletingSaving}>No, solo la commessa</ProgressLabel></button>
                 </div>
                 <div style={{ display:'flex', justifyContent:'flex-end' }}>
                   <BtnGhost onClick={()=>setDeleteModal(null)} disabled={deletingSaving}>Annulla</BtnGhost>
@@ -656,7 +658,7 @@ export default function CommessePage() {
                     setDeleteModal(null);setDeletingSaving(false);await loadData();
                   }}
                   style={{ padding:'8px 20px', background:T.red, color:'#fff', border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', opacity:deletingSaving?0.6:1 }}
-                >{deletingSaving?'Eliminazione...':'Elimina'}</button>
+                ><ProgressLabel busy={deletingSaving} busyLabel="Eliminazione">Elimina</ProgressLabel></button>
               </div>
             )}
           </div>

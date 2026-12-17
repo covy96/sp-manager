@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { supabase, seedServiceTaskTemplates } from "../lib/supabase";
 import { useToast } from "../contexts/ToastContext";
@@ -287,7 +288,7 @@ export default function JoinStudioPage({ session }) {
               </div>
               {error && <p className="text-sm text-[#ff453a]">{error}</p>}
               <button type="submit" disabled={loading || inviteCode.trim().length < 6} className={btnPrimary}>
-                {loading ? "Verifica..." : "Verifica codice →"}
+                <ProgressLabel busy={loading} busyLabel="Verifica">Verifica codice →</ProgressLabel>
               </button>
               <p className="text-center text-xs text-white/30">
                 Vuoi creare un nuovo studio?{" "}
@@ -329,7 +330,7 @@ export default function JoinStudioPage({ session }) {
               </div>
               {error && <p className="text-sm text-[#ff453a]">{error}</p>}
               <button type="submit" disabled={loading} className={btnPrimary}>
-                {loading ? "Registrazione in corso..." : "Crea account ed entra →"}
+                <ProgressLabel busy={loading} busyLabel="Registrazione in corso">Crea account ed entra →</ProgressLabel>
               </button>
               <p className="text-center text-xs text-white/30">
                 Hai già un account?{" "}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
@@ -7,6 +8,7 @@ import { supabase } from "../lib/supabase";
 import { useEscKey } from "../hooks/useEscKey";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useToast } from "../contexts/ToastContext";
+import { conferma } from "../lib/conferma";
 
 // Normalizzazione robusta: lowercase, trim, rimuove accenti, collassa spazi
 function nk(s) {
@@ -118,7 +120,7 @@ export default function ClientiPage() {
   };
 
   const handleDelete = async id => {
-    if (!confirm("Eliminare questo cliente? Verrà spostato nel cestino.")) return;
+    if (!(await conferma("Eliminare questo cliente? Verrà spostato nel cestino."))) return;
     const { error:dErr } = await supabase.rpc('elimina_contatto', { p_id: id });
     if (dErr) { showToast("Errore: "+dErr.message); return; }
     setContacts(p=>p.filter(c=>c.id!==id)); if (expandedId===id) setExpandedId(null);
@@ -313,7 +315,7 @@ export default function ClientiPage() {
               <div style={{height:'0.5px',background:T.border,margin:'4px 0'}}/>
               <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
                 <BtnGhost onClick={()=>{ setAddModalOpen(false); setNewContact({full_name:"",company:""}); setFormError(""); }} disabled={saving}>Annulla</BtnGhost>
-                <BtnPrimary type="submit" disabled={saving||!newContact.full_name.trim()}>{saving?"Salvataggio...":"Aggiungi"}</BtnPrimary>
+                <BtnPrimary type="submit" disabled={saving||!newContact.full_name.trim()}><ProgressLabel busy={saving} busyLabel="Salvataggio">Aggiungi</ProgressLabel></BtnPrimary>
               </div>
             </form>
           </div>

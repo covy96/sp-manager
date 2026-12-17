@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
+import GlidePills from "../../components/GlidePills";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import RichTextEditor from "../../components/RichTextEditor";
 import { richToPlain } from "../../lib/richText";
@@ -7,6 +9,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { useToast } from "../../contexts/ToastContext";
 import { CAPITOLATO_CATEGORIE, codiceVisibile, codiceInterno } from "../../lib/capitolatoTemplate";
 import { loadLibreria, saveVoceLibreria, deleteVoceLibreria, defaultSommanoLabels, spostaVoce, saveLayout, scambiaCodici, prossimoCodice, ordinaLibreria, codiceDuplicato } from "../../lib/capitolatoModel";
+import { conferma } from "../../lib/conferma";
 
 const mono = "var(--font-label)";
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -108,12 +111,12 @@ export default function RegolazioneCapitolatoPage() {
         <input placeholder="Cerca voci…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...inputSt, flex: 1, minWidth: 220 }} />
         <button onClick={() => setAdding(true)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", padding: "10px 16px", cursor: "pointer" }}>+ Nuova voce</button>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 20 }}>
+      <GlidePills style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 20 }} pillStyle={{ background: T.navy, borderRadius: T.radiusSm }}>
         <Chip T={T} active={catFilter === ""} onClick={() => setCatFilter("")}>Tutte</Chip>
         {CAPITOLATO_CATEGORIE.map((c) => (
           <Chip key={c.code} T={T} active={catFilter === c.code} onClick={() => setCatFilter(catFilter === c.code ? "" : c.code)} title={c.nome}>{c.lettera}</Chip>
         ))}
-      </div>
+      </GlidePills>
 
       {(inModifica.size > 0 || nEliminate > 0) && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14, fontFamily: mono, fontSize: 11 }}>
@@ -151,9 +154,9 @@ export default function RegolazioneCapitolatoPage() {
 
 function Chip({ T, active, children, ...rest }) {
   return (
-    <button {...rest} style={{ fontFamily: mono, fontSize: 10, padding: "4px 10px", cursor: "pointer",
+    <button {...rest} data-glide-active={!!active} style={{ fontFamily: mono, fontSize: 10, padding: "4px 10px", cursor: "pointer",
       border: `0.5px solid ${active ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
-      background: active ? T.navy : "transparent", color: active ? T.bg : T.muted }}>{children}</button>
+      background: "transparent", color: active ? T.bg : T.muted, transition: "color 200ms ease, border-color 200ms ease" }}>{children}</button>
   );
 }
 
@@ -215,7 +218,7 @@ function VoceEditor({ voce, nuova, studioId, T, showToast, onSaved, onDeleted, o
   const eliminata = voce?.attiva === false;
   const elimina = async () => {
     if (!voce?.id) return;
-    if (!window.confirm(`Eliminare la voce ${codiceVisibile(voce.codice, voce.categoria_code)} dalla libreria?`)) return;
+    if (!(await conferma(`Eliminare la voce ${codiceVisibile(voce.codice, voce.categoria_code)} dalla libreria?`))) return;
     setBusy(true);
     try { await deleteVoceLibreria({ ...voce, _orig: voce._orig, _layoutKey: voce._layoutKey }, studioId); setDirty(false); onDeleted?.(voce.id); showToast("Voce eliminata", "success"); }
     catch (e) { console.error(e); showToast("Errore eliminazione: " + (e.message || ""), "error"); }
@@ -297,7 +300,7 @@ function VoceEditor({ voce, nuova, studioId, T, showToast, onSaved, onDeleted, o
           {nuova && <button onClick={onCancel} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.ink, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, padding: "8px 16px", cursor: "pointer" }}>Annulla</button>}
           {eliminata && <button onClick={ripristina} disabled={busy} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.ink, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, padding: "8px 12px", cursor: "pointer" }}>Ripristina</button>}
           {!nuova && !eliminata && <button onClick={elimina} disabled={busy} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.red, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, padding: "8px 12px", cursor: "pointer" }}>Elimina</button>}
-          <button onClick={salva} disabled={saving || (!dirty && !nuova)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", padding: "8px 16px", cursor: "pointer", opacity: saving || (!dirty && !nuova) ? 0.5 : 1 }}>{saving ? "Salvo…" : nuova ? "Aggiungi" : "Salva"}</button>
+          <button onClick={salva} disabled={saving || (!dirty && !nuova)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", padding: "8px 16px", cursor: "pointer", opacity: saving || (!dirty && !nuova) ? 0.5 : 1 }}><ProgressLabel busy={saving} busyLabel="Salvo">{nuova ? "Aggiungi" : "Salva"}</ProgressLabel></button>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { usePageTitleOnMount } from '../../hooks/usePageTitle';
 import { supabase } from '../../lib/supabase';
 import { useToast } from "../../contexts/ToastContext";
 import { pulisciFotoOrfane } from "../../lib/reportFoto";
+import { conferma } from "../../lib/conferma";
 
 const CATEGORIE = [
   { id: 'projects',      label: 'Progetti',          icon: '📁', rpc: 'cestino_projects',
@@ -113,7 +114,7 @@ export default function CestinoPage() {
   };
 
   const handleDeleteForever = async (item) => {
-    if (!confirm(`Eliminare definitivamente "${item._nome}"? Questa azione è irreversibile.`)) return;
+    if (!(await conferma(`Eliminare definitivamente "${item._nome}"? Questa azione è irreversibile.`))) return;
     setRestoring(item.id);
     const { error } = await supabase.rpc('elimina_definitivo', { p_tabella: item._tabella, p_id: item.id, p_studio_id: studioId });
     if (error) showToast('Errore eliminazione: ' + error.message);

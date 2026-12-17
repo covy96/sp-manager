@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
 import { useTheme } from '../../contexts/ThemeContext';
 import { useEscKey } from "../../hooks/useEscKey";
 import { useToast } from "../../contexts/ToastContext";
+import { conferma } from "../../lib/conferma";
 
 function BtnPrimary({ children, onClick, disabled, type="button", style={} }) {
   const { T } = useTheme();
@@ -85,7 +87,7 @@ export default function GestioneServiziPage() {
   };
 
   const handleDeleteService = async id => {
-    if (!confirm("Sei sicuro di voler eliminare questo servizio? Verranno eliminate anche le task predefinite.")) return;
+    if (!(await conferma("Sei sicuro di voler eliminare questo servizio? Verranno eliminate anche le task predefinite."))) return;
     const { error:dErr } = await supabase.from("service_task_templates").delete().eq("id", id);
     if (dErr) showToast("Errore: " + dErr.message);
     else { setServices(p => p.filter(s => s.id!==id)); if (expandedId===id) setExpandedId(null); }
@@ -261,7 +263,7 @@ export default function GestioneServiziPage() {
               <div style={{ height:'0.5px', background:T.border }} />
               <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
                 <BtnGhost onClick={() => { setAddModalOpen(false); setNewServiceName(""); }} disabled={saving}>Annulla</BtnGhost>
-                <BtnPrimary type="submit" disabled={saving||!newServiceName.trim()}>{saving?"Salvataggio...":"Aggiungi"}</BtnPrimary>
+                <BtnPrimary type="submit" disabled={saving||!newServiceName.trim()}><ProgressLabel busy={saving} busyLabel="Salvataggio">Aggiungi</ProgressLabel></BtnPrimary>
               </div>
             </form>
           </div>

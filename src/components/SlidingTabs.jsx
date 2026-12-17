@@ -16,7 +16,7 @@ export default function SlidingTabs({ tabs, active, onChange, fullWidth = false,
   const { T, isDark } = useTheme();
   const containerRef = useRef(null);
   const btnRefs = useRef({});
-  const [thumb, setThumb] = useState({ left: 0, width: 0, opacity: 0 });
+  const [thumb, setThumb] = useState({ left: 0, width: 0, opacity: 0, dir: 0 });
   const [isReady, setIsReady] = useState(false);
   const [pressed, setPressed] = useState(null);
 
@@ -27,7 +27,13 @@ export default function SlidingTabs({ tabs, active, onChange, fullWidth = false,
     const measure = () => {
       const activeBtn = btnRefs.current[active];
       if (!activeBtn) { setThumb(t => ({ ...t, opacity: 0 })); return; }
-      setThumb({ left: activeBtn.offsetLeft, width: activeBtn.offsetWidth, opacity: 1 });
+      setThumb(t => {
+        const left = activeBtn.offsetLeft, width = activeBtn.offsetWidth;
+        // direzione del movimento: il bordo davanti parte subito, quello dietro
+        // lo segue con un attimo di ritardo → la pillola si allunga e "scivola"
+        const dir = t.opacity && left !== t.left ? (left > t.left ? 1 : -1) : 0;
+        return { left, width, opacity: 1, dir, right: container.clientWidth - left - width };
+      });
     };
     measure();
     const raf = requestAnimationFrame(() => setIsReady(true));
@@ -59,7 +65,7 @@ export default function SlidingTabs({ tabs, active, onChange, fullWidth = false,
           top: 2,
           bottom: 2,
           left: thumb.left,
-          width: thumb.width,
+          right: thumb.right ?? "auto",
           background: isDark ? "#636366" : "#ffffff",
           boxShadow: isDark
             ? "0 3px 8px rgba(0,0,0,0.25), 0 1px 1px rgba(0,0,0,0.2)"
@@ -68,7 +74,7 @@ export default function SlidingTabs({ tabs, active, onChange, fullWidth = false,
           transform: pressed && pressed === active ? "scale(0.95)" : "scale(1)",
           // Molla criticamente smorzata: nessun rimbalzo
           transition: isReady
-            ? "left 320ms cubic-bezier(0.32, 0.72, 0, 1), width 320ms cubic-bezier(0.32, 0.72, 0, 1), transform 160ms ease-out, opacity 150ms ease"
+            ? `left 340ms cubic-bezier(0.32, 0.72, 0, 1) ${thumb.dir > 0 ? 70 : 0}ms, right 340ms cubic-bezier(0.32, 0.72, 0, 1) ${thumb.dir < 0 ? 70 : 0}ms, transform 160ms ease-out, opacity 150ms ease`
             : "none",
           pointerEvents: "none",
           zIndex: 0,

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Toggle from "./Toggle";
 import BodyPortal from "./BodyPortal";
 import SlidingTabs from "./SlidingTabs";
 import { useTheme } from "../contexts/ThemeContext";
@@ -7,6 +8,7 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { supabase } from "../lib/supabase";
+import { conferma } from "../lib/conferma";
 
 // Chiave per riconoscere la stessa voce (descrizione + impresa, senza maiuscole/spazi)
 export const registroKey = (descrizione, operatore) =>
@@ -90,7 +92,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
   };
 
   const handleDelete = async (v) => {
-    if (!window.confirm(`Togliere "${v.descrizione}" dal registro?\nLe lavorazioni già nei Gantt non cambiano.`)) return;
+    if (!(await conferma(`Togliere "${v.descrizione}" dal registro?\nLe lavorazioni già nei Gantt non cambiano.`))) return;
     const { error } = await supabase.from("gantt_voci_registro").delete().eq("id", v.id);
     if (error) { showToast("Errore: " + error.message, "error"); return; }
     setSelected(prev => { const n = new Set(prev); n.delete(v.id); return n; });
@@ -192,7 +194,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
             <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ ...s.input, width: 150, padding: "7px 10px" }} />
           </div>
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, cursor: "pointer", paddingBottom: 8 }}>
-            <input type="checkbox" checked={inSequenza} onChange={e => setInSequenza(e.target.checked)} style={{ accentColor: T.navy }} />
+            <Toggle size="sm" checked={inSequenza} onChange={v => setInSequenza(v)} />
             Una dopo l'altra
           </label>
         </div>

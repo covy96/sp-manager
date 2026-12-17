@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
+import Toggle from "../components/Toggle";
 import { createPortal } from "react-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -9,6 +11,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { useEscKey } from '../hooks/useEscKey';
 import { useToast } from "../contexts/ToastContext";
 import SlidingTabs from "../components/SlidingTabs";
+import { conferma } from "../lib/conferma";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(Number(v) || 0);
@@ -151,7 +154,7 @@ function RowMenu({ open, onOpen, onClose, items }) {
   // La tendina va in portal su document.body: un antenato con backdrop-filter
   // creerebbe un containing block che sballerebbe il position:fixed.
   const menu = open ? createPortal(
-    <div ref={menuRef} style={{ position: 'fixed', top: pos.top, right: pos.right, width: 150, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, zIndex: 9999, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', overflow: 'hidden' }}>
+    <div ref={menuRef} className="asm-menu" style={{ position: 'fixed', top: pos.top, right: pos.right, width: 150, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, zIndex: 9999, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', overflow: 'hidden' }}>
       {items.map(item => (
         <button key={item.label} onClick={e => { e.stopPropagation(); onClose(); item.onClick(); }}
           style={{ display: 'block', width: '100%', padding: '12px 12px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: item.danger ? T.red : T.ink, letterSpacing: '0.05em' }}>
@@ -576,7 +579,7 @@ export default function CommessaDetailPage() {
     setEditRataModal(false); setEditRataData(null); await loadData(); setEditRataSaving(false);
   };
   const handleDeleteRata = async id => {
-    if (!window.confirm("Eliminare questa rata? Verrà spostata nel cestino.")) return;
+    if (!(await conferma("Eliminare questa rata? Verrà spostata nel cestino."))) return;
     const { error: dErr } = await supabase.from("suddivisione_pagamenti").update({ deleted_at: new Date().toISOString() }).eq("id", id);
     if (dErr) { showToast("Errore eliminazione: " + dErr.message); return; }
     setOpenMenuId(null); await loadData();
@@ -593,7 +596,7 @@ export default function CommessaDetailPage() {
     setEditCostoModal(false); await loadData(); setEditCostoSaving(false);
   };
   const handleDeleteCosto = async id => {
-    if (!window.confirm("Eliminare questo costo?")) return;
+    if (!(await conferma("Eliminare questo costo?"))) return;
     const { data: dData, error: dErr } = await supabase.from("costi_extra").update({ deleted_at: new Date().toISOString() }).eq("id", id).is("deleted_at", null).select();
     if (dErr) { showToast("Errore eliminazione: " + dErr.message); return; }
     if (!dData || dData.length === 0) { showToast("Impossibile eliminare il costo (permessi insufficienti)."); return; }
@@ -612,7 +615,7 @@ export default function CommessaDetailPage() {
     setEditCollabModal(false); await loadData(); setEditCollabSaving(false);
   };
   const handleDeleteCollab = async id => {
-    if (!window.confirm("Eliminare questo collaboratore? Verrà spostato nel cestino.")) return;
+    if (!(await conferma("Eliminare questo collaboratore? Verrà spostato nel cestino."))) return;
     const { error } = await supabase.rpc('elimina_collaboratore', { p_id: id });
     if (error) { showToast('Errore: ' + error.message); return; }
     setOpenMenuId(null); await loadData();
@@ -637,7 +640,7 @@ export default function CommessaDetailPage() {
   };
 
   const handleDeleteCostoInterno = async (id) => {
-    if (!confirm('Eliminare questo costo interno? Verrà spostato nel cestino.')) return;
+    if (!(await conferma('Eliminare questo costo interno? Verrà spostato nel cestino.'))) return;
     const { error } = await supabase.rpc('elimina_costo_interno', { p_id: id });
     if (error) { showToast('Errore: ' + error.message); return; }
     await loadData();
@@ -695,7 +698,7 @@ export default function CommessaDetailPage() {
     setEditProformaModal(false); await loadData(); setEditProformaSaving(false);
   };
   const handleDeleteProforma = async (proformaToDelete) => {
-    if (!window.confirm("Eliminare questa proforma?")) return;
+    if (!(await conferma("Eliminare questa proforma?"))) return;
     if (proformaToDelete.suddivisione_pagamento_ids?.length > 0) {
       await supabase.from("suddivisione_pagamenti")
         .update({ pagato: false, data_pagamento: null })
@@ -764,9 +767,9 @@ export default function CommessaDetailPage() {
             <div style={{ position: 'relative' }}>
               <button onClick={() => setMenuOpen(p => !p)} style={{ background: 'none', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: 'pointer', color: T.ink, width: 34, height: 34, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>···</button>
               {menuOpen && (
-                <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 190, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 30 }}>
+                <div className="asm-menu" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 190, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 30 }}>
                   <button onClick={() => { setMenuOpen(false); if (offertaCollegataId) navigate(`/offerte/${offertaCollegataId}`, { state: { openDoc: true } }); else openEdit(); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>Modifica</button>
-                  <button onClick={async()=>{ if(!confirm('Archiviare questa commessa? Sarà visibile in Impostazioni → Commesse archiviate.')) return; setMenuOpen(false); await supabase.from('commesse').update({archived:true}).eq('id',commessaId); navigate('/commesse'); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Archivia commessa</button>
+                  <button onClick={async()=>{ if(!(await conferma('Archiviare questa commessa? Sarà visibile in Impostazioni → Commesse archiviate.', { tieni: false }))) return; setMenuOpen(false); await supabase.from('commesse').update({archived:true}).eq('id',commessaId); navigate('/commesse'); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Archivia commessa</button>
                   <button onClick={()=>{ setMenuOpen(false); setDeleteCommessaModal(true); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>Elimina commessa</button>
                 </div>
               )}
@@ -875,7 +878,7 @@ export default function CommessaDetailPage() {
               <Input type="number" value={quickCosto.importo} onChange={e => setQuickCosto(p => ({ ...p, importo: e.target.value }))} placeholder="Importo €" required />
               <Input type="date" value={quickCosto.data_costo} onChange={e => setQuickCosto(p => ({ ...p, data_costo: e.target.value }))} />
               <BtnPrimary type="submit" disabled={quickSaving || !quickCosto.importo} style={isMobile ? { gridColumn: '1 / -1', borderRadius: T.radiusSm } : { borderRadius: T.radiusSm }}>
-                {quickSaving ? '...' : '+ Aggiungi'}
+                <ProgressLabel busy={quickSaving}>+ Aggiungi</ProgressLabel>
               </BtnPrimary>
             </div>
             {quickError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{quickError}</div>}
@@ -1069,7 +1072,7 @@ export default function CommessaDetailPage() {
           </div>
           {hasPaidPercentRates && (Number(editForm.importo_offerta_base) || 0) !== importoBase && (
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 12px', border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surfaceAlt ?? T.surface, cursor: 'pointer' }}>
-              <input type="checkbox" checked={!!editForm.aggiornaIncassato} onChange={e => setEditForm(p => ({ ...p, aggiornaIncassato: e.target.checked }))} style={{ marginTop: 2 }} />
+              <Toggle size="sm" checked={!!editForm.aggiornaIncassato} onChange={v => setEditForm(p => ({ ...p, aggiornaIncassato: v }))} />
               <span style={{ fontSize: 12, color: T.ink, lineHeight: 1.4 }}>
                 Aggiorna l'incassato delle rate a percentuale già pagate in base al nuovo importo
                 <span style={{ display: 'block', fontSize: 10, color: T.muted, marginTop: 2 }}>Deseleziona per mantenere gli importi incassati attuali.</span>
@@ -1077,7 +1080,7 @@ export default function CommessaDetailPage() {
             </label>
           )}
           {editError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{editError}</div>}
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditOpen(false)} disabled={editSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editSaving}>{editSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditOpen(false)} disabled={editSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editSaving}><ProgressLabel busy={editSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1093,7 +1096,7 @@ export default function CommessaDetailPage() {
           <div><FieldLabel>Importo *</FieldLabel><Input type="number" value={costoForm.importo ?? ""} onChange={e => setCostoForm(p => ({ ...p, importo: e.target.value }))} required /></div>
           <div><FieldLabel>Data</FieldLabel><Input type="date" value={costoForm.data_costo ?? new Date().toISOString().slice(0,10)} onChange={e => setCostoForm(p => ({ ...p, data_costo: e.target.value }))} /></div>
           {costoError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{costoError}</div>}
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setCostoModal(false)} disabled={costoSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={costoSaving}>{costoSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setCostoModal(false)} disabled={costoSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={costoSaving}><ProgressLabel busy={costoSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1286,7 +1289,7 @@ export default function CommessaDetailPage() {
           })}
           <div><FieldLabel>Note</FieldLabel><Input value={proformaForm.note} onChange={e => setProformaForm(p => ({ ...p, note: e.target.value }))} /></div>
           {proformaError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{proformaError}</div>}
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setProformaModal(false)} disabled={proformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={proformaSaving}>{proformaSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setProformaModal(false)} disabled={proformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={proformaSaving}><ProgressLabel busy={proformaSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1294,7 +1297,7 @@ export default function CommessaDetailPage() {
         <form onSubmit={handleSavePagamento} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div><FieldLabel>N° Fattura</FieldLabel><Input value={pagProformaData.numero_fattura} onChange={e => setPagProformaData(p => ({ ...p, numero_fattura: e.target.value }))} /></div>
           <div><FieldLabel>Data Pagamento</FieldLabel><Input type="date" value={pagProformaData.data_pagamento} onChange={e => setPagProformaData(p => ({ ...p, data_pagamento: e.target.value }))} /></div>
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setPagProformaModal(false)} disabled={pagProformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={pagProformaSaving}>{pagProformaSaving ? "Salvataggio..." : "Segna pagata"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setPagProformaModal(false)} disabled={pagProformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={pagProformaSaving}><ProgressLabel busy={pagProformaSaving} busyLabel="Salvataggio">Segna pagata</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1302,7 +1305,7 @@ export default function CommessaDetailPage() {
         <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
           La proforma <strong style={{ color: T.ink }}>{selectedProforma?.numero_proforma}</strong> tornerà allo stato "Da pagare".
         </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setRimuoviModal(false)} disabled={rimuoviSaving}>Annulla</BtnGhost><BtnGhost danger onClick={handleRimuoviPagamento} disabled={rimuoviSaving}>{rimuoviSaving ? "..." : "Conferma"}</BtnGhost></div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setRimuoviModal(false)} disabled={rimuoviSaving}>Annulla</BtnGhost><BtnGhost danger onClick={handleRimuoviPagamento} disabled={rimuoviSaving}><ProgressLabel busy={rimuoviSaving}>Conferma</ProgressLabel></BtnGhost></div>
       </Modal>
 
       <Modal open={rataModal} onClose={() => { setRataModal(false); setRataStep("config"); }} title="Genera Rate" subtitle={rataStep === "config" ? "Configura la suddivisione" : "Modifica le rate"} width={500}>
@@ -1357,7 +1360,7 @@ export default function CommessaDetailPage() {
             <Divider />
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
               <BtnGhost onClick={() => { setRataStep("config"); setRataError(""); }}>← Indietro</BtnGhost>
-              <div style={{ display: 'flex', gap: 10 }}><BtnGhost onClick={() => setRataModal(false)} disabled={rataSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={rataSaving}>{rataSaving ? "Salvataggio..." : "Salva rate"}</BtnPrimary></div>
+              <div style={{ display: 'flex', gap: 10 }}><BtnGhost onClick={() => setRataModal(false)} disabled={rataSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={rataSaving}><ProgressLabel busy={rataSaving} busyLabel="Salvataggio">Salva rate</ProgressLabel></BtnPrimary></div>
             </div>
           </form>
         )}
@@ -1378,9 +1381,9 @@ export default function CommessaDetailPage() {
             <div><FieldLabel>Importo fisso</FieldLabel><Input type="number" value={editRataForm.importo_fisso ?? ""} onChange={e => setEditRataForm(p => ({ ...p, importo_fisso: e.target.value }))} /></div>
             <div><FieldLabel>Data pagamento</FieldLabel><Input type="date" value={editRataForm.data_pagamento ?? ""} onChange={e => setEditRataForm(p => ({ ...p, data_pagamento: e.target.value }))} /></div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>
-              <input type="checkbox" checked={editRataForm.pagato ?? false} onChange={e => setEditRataForm(p => ({ ...p, pagato: e.target.checked }))} style={{ accentColor: T.navy }} />Segna come pagata
+              <Toggle size="sm" checked={editRataForm.pagato ?? false} onChange={v => setEditRataForm(p => ({ ...p, pagato: v }))} />Segna come pagata
             </label>
-            <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditRataModal(false)} disabled={editRataSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editRataSaving}>{editRataSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+            <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditRataModal(false)} disabled={editRataSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editRataSaving}><ProgressLabel busy={editRataSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
           </form>
         )}
       </Modal>
@@ -1391,7 +1394,7 @@ export default function CommessaDetailPage() {
           <div><FieldLabel>Descrizione</FieldLabel><Input value={editCostoForm.description ?? ""} onChange={e => setEditCostoForm(p => ({ ...p, description: e.target.value }))} /></div>
           <div><FieldLabel>Importo</FieldLabel><Input type="number" value={editCostoForm.importo ?? ""} onChange={e => setEditCostoForm(p => ({ ...p, importo: e.target.value }))} /></div>
           <div><FieldLabel>Data</FieldLabel><Input type="date" value={editCostoForm.data_costo ?? ""} onChange={e => setEditCostoForm(p => ({ ...p, data_costo: e.target.value }))} /></div>
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditCostoModal(false)} disabled={editCostoSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editCostoSaving}>{editCostoSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditCostoModal(false)} disabled={editCostoSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editCostoSaving}><ProgressLabel busy={editCostoSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1400,7 +1403,7 @@ export default function CommessaDetailPage() {
           <div><FieldLabel>Ruolo</FieldLabel><Input value={editCollabForm.ruolo ?? ""} onChange={e => setEditCollabForm(p => ({ ...p, ruolo: e.target.value }))} /></div>
           <div><FieldLabel>Nome e cognome</FieldLabel><Input value={editCollabForm.nome_cognome ?? ""} onChange={e => setEditCollabForm(p => ({ ...p, nome_cognome: e.target.value }))} /></div>
           <div><FieldLabel>Importo</FieldLabel><Input type="number" value={editCollabForm.importo ?? ""} onChange={e => setEditCollabForm(p => ({ ...p, importo: e.target.value }))} /></div>
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditCollabModal(false)} disabled={editCollabSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editCollabSaving}>{editCollabSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditCollabModal(false)} disabled={editCollabSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editCollabSaving}><ProgressLabel busy={editCollabSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1418,7 +1421,7 @@ export default function CommessaDetailPage() {
             </div>
           )}
           <div><FieldLabel>Note</FieldLabel><Input value={editProformaForm.note ?? ""} onChange={e => setEditProformaForm(p => ({ ...p, note: e.target.value }))} /></div>
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditProformaModal(false)} disabled={editProformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editProformaSaving}>{editProformaSaving ? "Salvataggio..." : "Salva"}</BtnPrimary></div>
+          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditProformaModal(false)} disabled={editProformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editProformaSaving}><ProgressLabel busy={editProformaSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
 
@@ -1456,7 +1459,7 @@ export default function CommessaDetailPage() {
                   }}
                   style={{ flex: 1, padding: '10px 10px', background: '#b91c1c', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: deletingSaving ? 0.6 : 1 }}
                 >
-                  {deletingSaving ? '...' : 'Sì, elimina entrambe'}
+                  <ProgressLabel busy={deletingSaving}>Sì, elimina entrambe</ProgressLabel>
                 </button>
                 <button
                   disabled={deletingSaving}
@@ -1468,7 +1471,7 @@ export default function CommessaDetailPage() {
                   }}
                   style={{ flex: 1, padding: '10px 10px', background: 'transparent', color: T.ink, border: `1px solid ${T.borderMd}`, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: deletingSaving ? 0.6 : 1 }}
                 >
-                  {deletingSaving ? '...' : 'No, solo la commessa'}
+                  <ProgressLabel busy={deletingSaving}>No, solo la commessa</ProgressLabel>
                 </button>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -1488,7 +1491,7 @@ export default function CommessaDetailPage() {
                 }}
                 style={{ padding: '8px 20px', background: '#b91c1c', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: deletingSaving ? 0.6 : 1 }}
               >
-                {deletingSaving ? 'Eliminazione...' : 'Elimina'}
+                <ProgressLabel busy={deletingSaving} busyLabel="Eliminazione">Elimina</ProgressLabel>
               </button>
             </div>
           )}

@@ -6,6 +6,7 @@
 // e ricaricare la lista tramite onCreated.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useRef, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../contexts/ToastContext";
@@ -203,7 +204,7 @@ export default function CapexAnalisiUpload({ projectId, onCreated }) {
           Scarta
         </button>
         <button onClick={handleCrea} disabled={saving} style={{ background: T.navy, color: T.bg, border: "none", borderRadius: T.radiusSm, ...mono, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "8px 20px", cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.6 : 1 }}>
-          {saving ? "Creazione…" : "Crea voce CAPEX"}
+          <ProgressLabel busy={saving} busyLabel="Creazione">Crea voce CAPEX</ProgressLabel>
         </button>
       </div>
     </div>

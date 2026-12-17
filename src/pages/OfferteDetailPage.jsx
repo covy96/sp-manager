@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
+import Toggle from "../components/Toggle";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
@@ -10,6 +12,7 @@ import { usePermissions } from "../hooks/usePermissions";
 import OffertaDocumentPanel from "../components/OffertaDocumentPanel";
 import { duplicaOfferta } from "../lib/offertaDuplica";
 import { rateCommessaDaPagamento } from "../lib/offertaTemplate";
+import { conferma } from "../lib/conferma";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT", { style:"currency", currency:"EUR", maximumFractionDigits:2 }).format(Number(v)||0);
@@ -169,7 +172,7 @@ export default function OfferteDetailPage() {
   };
 
   const handleRifiuta = async () => {
-    if (!confirm("Rifiutare questa offerta?")) return;
+    if (!(await conferma("Rifiutare questa offerta?"))) return;
     const { error } = await supabase.from("offerte").update({ stato:'rifiutata' }).eq("id",id);
     if (error) { showToast("Errore: " + error.message); return; }
     await loadData();
@@ -182,7 +185,7 @@ export default function OfferteDetailPage() {
   };
 
   const handleElimina = async () => {
-    if (!confirm(`Spostare "${offerta?.nome_offerta}" nel cestino?`)) return;
+    if (!(await conferma(`Spostare "${offerta?.nome_offerta}" nel cestino?`))) return;
     const { error } = await supabase.rpc('elimina_offerta', { p_offerta_id: id });
     if (error) { showToast('Errore: ' + error.message); return; }
     navigate('/offerte');
@@ -345,7 +348,7 @@ export default function OfferteDetailPage() {
           {offerta.stato==='rifiutata' && canManage && (
             <button onClick={handleRipristina} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.muted, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>Ripristina</button>
           )}
-          {canManage && <button onClick={handleDuplica} disabled={duplicando} title="Crea una copia modificabile con le stesse voci" style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:duplicando?'wait':'pointer', opacity:duplicando?0.6:1 }}>{duplicando ? 'Duplico…' : 'Duplica'}</button>}
+          {canManage && <button onClick={handleDuplica} disabled={duplicando} title="Crea una copia modificabile con le stesse voci" style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:duplicando?'wait':'pointer', opacity:duplicando?0.6:1 }}><ProgressLabel busy={duplicando} busyLabel="Duplico">Duplica</ProgressLabel></button>}
           {canManage && <button onClick={handleElimina} style={{ border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:'transparent', color:T.muted, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>🗑 Elimina</button>}
         </div>
       </div>
@@ -456,7 +459,7 @@ export default function OfferteDetailPage() {
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
               <button onClick={()=>setEditing(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
               <button onClick={handleSave} disabled={saving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer', opacity:saving?0.6:1 }}>
-                {saving?'Salvataggio...':'Salva'}
+                <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva</ProgressLabel>
               </button>
             </div>
           </div>
@@ -539,9 +542,8 @@ export default function OfferteDetailPage() {
               {!accettaForm.project_id && (
                 <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                    <input type="checkbox" id="creaProgettoAccetta" checked={accettaForm.creaProgetto||false}
-                      onChange={e=>setAccettaForm(p=>({...p,creaProgetto:e.target.checked}))}
-                      style={{ accentColor:T.navy, width:14, height:14 }}/>
+                    <Toggle size="sm" id="creaProgettoAccetta" checked={accettaForm.creaProgetto||false}
+                      onChange={v=>setAccettaForm(p=>({...p,creaProgetto:v}))}/>
                     <label htmlFor="creaProgettoAccetta" style={{ ...mono, fontSize:11, color:T.ink, cursor:'pointer' }}>
                       Crea nuovo progetto per questa commessa
                     </label>
@@ -612,7 +614,7 @@ export default function OfferteDetailPage() {
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:20, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
               <button onClick={()=>setAccettaModal(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
               <button onClick={handleConfermaAccetta} disabled={saving} style={{ background:T.green, border:'none', color:'#fff', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer', opacity:saving?0.6:1 }}>
-                {saving?'Creazione...':'Crea commessa →'}
+                <ProgressLabel busy={saving} busyLabel="Creazione">Crea commessa →</ProgressLabel>
               </button>
             </div>
           </div>
@@ -656,11 +658,11 @@ export default function OfferteDetailPage() {
             <div style={{ display:'flex', gap:8 }}>
               <button onClick={() => _doCreaNcommessa(true)} disabled={saving}
                 style={{ flex:1, background:T.navy, color:T.bg, border:'none', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
-                {saving ? 'Creazione...' : 'Sì, aggiorna offerta'}
+                <ProgressLabel busy={saving} busyLabel="Creazione">Sì, aggiorna offerta</ProgressLabel>
               </button>
               <button onClick={() => _doCreaNcommessa(false)} disabled={saving}
                 style={{ flex:1, background:'transparent', color:T.ink, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
-                {saving ? '...' : 'No, mantieni offerta'}
+                <ProgressLabel busy={saving}>No, mantieni offerta</ProgressLabel>
               </button>
             </div>
             <button onClick={() => { setAllineaModal(false); setAccettaModal(true); }} disabled={saving}

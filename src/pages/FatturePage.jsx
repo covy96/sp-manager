@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
+import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
@@ -9,6 +11,7 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { usePermissions } from "../hooks/usePermissions";
 import { parseDay, annoProforma, annoIncasso } from "../lib/statisticheModel";
+import { conferma } from "../lib/conferma";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(v)||0);
@@ -199,7 +202,7 @@ export default function FatturePage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Eliminare questa fattura? Verrà spostata nel cestino.")) return;
+    if (!(await conferma("Eliminare questa fattura? Verrà spostata nel cestino."))) return;
     const { error } = await supabase.rpc('elimina_fattura', { p_id: id });
     if (error) { showToast('Errore: ' + error.message); return; }
     setFatture(p=>p.filter(x=>x.id!==id));
@@ -219,7 +222,7 @@ export default function FatturePage() {
   };
 
   const handleSRLDelete = async (id) => {
-    if (!confirm("Eliminare questa fattura? Verrà spostata nel cestino.")) return;
+    if (!(await conferma("Eliminare questa fattura? Verrà spostata nel cestino."))) return;
     const { error } = await supabase.rpc('elimina_proforma', { p_id: id });
     if (error) { showToast('Errore: ' + error.message); return; }
     setProformeTutte(p=>p.filter(x=>x.id!==id));
@@ -294,7 +297,7 @@ export default function FatturePage() {
               {visibiliSRL.length} fatture
             </div>
             <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>
-              <input type="checkbox" checked={showPagate} onChange={e=>setShowPagate(e.target.checked)} style={{accentColor:T.navy,width:13,height:13}}/>
+              <Toggle size="sm" checked={showPagate} onChange={v=>setShowPagate(v)}/>
               <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Mostra anche pagate</span>
             </label>
           </div>
@@ -414,7 +417,7 @@ export default function FatturePage() {
               {visibili.length} fatture
             </div>
             <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>
-              <input type="checkbox" checked={showPagate} onChange={e=>setShowPagate(e.target.checked)} style={{accentColor:T.navy,width:13,height:13}}/>
+              <Toggle size="sm" checked={showPagate} onChange={v=>setShowPagate(v)}/>
               <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Mostra anche pagate</span>
             </label>
           </div>
@@ -552,7 +555,7 @@ export default function FatturePage() {
               <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
                 <button type="button" onClick={()=>setModalOpen(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
                 <button type="submit" disabled={saving} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
-                  {saving?'Salvataggio...':editFattura?'Aggiorna':'Crea fattura'}
+                  <ProgressLabel busy={saving} busyLabel="Salvataggio">{editFattura?'Aggiorna':'Crea fattura'}</ProgressLabel>
                 </button>
               </div>
             </form>

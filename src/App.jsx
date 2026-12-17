@@ -126,6 +126,7 @@ const InfoPage = lazyWithRetry(() => import("./pages/InfoPage"));
 const StudioCancellatoPage = lazyWithRetry(() => import("./pages/StudioCancellatoPage"));
 import { useStudio } from "./hooks/useStudio";
 import CookieBanner from "./components/CookieBanner";
+import ConfermaHost from "./components/ConfermaHost";
 
 import { supabase } from "./lib/supabase";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -220,6 +221,7 @@ export default function App({ session }) {
     <ToastProvider>
     <ErrorBoundary>
     <CookieBanner />
+    <ConfermaHost />
     <Suspense fallback={
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#48484a] border-t-[#0a84ff]" />
