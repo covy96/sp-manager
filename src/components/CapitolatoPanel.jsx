@@ -901,11 +901,11 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   <div style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>
                     {nVoci} voci in {gruppi.length} {gruppi.length === 1 ? "categoria" : "categorie"}
                   </div>
-                  <button onClick={openImport} disabled={busy} style={{ ...btnGhost, padding: "6px 12px", opacity: busy ? 0.5 : 1 }}>⤵ Importa da progetto</button>
+                  <button onClick={openImport} disabled={busy} style={{ ...btnGhost, padding: "6px 12px", opacity: busy ? 0.5 : 1 }}><ProgressLabel busy={busy}>⤵ Importa da progetto</ProgressLabel></button>
                 </div>
                 <div style={{ display: "flex", gap: isMobile ? 6 : 8, flexWrap: isMobile ? "wrap" : "nowrap", width: isMobile ? "100%" : "auto", justifyContent: "flex-end" }}>
                   <div style={{ position: "relative" }}>
-                    <button onClick={() => setXlsxMenu(m => !m)} disabled={busy || !nVoci} style={{ ...btnGhost, opacity: busy || !nVoci ? 0.5 : 1 }}>Export Excel ▾</button>
+                    <button onClick={() => setXlsxMenu(m => !m)} disabled={busy || !nVoci} style={{ ...btnGhost, opacity: busy || !nVoci ? 0.5 : 1 }}><ProgressLabel busy={busy}>Export Excel ▾</ProgressLabel></button>
                     {xlsxMenu && (
                       <div className="asm-menu asm-menu-br" style={{ position: "absolute", right: 0, bottom: "100%", marginBottom: 4, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 300 }}>
                         <div style={{ padding: "10px 12px", borderBottom: `0.5px solid ${T.border}` }}>
@@ -1273,7 +1273,7 @@ function AssistenzaEditor({ r, T, mono, onPatch }) {
             <div key={imp.code} style={{ display: "grid", gridTemplateColumns: "1fr 130px", gap: 8, alignItems: "center" }}>
               <label title={self ? "Stessa categoria della voce: non selezionabile" : ""}
                 style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: mono, fontSize: 11, color: self ? T.muted : T.ink, cursor: self ? "not-allowed" : "pointer", opacity: self ? 0.5 : 1, minWidth: 0 }}>
-                <input type="checkbox" checked={on} disabled={self} onChange={() => toggle(imp.code)} />
+                <Toggle size="sm" checked={on} disabled={self} onChange={() => toggle(imp.code)} />
                 <span style={{ color: on ? T.navy : "inherit", fontWeight: on ? 700 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{imp.code}) {imp.nome}</span>
               </label>
               <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end", opacity: on ? 1 : 0.35 }}>

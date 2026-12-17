@@ -96,8 +96,7 @@ function CheckRow({ checked, onChange, disabled, label, avatar, dim }) {
       padding: '6px 0', cursor: disabled ? 'default' : 'pointer',
       opacity: dim ? 0.5 : 1,
     }}>
-      <input type="checkbox" checked={checked} onChange={onChange} disabled={disabled}
-        style={{ accentColor: T.navy, width: 14, height: 14 }} />
+      <Toggle size="sm" checked={checked} disabled={disabled} onChange={__on => onChange({ target: { checked: __on } })} />
       {avatar && (
         <span style={{
           width: 22, height: 22, borderRadius: '50%', background: avatar.bg,
@@ -359,7 +358,7 @@ export function ProjectForm({ data, onChange, teamMembers, serviceTemplates, glo
         {(isPro || isStudio) && (
           <div style={{ display:'flex', alignItems:'center', gap:10, marginTop:8 }}>
             <Toggle size="sm" id="gantt_enabled" checked={!!data.gantt_enabled}
-              onChange={v => onGanttChange({ target: { checked: v } })}/>
+              onChange={v => onGanttChange({ target: { checked: __on } })}/>
             <label htmlFor="gantt_enabled" style={{ fontFamily:"var(--font-label)", fontSize:11, color: T.ink, cursor:'pointer' }}>
               Abilita Gantt per questo progetto
             </label>
@@ -1016,7 +1015,7 @@ export default function ProjectsPage() {
             <div style={{ display: 'flex', gap: 10 }}>
               <BtnGhost onClick={() => { setIsModalOpen(false); setFormError(""); setModalStep(1); }}>Annulla</BtnGhost>
               <BtnPrimary type="submit" disabled={saveLoading}>
-                {modalStep === 1 ? "Avanti →" : saveLoading ? "Salvataggio..." : "Salva"}
+                <ProgressLabel busy={saveLoading} busyLabel="Salvataggio">{modalStep === 1 ? "Avanti →" : "Salva"}</ProgressLabel>
               </BtnPrimary>
             </div>
           </div>

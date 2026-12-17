@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import SlidingTabs from "../components/SlidingTabs";
@@ -260,7 +261,7 @@ function NoteCard({ note, currentMemberId, teamMembers, studioId, onDelete, onUp
           <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:6, letterSpacing:'0.1em', textTransform:'uppercase' }}>Condividi con:</div>
           {teamMembers.filter(m => m.id !== currentMemberId).map(m => (
             <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'2px 0' }}>
-              <input type="checkbox" checked={sharedWith.includes(m.id)} onChange={() => handleSharedWith(m.id)} style={{ accentColor:T.navy, width:12, height:12 }}/>
+              <Toggle size="sm" checked={sharedWith.includes(m.id)} onChange={() => handleSharedWith(m.id)} />
               <span style={{ fontSize:12, color:T.ink }}>{m.user_name || m.user_email}</span>
             </label>
           ))}

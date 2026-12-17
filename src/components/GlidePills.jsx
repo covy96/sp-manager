@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
  *
  * Props: pillStyle (sfondo/raggio della pillola), style, className, deps (rimisura)
  */
-export default function GlidePills({ children, style = {}, pillStyle = {}, className }) {
+export default function GlidePills({ children, style = {}, pillStyle = {}, className, as: Tag = "div" }) {
   const ref = useRef(null);
   const [box, setBox] = useState(null);
   const [ready, setReady] = useState(false);
@@ -36,7 +36,7 @@ export default function GlidePills({ children, style = {}, pillStyle = {}, class
   }, []);
 
   return (
-    <div ref={ref} className={className} style={{ position: "relative", isolation: "isolate", ...style }}>
+    <Tag ref={ref} className={className} style={{ position: "relative", isolation: "isolate", ...style }}>
       <span aria-hidden style={{
         position: "absolute", zIndex: -1, pointerEvents: "none",
         left: box?.left ?? 0, top: box?.top ?? 0, width: box?.width ?? 0, height: box?.height ?? 0,
@@ -47,6 +47,6 @@ export default function GlidePills({ children, style = {}, pillStyle = {}, class
         ...pillStyle,
       }} />
       {children}
-    </div>
+    </Tag>
   );
 }

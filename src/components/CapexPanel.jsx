@@ -533,7 +533,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                           <input value={pagForm.note} onChange={e => setPagForm(p => ({ ...p, note: e.target.value }))} placeholder="Es. acconto" style={inputSt} />
                         </div>
                         <button onClick={() => handleAddPagamento(v)} disabled={savingPag} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '8px 16px', cursor: savingPag ? 'not-allowed' : 'pointer', opacity: savingPag ? 0.6 : 1, height: 36 }}>
-                          + Pagamento
+                          <ProgressLabel busy={savingPag}>+ Pagamento</ProgressLabel>
                         </button>
                       </div>
                       {pagato > Number(v.importo || 0) && (

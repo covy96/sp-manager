@@ -208,7 +208,7 @@ export default function MobileLayout({ session, children }) {
               <>
                 {/* Backdrop — chiude il popup e blocca touch sull'app */}
                 <div onClick={()=>setSettingsOpen(false)} style={{ position:'fixed', inset:0, zIndex:49 }}/>
-              <div style={{ position:'fixed', top:`calc(${HEADER_H} + 6px)`, right:8, left:8, maxWidth:360, margin:'0 auto', background:isDark?'#1c1c1e':'#ffffff', border:`0.5px solid ${T.borderMd}`, zIndex:50, boxShadow:`0 8px 24px rgba(0,0,0,${isDark?'0.6':'0.2'})`, borderRadius:14, maxHeight:'80vh', overflowY:'auto' }}>
+              <div className="asm-menu" style={{ position:'fixed', top:`calc(${HEADER_H} + 6px)`, right:8, left:8, maxWidth:360, margin:'0 auto', background:isDark?'#1c1c1e':'#ffffff', border:`0.5px solid ${T.borderMd}`, zIndex:50, boxShadow:`0 8px 24px rgba(0,0,0,${isDark?'0.6':'0.2'})`, borderRadius:14, maxHeight:'80vh', overflowY:'auto' }}>
                 {/* User info */}
                 <div style={{ padding:'16px 16px', borderBottom:`0.5px solid ${T.border}` }}>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
@@ -281,7 +281,7 @@ export default function MobileLayout({ session, children }) {
 
       {/* ── SEARCH OVERLAY ── */}
       {searchOpen && (
-        <div style={{ position:'fixed', inset:0, zIndex:60, background:T.sidebarBg, display:'flex', flexDirection:'column' }}>
+        <div style={{ position:'fixed', inset:0, zIndex:60, background:T.sidebarBg, display:'flex', flexDirection:'column', animation:'asm-backdrop-in 180ms ease both' }}>
           <div style={{ paddingTop:'max(12px, env(safe-area-inset-top))', paddingBottom:12, paddingLeft:16, paddingRight:16, display:'flex', alignItems:'center', gap:12, borderBottom:`0.5px solid rgba(255,255,255,0.1)` }}>
             <div style={{ flex:1, display:'flex', alignItems:'center', gap:10, background:'rgba(255,255,255,0.08)', borderRadius:10, padding:'0 12px' }}>
               <Icon d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" size={18}/>
@@ -321,8 +321,8 @@ export default function MobileLayout({ session, children }) {
 
       {/* ── MENU OVERLAY ── */}
       {menuOpen && (
-        <div style={{ position:'fixed', inset:0, zIndex:50, background:'rgba(0,0,0,0.5)', backdropFilter:'blur(2px)' }} onClick={()=>setMenuOpen(false)}>
-          <div onClick={e=>e.stopPropagation()}
+        <div style={{ position:'fixed', inset:0, zIndex:50, background:'rgba(0,0,0,0.5)', backdropFilter:'blur(2px)', animation:'asm-backdrop-in 180ms ease both' }} onClick={()=>setMenuOpen(false)}>
+          <div onClick={e=>e.stopPropagation()} className="asm-menu asm-menu-br"
             style={{ position:'absolute', bottom:64, left:8, right:8, background:isDark?'#1c1c1e':'#ffffff', borderRadius:14, maxHeight:'75vh', overflowY:'auto', boxShadow:`0 -4px 24px rgba(0,0,0,${isDark?'0.5':'0.25'})` }}>
             {/* Handle */}
             <div style={{ position:'sticky', top:0, background:isDark?'#1c1c1e':'#ffffff', paddingTop:12, paddingBottom:4, zIndex:1, borderRadius:'14px 14px 0 0' }}>

@@ -5,6 +5,8 @@ import { getOrCreateTeamMember, supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useIsMobile } from "../hooks/useIsMobile";
 import SlidingTabs from "../components/SlidingTabs";
+import GlidePills from "../components/GlidePills";
+import Toggle from "../components/Toggle";
 
 const MONTHS   = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
 const WEEKDAYS = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
@@ -116,7 +118,7 @@ function TaskSidebar({ tasks, date, projectsById, membersById, onClose, today, i
     return (
       <>
         {/* Backdrop */}
-        <div onClick={onClose} style={{ position:'fixed', inset:0, zIndex:48, background:'rgba(0,0,0,0.3)' }}/>
+        <div onClick={onClose} style={{ position:'fixed', inset:0, zIndex:48, background:'rgba(0,0,0,0.3)', animation:'asm-backdrop-in 200ms ease both' }}/>
         {/* Bottom sheet */}
         <div style={{
           position:'fixed', bottom:64, left:0, right:0, zIndex:49,
@@ -124,6 +126,7 @@ function TaskSidebar({ tasks, date, projectsById, membersById, onClose, today, i
           padding:'16px 20px 24px',
           maxHeight:'55vh', overflowY:'auto',
           boxShadow:'0 -4px 24px rgba(0,0,0,0.18)',
+          animation:'asm-sheet-up 320ms var(--ease-spring) both',
         }}>
           {/* Handle */}
           <div style={{ width:36, height:4, borderRadius:2, background:T.ink20, margin:'0 auto 16px' }}/>
@@ -134,7 +137,7 @@ function TaskSidebar({ tasks, date, projectsById, membersById, onClose, today, i
   }
 
   return (
-    <div style={{ background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowMd, borderRadius:T.radius, padding:'16px 20px', minWidth:280 }}>
+    <div className="asm-slide-right" style={{ background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowMd, borderRadius:T.radius, padding:'16px 20px', minWidth:280 }}>
       {content}
     </div>
   );
@@ -164,6 +167,8 @@ export default function CalendarioPage() {
   const [showMemberFilter, setShowMemberFilter] = useState(false);
   const filterRef = useRef(null);
   const [selectedDay, setSelectedDay] = useState(null);
+  // direzione dell'ultimo cambio periodo: il calendario entra da destra (avanti) o da sinistra (indietro)
+  const [navDir, setNavDir] = useState(0);
 
   const loadRange = useMemo(() => {
     if (viewMode==="month") {
@@ -239,18 +244,20 @@ export default function CalendarioPage() {
   const selectedDayTasks = selectedDay ? (tasksByDay[selectedDay]??[]) : [];
 
   const goBack = () => {
+    setNavDir(-1);
     if(viewMode==="month") setRefDate(d=>addMonths(d,-1));
     else if(viewMode==="week") setRefDate(d=>addWeeks(d,-1));
     else if(viewMode==="3days") setRefDate(d=>addDays(d,-3));
     else setRefDate(d=>addDays(d,-1));
   };
   const goNext = () => {
+    setNavDir(1);
     if(viewMode==="month") setRefDate(d=>addMonths(d,1));
     else if(viewMode==="week") setRefDate(d=>addWeeks(d,1));
     else if(viewMode==="3days") setRefDate(d=>addDays(d,3));
     else setRefDate(d=>addDays(d,1));
   };
-  const goToday = () => { setRefDate(new Date(now)); };
+  const goToday = () => { setNavDir(refDate > now ? -1 : 1); setRefDate(new Date(now)); };
 
   const periodLabel = useMemo(() => {
     if(viewMode==="month") return `${MONTHS[refDate.getMonth()]} ${refDate.getFullYear()}`;
@@ -278,7 +285,7 @@ export default function CalendarioPage() {
               <div key={d} style={{ fontFamily:"var(--font-label)", fontSize:9, letterSpacing:'0.1em', textTransform:'uppercase', color:T.muted, padding:'6px 0', textAlign:'center' }}>{d}</div>
             ))}
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)' }}>
+          <GlidePills style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)' }} pillStyle={{ zIndex:2, background:T.navyLight, boxShadow:`inset 0 0 0 1px ${T.navy}33`, borderRadius:10 }}>
             {monthDays.map(day=>{
               const dayTasks=tasksByDay[day.iso]??[];
               const isToday=day.iso===todayISO;
@@ -292,10 +299,10 @@ export default function CalendarioPage() {
               if(active.length>0) dots.push(T.navy);
               if(done.length>0) dots.push(T.muted);
               return (
-                <button key={day.iso} onClick={()=>setSelectedDay(isSel?null:day.iso)} style={{
+                <button key={day.iso} data-glide-active={isSel} onClick={()=>setSelectedDay(isSel?null:day.iso)} style={{
                   minHeight:48,
                   padding:'4px 2px', textAlign:'center', cursor:'pointer',
-                  background:isSel?T.navyLight:day.isCurrentMonth?T.surface:T.bg,
+                  background:day.isCurrentMonth?T.surface:T.bg,
                   outline:isToday?`1.5px solid ${T.navy}`:'none', outlineOffset:-1,
                   display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'space-between',
                   border:'none', borderBottom:`0.5px solid ${T.ink10}`, borderRight:`0.5px solid ${T.ink10}`,
@@ -313,7 +320,7 @@ export default function CalendarioPage() {
                 </button>
               );
             })}
-          </div>
+          </GlidePills>
         </div>
       );
     }
@@ -327,7 +334,7 @@ export default function CalendarioPage() {
               <div key={d} style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, padding:'8px 0', textAlign:'center' }}>{d}</div>
             ))}
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)' }}>
+          <GlidePills style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)' }} pillStyle={{ zIndex:2, background:T.navyLight, boxShadow:`inset 0 0 0 1px ${T.navy}33`, borderRadius:10 }}>
             {monthDays.map(day=>{
               const dayTasks=tasksByDay[day.iso]??[];
               const visible=dayTasks.slice(0,3);
@@ -335,15 +342,15 @@ export default function CalendarioPage() {
               const isToday=day.iso===todayISO;
               const isSel=day.iso===selectedDay;
               return (
-                <button key={day.iso} onClick={()=>setSelectedDay(isSel?null:day.iso)} style={{
+                <button key={day.iso} data-glide-active={isSel} onClick={()=>setSelectedDay(isSel?null:day.iso)} style={{
                   minHeight:90,
                   padding:'6px 6px', textAlign:'left', cursor:'pointer',
-                  background:isSel?T.navyLight:day.isCurrentMonth?T.surface:T.bg,
+                  background:day.isCurrentMonth?T.surface:T.bg,
                   outline:isToday?`1.5px solid ${T.navy}`:'none', outlineOffset:-1,
                   border:'none', borderBottom:`0.5px solid ${T.ink10}`, borderRight:`0.5px solid ${T.ink10}`,
                 }}
                   onMouseEnter={e=>{if(!isSel)e.currentTarget.style.background=T.bg;}}
-                  onMouseLeave={e=>{e.currentTarget.style.background=isSel?T.navyLight:day.isCurrentMonth?T.surface:T.bg;}}
+                  onMouseLeave={e=>{e.currentTarget.style.background=day.isCurrentMonth?T.surface:T.bg;}}
                 >
                   <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:day.isCurrentMonth?(isToday?T.navy:T.ink):T.muted, fontWeight:isToday?600:400, marginBottom:4 }}>
                     {day.date.getDate()}
@@ -353,7 +360,7 @@ export default function CalendarioPage() {
                 </button>
               );
             })}
-          </div>
+          </GlidePills>
         </div>
       </div>
     );
@@ -388,21 +395,21 @@ export default function CalendarioPage() {
             })}
           </div>
           {/* Colonne task */}
-          <div style={{ display:'grid', gridTemplateColumns:`repeat(${count},1fr)`, minHeight: isMobile ? 200 : 300 }}>
+          <GlidePills style={{ display:'grid', gridTemplateColumns:`repeat(${count},1fr)`, minHeight: isMobile ? 200 : 300 }} pillStyle={{ zIndex:2, background:T.navyLight, boxShadow:`inset 0 0 0 1px ${T.navy}33`, borderRadius:10 }}>
             {days.map((d,i)=>{
               const iso=toISO(d);
               const dayTasks=tasksByDay[iso]??[];
               const isToday=iso===todayISO;
               const isSel=iso===selectedDay;
               return (
-                <div key={i} onClick={()=>setSelectedDay(isSel?null:iso)} style={{
+                <div key={i} data-glide-active={isSel} onClick={()=>setSelectedDay(isSel?null:iso)} style={{
                   padding: isMobile ? '6px 4px' : '8px 6px',
                   borderRight:i<count-1?`0.5px solid ${T.ink10}`:'none',
-                  background:isSel?T.navyLight:isToday?T.surface2:T.surface,
+                  background:isToday?T.surface2:T.surface,
                   cursor:'pointer', minHeight: isMobile ? 120 : 200,
                 }}
                   onMouseEnter={e=>{if(!isSel)e.currentTarget.style.background=T.bg;}}
-                  onMouseLeave={e=>{e.currentTarget.style.background=isSel?T.navyLight:isToday?T.surface2:T.surface;}}
+                  onMouseLeave={e=>{e.currentTarget.style.background=isToday?T.surface2:T.surface;}}
                 >
                   {dayTasks.length===0 ? (
                     <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.ink10, padding:'8px 0', textAlign:'center' }}>—</div>
@@ -412,7 +419,7 @@ export default function CalendarioPage() {
                 </div>
               );
             })}
-          </div>
+          </GlidePills>
         </div>
       </div>
     );
@@ -492,13 +499,13 @@ export default function CalendarioPage() {
         <SlidingTabs
           tabs={tabs}
           active={viewMode}
-          onChange={key => { setViewMode(key); if (key==="today") setRefDate(new Date(now)); }}
+          onChange={key => { setNavDir(0); setViewMode(key); if (key==="today") setRefDate(new Date(now)); }}
           style={{ flexShrink:0 }}
         />
 
         {/* Navigazione periodo */}
         {viewMode!=="today" && (
-          <div style={{ display:'flex', alignItems:'center', gap:6, flex:1, justifyContent:'center', minWidth:0 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:6, flex:1, justifyContent:'center', minWidth:0, ...(isMobile ? { flexBasis:'100%', order:3 } : {}) }}>
             <button onClick={goBack} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.ink, padding:'4px 12px', fontFamily:"var(--font-label)", fontSize:13, flexShrink:0 }}>←</button>
             <div style={{ fontFamily:"var(--font-ui)", fontSize: isMobile ? 12 : 13, fontWeight:600, color:T.ink, letterSpacing:'-0.02em', textAlign:'center', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', minWidth:0 }}>
               {periodLabel}
@@ -524,15 +531,15 @@ export default function CalendarioPage() {
           </button>
 
           {showMemberFilter && (
-            <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, width:220, background:T.surface, border:`1px solid ${T.borderMd}`, zIndex:30 }}>
+            <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, width:240, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, boxShadow:T.shadowLg, overflow:'hidden', zIndex:30 }}>
               <div style={{ padding:8, maxHeight:240, overflowY:'auto' }}>
                 {teamMembers.map(m=>(
                   <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0', cursor:'pointer' }}>
-                    <input type="checkbox" checked={selectedMembers.includes(m.id)} onChange={()=>toggleMember(m.id)} style={{ accentColor:T.navy, width:13, height:13 }}/>
                     <div style={{ width:22,height:22,borderRadius:'50%',background:m.color||avatarColor(m.user_name||m.user_email||""),display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:600,color:'#fff',flexShrink:0 }}>
                       {getInitials(m.user_name||m.user_email)}
                     </div>
-                    <span style={{ fontSize:12, color:T.ink }}>{m.user_name||m.user_email}</span>
+                    <span style={{ fontSize:12, color:T.ink, flex:1, minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.user_name||m.user_email}</span>
+                    <Toggle size="sm" checked={selectedMembers.includes(m.id)} onChange={()=>toggleMember(m.id)} label={m.user_name||m.user_email}/>
                   </label>
                 ))}
               </div>
@@ -556,7 +563,7 @@ export default function CalendarioPage() {
           {/* Desktop: griglia con sidebar laterale */}
           {!isMobile ? (
             <div style={{ display:'grid', gridTemplateColumns:showSidebar&&selectedDay?'1fr 300px':'1fr', gap:10, alignItems:'start' }}>
-              <div>
+              <div key={`${viewMode}-${periodLabel}`} style={{ animation: navDir ? `${navDir > 0 ? 'asm-cal-in-next' : 'asm-cal-in-prev'} 300ms var(--ease-spring) both` : 'asm-backdrop-in 200ms ease both' }}>
                 {viewMode==="month" && renderMonth()}
                 {viewMode==="week"  && renderMultiDay(7)}
                 {viewMode==="3days" && renderMultiDay(3)}
@@ -568,9 +575,11 @@ export default function CalendarioPage() {
           ) : (
             // Mobile: calendario fullwidth + bottom sheet
             <div>
+              <div key={`${viewMode}-${periodLabel}`} style={{ animation: navDir ? `${navDir > 0 ? 'asm-cal-in-next' : 'asm-cal-in-prev'} 300ms var(--ease-spring) both` : 'asm-backdrop-in 200ms ease both' }}>
               {viewMode==="month" && renderMonth()}
               {viewMode==="week"  && renderMultiDay(7)}
               {viewMode==="3days" && renderMultiDay(3)}
+              </div>
               {selectedDay && (
                 <TaskSidebar tasks={selectedDayTasks} date={selectedDay} projectsById={projectsById} membersById={membersById} onClose={()=>setSelectedDay(null)} today={todayISO} isMobile={true}/>
               )}

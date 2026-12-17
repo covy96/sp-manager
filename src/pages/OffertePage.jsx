@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import GlidePills from "../components/GlidePills";
 import ProgressLabel from "../components/ProgressLabel";
 import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
@@ -517,7 +518,7 @@ export default function OffertePage() {
       </div>
 
       {/* KPI — cliccabili come filtri */}
-      <div style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(5,1fr)', gap: 16 }}>
+      <GlidePills style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(5,1fr)', gap: 16 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 2px ${T.navy}`, borderRadius: T.radius }}>
         {[
           { label:'Totale',      value:totaleAnno,  sub:currency(valTotale),    color:T.ink,   filtro:'tutti'     },
           { label:'In attesa',   value:nOfferte,    sub:currency(valOfferte),   color:T.ink,   filtro:'offerta'   },
@@ -527,12 +528,12 @@ export default function OffertePage() {
         ].map((k,i)=>{
           const isActive = k.filtro && filtroStato === k.filtro;
           return (
-            <div key={i}
+            <div key={i} data-glide-active={!!isActive}
               onClick={() => k.filtro && setFiltroStato(k.filtro)}
               className={k.filtro ? 'asm-card' : ''}
               style={{
-                background: isActive ? T.navyLight : T.surface,
-                border: `${isActive ? '2px' : '1px'} solid ${isActive ? T.navy : T.border}`,
+                background: T.surface,
+                border: `1px solid ${T.border}`,
                 padding:'16px 20px', borderRadius:T.radius,
                 backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm,
                 boxShadow: isActive ? T.shadowMd : T.shadow,
@@ -545,7 +546,7 @@ export default function OffertePage() {
             </div>
           );
         })}
-      </div>
+      </GlidePills>
 
       {/* Lista offerte */}
       <div className="asm-list asm-fade-in" style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr' : 'repeat(auto-fill,minmax(320px,1fr))', gap: 16 }}>
@@ -739,9 +740,7 @@ export default function OffertePage() {
                         const selected = (linkForm.servizi||[]).includes(s.service_name);
                         return (
                           <label key={s.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'4px 0' }}>
-                            <input type="checkbox" checked={selected}
-                              onChange={() => setLinkForm(p => ({ ...p, servizi: selected ? p.servizi.filter(x=>x!==s.service_name) : [...(p.servizi||[]), s.service_name] }))}
-                              style={{ accentColor:T.navy, width:13, height:13 }}/>
+                            <Toggle size="sm" checked={selected} onChange={() => setLinkForm(p => ({ ...p, servizi: selected ? p.servizi.filter(x=>x!==s.service_name) : [...(p.servizi||[]), s.service_name] }))} />
                             <span style={{ fontSize:12, color:T.ink, fontFamily:"var(--font-ui)" }}>{s.service_name}</span>
                           </label>
                         );
@@ -757,9 +756,7 @@ export default function OffertePage() {
                         const selected = (linkForm.membri||[]).includes(m.id);
                         return (
                           <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'4px 0' }}>
-                            <input type="checkbox" checked={selected}
-                              onChange={() => setLinkForm(p => ({ ...p, membri: selected ? p.membri.filter(x=>x!==m.id) : [...(p.membri||[]), m.id] }))}
-                              style={{ accentColor:T.navy, width:13, height:13 }}/>
+                            <Toggle size="sm" checked={selected} onChange={() => setLinkForm(p => ({ ...p, membri: selected ? p.membri.filter(x=>x!==m.id) : [...(p.membri||[]), m.id] }))} />
                             <span style={{ fontSize:12, color:T.ink, fontFamily:"var(--font-ui)" }}>{m.user_name || m.user_email}</span>
                           </label>
                         );
@@ -861,12 +858,10 @@ export default function OffertePage() {
                             const selected = (form.nuovoProgettoServizi||[]).includes(s.service_name);
                             return (
                               <label key={s.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'4px 0' }}>
-                                <input type="checkbox" checked={selected}
-                                  onChange={() => setForm(p => {
+                                <Toggle size="sm" checked={selected} onChange={() => setForm(p => {
                                     const list = p.nuovoProgettoServizi || [];
                                     return { ...p, nuovoProgettoServizi: selected ? list.filter(x=>x!==s.service_name) : [...list, s.service_name] };
-                                  })}
-                                  style={{ accentColor:T.navy, width:13, height:13 }}/>
+                                  })} />
                                 <span style={{ fontSize:12, color:T.ink, fontFamily:"var(--font-ui)" }}>{s.service_name}</span>
                               </label>
                             );
@@ -882,12 +877,10 @@ export default function OffertePage() {
                             const selected = (form.nuovoProgettoMembri||[]).includes(m.id);
                             return (
                               <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'4px 0' }}>
-                                <input type="checkbox" checked={selected}
-                                  onChange={() => setForm(p => {
+                                <Toggle size="sm" checked={selected} onChange={() => setForm(p => {
                                     const list = p.nuovoProgettoMembri || [];
                                     return { ...p, nuovoProgettoMembri: selected ? list.filter(x=>x!==m.id) : [...list, m.id] };
-                                  })}
-                                  style={{ accentColor:T.navy, width:13, height:13 }}/>
+                                  })} />
                                 <span style={{ fontSize:12, color:T.ink, fontFamily:"var(--font-ui)" }}>{m.user_name || m.user_email}</span>
                               </label>
                             );
@@ -903,7 +896,7 @@ export default function OffertePage() {
                   <div style={{ border:`1px solid ${T.border}`, borderRadius:T.radiusSm, overflow:'hidden', marginBottom:8 }}>
                     {(form.voci||[]).map((v,i) => (
                       <div key={v.id||i} style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 10px', borderBottom:i<(form.voci||[]).length-1?`0.5px solid ${T.border}`:'none', background:v.attiva?'transparent':T.surface2 }}>
-                        <input type="checkbox" checked={v.attiva} onChange={()=>setForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,attiva:!x.attiva}:x)}))} style={{accentColor:T.navy,width:13,height:13,flexShrink:0}}/>
+                        <Toggle size="sm" checked={v.attiva} onChange={() => setForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,attiva:!x.attiva}:x)}))} />
                         <input type="text" value={v.nome} onChange={e=>{const val=e.target.value;setForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,nome:val}:x)}));}} style={{...inputSt,flex:1,padding:'4px 8px',fontSize:12,opacity:v.attiva?1:0.5}}/>
                         <input type="number" value={v.prezzo} onChange={e=>{const val=e.target.value;setForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,prezzo:val}:x)}));}} style={{...inputSt,width:110,padding:'4px 8px',fontSize:12,textAlign:'right',opacity:v.attiva?1:0.5}} placeholder="€"/>
                         <button type="button" onClick={()=>setForm(p=>({...p,voci:p.voci.filter((_,j)=>j!==i)}))} style={{background:'none',border:'none',cursor:'pointer',color:T.red,fontSize:14,lineHeight:1,flexShrink:0,padding:'0 4px'}}>×</button>
@@ -1028,7 +1021,7 @@ export default function OffertePage() {
               </button>
               <button onClick={() => _doCreaNcommessa(false)} disabled={saving}
                 style={{ flex:1, background:'transparent', color:T.ink, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
-                No, mantieni offerta
+                <ProgressLabel busy={saving}>No, mantieni offerta</ProgressLabel>
               </button>
             </div>
             <button onClick={() => { setAllineaModal(false); setAccettaModal(true); }} disabled={saving}
@@ -1091,12 +1084,10 @@ export default function OffertePage() {
                               const selected = (accettaForm.nuovoProgettoMembri||[]).includes(m.id);
                               return (
                                 <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'4px 0' }}>
-                                  <input type="checkbox" checked={selected}
-                                    onChange={() => setAccettaForm(p => {
+                                  <Toggle size="sm" checked={selected} onChange={() => setAccettaForm(p => {
                                       const list = p.nuovoProgettoMembri || [];
                                       return { ...p, nuovoProgettoMembri: selected ? list.filter(x=>x!==m.id) : [...list, m.id] };
-                                    })}
-                                    style={{ accentColor:T.navy, width:13, height:13 }}/>
+                                    })} />
                                   <span style={{ fontSize:12, color:T.ink, fontFamily:"var(--font-ui)" }}>{m.user_name || m.user_email}</span>
                                 </label>
                               );
@@ -1117,7 +1108,7 @@ export default function OffertePage() {
                 <div style={{border:`1px solid ${T.border}`,borderRadius:T.radiusSm,overflow:'hidden',marginBottom:8}}>
                   {(accettaForm.voci||[]).map((v,i)=>(
                     <div key={v.id||i} style={{display:'flex',alignItems:'center',gap:8,padding:'8px 10px',borderBottom:i<(accettaForm.voci||[]).length-1?`0.5px solid ${T.border}`:'none',background:v.attiva?'transparent':T.surface2}}>
-                      <input type="checkbox" checked={v.attiva} onChange={()=>setAccettaForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,attiva:!x.attiva}:x)}))} style={{accentColor:T.navy,width:13,height:13,flexShrink:0}}/>
+                      <Toggle size="sm" checked={v.attiva} onChange={() => setAccettaForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,attiva:!x.attiva}:x)}))} />
                       <span style={{flex:1,fontSize:12,color:v.attiva?T.ink:T.muted,fontFamily:"var(--font-ui)",opacity:v.attiva?1:0.5}}>{v.nome}</span>
                       <input type="number" value={v.prezzo} onChange={e=>{const val=e.target.value;setAccettaForm(p=>({...p,voci:p.voci.map((x,j)=>j===i?{...x,prezzo:val}:x)}));}} style={{...inputSt,width:110,padding:'4px 8px',fontSize:12,textAlign:'right',opacity:v.attiva?1:0.5}} placeholder="€"/>
                     </div>

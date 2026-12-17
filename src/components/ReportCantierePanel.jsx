@@ -1,4 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import GlidePills from "./GlidePills";
+import Toggle from "./Toggle";
 import ProgressLabel from "./ProgressLabel";
 import { jsPDF } from "jspdf";
 import BodyPortal from "./BodyPortal";
@@ -995,7 +997,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                   {/* Selettore compatto: standard + Groteska come gruppo */}
                   <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
                     {/* Standard */}
-                    <div style={{ display:'flex', gap:6 }}>
+                    <GlidePills style={{ display:'flex', gap:6 }} pillStyle={{ background:T.navyLight, boxShadow:`inset 0 0 0 0.5px ${T.navy}`, borderRadius:T.radiusSm }}>
                       {[
                         { val:"helvetica", label:"Helvetica" },
                         { val:"times",     label:"Times"     },
@@ -1003,36 +1005,32 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                       ].map(({val,label})=>{
                         const sel = headerForm.report_footer_font === val;
                         return (
-                          <button key={val} onClick={()=>setHeaderForm(h=>({...h,report_footer_font:val,report_body_font_enabled:false}))}
-                            style={{ padding:'6px 12px', border:`0.5px solid ${sel?T.navy:T.borderMd}`, borderRadius: T.radiusSm, background:sel?T.navyLight:'transparent', color:sel?T.navy:T.ink, cursor:'pointer', fontSize:11 }}>
+                          <button key={val} data-glide-active={sel} onClick={()=>setHeaderForm(h=>({...h,report_footer_font:val,report_body_font_enabled:false}))}
+                            style={{ padding:'6px 12px', border:`0.5px solid ${sel?'transparent':T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', transition:'color 200ms ease, border-color 200ms ease', color:sel?T.navy:T.ink, cursor:'pointer', fontSize:11 }}>
                             {label}
                           </button>
                         );
                       })}
-                    </div>
+                    </GlidePills>
                     {/* Groteska gruppo */}
                     <div>
                       <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:4, letterSpacing:'0.1em' }}>GROTESKA</div>
-                      <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                      <GlidePills style={{ display:'flex', gap:6, flexWrap:'wrap' }} pillStyle={{ background:T.navyLight, boxShadow:`inset 0 0 0 0.5px ${T.navy}`, borderRadius:T.radiusSm }}>
                         {GROTESKA_VARIANTS.map(g=>{
                           const sel = headerForm.report_footer_font === g.key;
                           return (
-                            <button key={g.key} onClick={()=>setHeaderForm(h=>({...h,report_footer_font:g.key}))}
-                              style={{ padding:'6px 12px', border:`0.5px solid ${sel?T.navy:T.borderMd}`, borderRadius: T.radiusSm, background:sel?T.navyLight:'transparent', color:sel?T.navy:T.ink, cursor:'pointer', fontSize:11, fontFamily:"var(--font-ui)" }}>
+                            <button key={g.key} data-glide-active={sel} onClick={()=>setHeaderForm(h=>({...h,report_footer_font:g.key}))}
+                              style={{ padding:'6px 12px', border:`0.5px solid ${sel?'transparent':T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', transition:'color 200ms ease, border-color 200ms ease', color:sel?T.navy:T.ink, cursor:'pointer', fontSize:11, fontFamily:"var(--font-ui)" }}>
                               {g.label}
                             </button>
                           );
                         })}
-                      </div>
+                      </GlidePills>
                     </div>
                     {/* Switch applica a tutto */}
                     {GROTESKA_VARIANTS.find(g=>g.key===headerForm.report_footer_font) && (
                       <div style={{ display:'flex', alignItems:'center', gap:10, marginTop:4, padding:'8px 10px', background:T.bg, border:`0.5px solid ${T.border}` }}>
-                        <button onClick={()=>setHeaderForm(h=>({...h,report_body_font_enabled:!h.report_body_font_enabled}))}
-                          style={{ width:36, height:20, borderRadius:10, border:'none', cursor:'pointer', position:'relative', flexShrink:0, transition:'background 0.2s',
-                            background:headerForm.report_body_font_enabled?T.navy:T.borderMd }}>
-                          <div style={{ position:'absolute', top:2, left:headerForm.report_body_font_enabled?18:2, width:16, height:16, borderRadius:'50%', background:'#fff', transition:'left 0.2s' }}/>
-                        </button>
+                        <Toggle size="sm" checked={!!(headerForm.report_body_font_enabled)} onChange={()=>setHeaderForm(h=>({...h,report_body_font_enabled:!h.report_body_font_enabled}))} />
                         <div>
                           <div style={{ fontSize:12, color:T.ink, fontWeight:500 }}>Applica a tutto il documento</div>
                           <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:1 }}>
@@ -1135,7 +1133,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                       <ProgressLabel busy={savingHeader}>Sì, aggiorna tutti</ProgressLabel>
                     </Btn>
                     <Btn ghost onClick={()=>doSaveHeader(false)} disabled={savingHeader} style={{ flex:1 }}>
-                      No, solo i nuovi
+                      <ProgressLabel busy={savingHeader}>No, solo i nuovi</ProgressLabel>
                     </Btn>
                     <Btn ghost onClick={()=>setConfirmUpdateAll(false)} disabled={savingHeader}>
                       Annulla

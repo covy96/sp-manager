@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Toggle from "../../components/Toggle";
 import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
@@ -86,7 +87,7 @@ export default function RegolazioneOffertaPage() {
   const cardSt = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, marginBottom: 16, overflow: "hidden" };
 
   const Check = ({ checked, onChange }) => (
-    <input type="checkbox" checked={!!checked} onChange={onChange} style={{ accentColor: T.navy, width: 14, height: 14, flexShrink: 0, cursor: "pointer" }} />
+    <Toggle size="sm" checked={!!checked} onChange={__on => onChange({ target: { checked: __on } })} />
   );
 
   // ── accessor / mutatori override ───────────────────────────────────────────

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Toggle from "../../components/Toggle";
 import ProgressLabel from "../../components/ProgressLabel";
 import * as XLSX from 'xlsx';
 import { usePageTitleOnMount } from '../../hooks/usePageTitle';
@@ -294,7 +295,7 @@ export default function EsportaDatiPage() {
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           {SEZIONI.map(s => (
             <label key={s.id} style={{ display:'flex', alignItems:'center', gap:12, cursor:'pointer', padding:'10px 16px', background: selected.has(s.id) ? T.navyLight : T.surface2, border:`0.5px solid ${selected.has(s.id) ? T.navy : T.border}`, transition:'all 0.1s' }}>
-              <input type="checkbox" checked={selected.has(s.id)} onChange={()=>toggle(s.id)} style={{ accentColor:T.navy, width:15, height:15, flexShrink:0 }}/>
+              <Toggle size="sm" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
               <span style={{ fontSize:18, flexShrink:0 }}>{s.emoji}</span>
               <div style={{ flex:1 }}>
                 <div style={{ fontSize:13, fontWeight:600, color:T.ink }}>{s.label}</div>

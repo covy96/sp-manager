@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
 import { createPortal } from "react-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
@@ -184,9 +185,7 @@ function TaskEditPopup({ task, teamMembers, categories, onSave, onDelete, onClos
         <div style={{ borderTop:`0.5px solid ${T.border}`, paddingTop:10 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: form.is_recurring ? 8 : 0 }}>
             <label style={labelSt}>Ricorrente</label>
-            <button type="button" onClick={()=>setForm(p=>({...p,is_recurring:!p.is_recurring}))} style={{ width:36, height:20, borderRadius:10, background:form.is_recurring?T.navy:T.border, border:'none', cursor:'pointer', position:'relative', transition:'background 0.15s', flexShrink:0 }}>
-              <span style={{ position:'absolute', top:2, left:form.is_recurring?18:2, width:16, height:16, borderRadius:'50%', background:'#fff', transition:'left 0.15s', boxShadow:'0 1px 3px rgba(0,0,0,0.2)' }}/>
-            </button>
+            <Toggle size="sm" checked={!!(form.is_recurring)} onChange={()=>setForm(p=>({...p,is_recurring:!p.is_recurring}))} />
           </div>
           {form.is_recurring && (
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
@@ -1291,7 +1290,7 @@ export default function ProjectDetailPage() {
                     )}
                     <button onClick={() => createTaskForCategory(group.category)} disabled={creatingCategory === group.category} aria-label="Aggiungi task"
                       style={{ width: 32, height: 32, borderRadius: '50%', background: T.navy, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 18, fontWeight: 500, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      +
+                      <ProgressLabel busy={creatingCategory === group.category}>+</ProgressLabel>
                     </button>
                   </div>
                 </div>

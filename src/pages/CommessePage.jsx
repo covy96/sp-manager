@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import GlidePills from "../components/GlidePills";
+import HoldButton from "../components/HoldButton";
+import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
@@ -63,7 +66,7 @@ function CheckRow({ checked, onChange, label }) {
   const { T } = useTheme();
   return (
     <label style={{display:'flex',alignItems:'center',gap:8,padding:'6px 0',cursor:'pointer'}}>
-      <input type="checkbox" checked={checked} onChange={onChange} style={{accentColor:T.navy,width:13,height:13}}/>
+      <Toggle size="sm" checked={checked} onChange={__on => onChange({ target: { checked: __on } })} />
       <span style={{fontSize:12,color:T.ink,fontFamily:"var(--font-ui)"}}>{label}</span>
     </label>
   );
@@ -493,13 +496,13 @@ export default function CommessePage() {
                 {/* Scelta modalità progetto */}
                 <div>
                   <FieldLabel>Progetto collegato</FieldLabel>
-                  <div style={{display:'flex',flexDirection:'column',gap:6}}>
+                  <GlidePills style={{display:'flex',flexDirection:'column',gap:6}} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: T.radiusSm }}>
                     {[
                       {val:"none",     label:"Nessun progetto",          desc:"Crea solo la commessa"},
                       {val:"existing", label:"Collega progetto esistente", desc:`${freeProjects.length} disponibili`},
                       {val:"new",      label:"Crea nuovo progetto",       desc:"Crea e collega automaticamente"},
                     ].map(opt=>(
-                      <button key={opt.val} type="button" onClick={()=>setProjectMode(opt.val)} style={radioBtnSt(projectMode===opt.val)}>
+                      <button key={opt.val} type="button" data-glide-active={projectMode===opt.val} onClick={()=>setProjectMode(opt.val)} style={{...radioBtnSt(false), marginBottom:0}}>
                         <div style={{width:14,height:14,borderRadius:'50%',border:`1.5px solid ${projectMode===opt.val?T.navy:T.borderMd}`,background:projectMode===opt.val?T.navy:'transparent',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
                           {projectMode===opt.val && <div style={{width:6,height:6,borderRadius:'50%',background:T.bg}}/>}
                         </div>
@@ -509,7 +512,7 @@ export default function CommessePage() {
                         </div>
                       </button>
                     ))}
-                  </div>
+                  </GlidePills>
                 </div>
 
                 {/* Collega esistente */}
@@ -620,27 +623,19 @@ export default function CommessePage() {
             {deleteModal.numero_offerta ? (
               <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
                 <div style={{ display:'flex', gap:8 }}>
-                  <button
-                    disabled={deletingSaving}
-                    onClick={async()=>{
+                  <HoldButton busy={deletingSaving} onConfirm={async()=>{
                       setDeletingSaving(true);
                       const {error}=await supabase.rpc('elimina_commessa',{p_commessa_id:deleteModal.id});
                       if(error){showToast('Errore: '+error.message);setDeletingSaving(false);return;}
                       await supabase.from('offerte').update({deleted_at:new Date().toISOString()}).eq('studio',deleteModal.studio).eq('numero_offerta',deleteModal.numero_offerta).is('deleted_at',null);
                       setDeleteModal(null);setDeletingSaving(false);await loadData();
-                    }}
-                    style={{ flex:1, padding:'10px 10px', background:T.red, color:'#fff', border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity:deletingSaving?0.6:1 }}
-                  ><ProgressLabel busy={deletingSaving}>Sì, elimina entrambe</ProgressLabel></button>
-                  <button
-                    disabled={deletingSaving}
-                    onClick={async()=>{
+                    }} style={{ flex: 1, fontSize: 10 }}>Sì, elimina entrambe</HoldButton>
+                  <HoldButton busy={deletingSaving} onConfirm={async()=>{
                       setDeletingSaving(true);
                       const {error}=await supabase.rpc('elimina_commessa',{p_commessa_id:deleteModal.id});
                       if(error){showToast('Errore: '+error.message);setDeletingSaving(false);return;}
                       setDeleteModal(null);setDeletingSaving(false);await loadData();
-                    }}
-                    style={{ flex:1, padding:'10px 10px', background:'transparent', color:T.ink, border:`1px solid ${T.borderMd}`, cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity:deletingSaving?0.6:1 }}
-                  ><ProgressLabel busy={deletingSaving}>No, solo la commessa</ProgressLabel></button>
+                    }} style={{ flex: 1, fontSize: 10 }}>No, solo la commessa</HoldButton>
                 </div>
                 <div style={{ display:'flex', justifyContent:'flex-end' }}>
                   <BtnGhost onClick={()=>setDeleteModal(null)} disabled={deletingSaving}>Annulla</BtnGhost>
@@ -649,16 +644,12 @@ export default function CommessePage() {
             ) : (
               <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
                 <BtnGhost onClick={()=>setDeleteModal(null)} disabled={deletingSaving}>Annulla</BtnGhost>
-                <button
-                  disabled={deletingSaving}
-                  onClick={async()=>{
+                <HoldButton busy={deletingSaving} onConfirm={async()=>{
                     setDeletingSaving(true);
                     const {error}=await supabase.rpc('elimina_commessa',{p_commessa_id:deleteModal.id});
                     if(error){showToast('Errore: '+error.message);setDeletingSaving(false);return;}
                     setDeleteModal(null);setDeletingSaving(false);await loadData();
-                  }}
-                  style={{ padding:'8px 20px', background:T.red, color:'#fff', border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', opacity:deletingSaving?0.6:1 }}
-                ><ProgressLabel busy={deletingSaving} busyLabel="Eliminazione">Elimina</ProgressLabel></button>
+                  }} style={{ fontSize: 10 }}>Elimina</HoldButton>
               </div>
             )}
           </div>

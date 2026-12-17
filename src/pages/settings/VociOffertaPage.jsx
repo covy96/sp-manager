@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
@@ -104,7 +105,7 @@ export default function VociOffertaPage() {
               <>
                 <input value={editNome} onChange={e=>setEditNome(e.target.value)} style={{...inputSt, flex:1}} autoFocus/>
                 <input type="number" value={editPrezzo} onChange={e=>setEditPrezzo(e.target.value)} placeholder="Prezzo €" style={{...inputSt, width:120}} />
-                <button onClick={handleSaveEdit} disabled={saving} style={{ background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:"0.06em", padding:"8px 16px", cursor:"pointer" }}>Salva</button>
+                <button onClick={handleSaveEdit} disabled={saving} style={{ background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:"0.06em", padding:"8px 16px", cursor:"pointer" }}><ProgressLabel busy={saving}>Salva</ProgressLabel></button>
                 <button onClick={() => setEditId(null)} style={{ background:"none", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, color:T.muted, padding:"8px 10px", cursor:"pointer" }}>✕</button>
               </>
             ) : (
@@ -136,7 +137,7 @@ export default function VociOffertaPage() {
             <input type="number" value={newPrezzo} onChange={e=>setNewPrezzo(e.target.value)} placeholder="0" style={inputSt}/>
           </div>
           <button type="submit" disabled={saving||!newNome.trim()} style={{ background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"10px 20px", cursor:saving?"not-allowed":"pointer", opacity:saving||!newNome.trim()?0.6:1, whiteSpace:"nowrap" }}>
-            + Aggiungi
+            <ProgressLabel busy={saving}>+ Aggiungi</ProgressLabel>
           </button>
         </form>
       </div>
