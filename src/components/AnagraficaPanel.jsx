@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import BodyPortal from "./BodyPortal";
 import { useTheme } from "../contexts/ThemeContext";
@@ -296,7 +297,7 @@ export default function AnagraficaPanel({ projectId, studioId }) {
                           <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, alignSelf: 'center' }}>Sicuro?</span>
                           <button onClick={() => handleDelete(pc)} disabled={deleting}
                             style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.05em', padding: '4px 10px', cursor: 'pointer' }}>
-                            {deleting ? "..." : "Sì"}
+                            <ProgressLabel busy={deleting}>Sì</ProgressLabel>
                           </button>
                           <button onClick={() => setConfirmDelete(null)}
                             style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, fontFamily: "var(--font-label)", fontSize: 10, padding: '4px 10px', cursor: 'pointer' }}>
@@ -356,7 +357,7 @@ export default function AnagraficaPanel({ projectId, studioId }) {
                 const matches = FIGURE_PROFESSIONALI.filter(f => f.toLowerCase().includes(q));
                 if (matches.length === 0) return null;
                 return (
-                  <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 200, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: 'hidden' }}>
+                  <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 200, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: 'hidden' }}>
                     {matches.map(f => (
                       <button key={f} type="button"
                         onMouseDown={() => setForm(p => ({ ...p, professional_role: f, _roleFocus: false }))}
@@ -425,7 +426,7 @@ export default function AnagraficaPanel({ projectId, studioId }) {
             </button>
             <button onClick={handleSave} disabled={saving || !form.full_name.trim()}
               style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: saving || !form.full_name.trim() ? 'not-allowed' : 'pointer', opacity: saving || !form.full_name.trim() ? 0.6 : 1, borderRadius: T.radiusSm }}>
-              {saving ? "Salvataggio..." : editingId ? "Aggiorna" : "Aggiungi contatto"}
+              <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Aggiungi contatto"}</ProgressLabel>
             </button>
           </div>
         </div>
@@ -528,7 +529,7 @@ export default function AnagraficaPanel({ projectId, studioId }) {
             </button>
             <button onClick={handleCopy} disabled={copying || selectedIds.size === 0}
               style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: copying || selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: copying || selectedIds.size === 0 ? 0.5 : 1 }}>
-              {copying ? 'Importazione...' : `Importa ${selectedIds.size > 0 ? selectedIds.size : ''} contatt${selectedIds.size === 1 ? 'o' : 'i'}`}
+              <ProgressLabel busy={copying} busyLabel="Importazione">{`Importa ${selectedIds.size > 0 ? selectedIds.size : ''} contatt${selectedIds.size === 1 ? 'o' : 'i'}`}</ProgressLabel>
             </button>
           </div>
         </div>

@@ -490,7 +490,7 @@ export default function AppLayout({ session, children }) {
 
             {/* Dropdown risultati */}
             {showDropdown && (
-              <div style={{ position:'absolute', left:0, right:0, top:'calc(100% + 8px)', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:14, zIndex:50, maxHeight:360, overflowY:'auto', boxShadow:T.shadowMd }}>
+              <div className="asm-menu asm-menu-t" style={{ position:'absolute', left:0, right:0, top:'calc(100% + 8px)', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:14, zIndex:50, maxHeight:360, overflowY:'auto', boxShadow:T.shadowMd }}>
                 {searchLoading ? (
                   <div style={{ padding:16, fontFamily:"var(--font-label)", fontSize:11, color:T.muted, textAlign:'center' }}>Ricerca...</div>
                 ) : results.length === 0 ? (
@@ -568,7 +568,7 @@ export default function AppLayout({ session, children }) {
               )}
             </button>
             {bellOpen && (
-              <div style={{
+              <div className="asm-menu" style={{
                 position:'absolute', right:0, top:'calc(100% + 8px)', width:320,
                 background:isDark ? 'rgb(40,40,50)' : '#fff', border:`0.5px solid ${T.borderMd}`, zIndex:50,
                 boxShadow:`0 4px 16px rgba(0,0,0,${isDark?'0.4':'0.12'})`,
@@ -656,7 +656,7 @@ export default function AppLayout({ session, children }) {
             </button>
 
             {settingsOpen && (
-              <div style={{ position:'absolute', right:0, top:'calc(100% + 8px)', width:240, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:16, zIndex:50, boxShadow:T.shadowLg, overflow:'visible' }}>
+              <div className="asm-menu" style={{ position:'absolute', right:0, top:'calc(100% + 8px)', width:240, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:16, zIndex:50, boxShadow:T.shadowLg, overflow:'visible' }}>
 
                 {/* User info */}
                 <div style={{ padding:'12px 16px', borderBottom:`0.5px solid ${T.border}` }}>

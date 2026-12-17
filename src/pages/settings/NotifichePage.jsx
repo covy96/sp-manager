@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
@@ -6,6 +7,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { useToast } from "../../contexts/ToastContext";
 import { createNotification } from "../../lib/notifications";
 import { enablePush, disablePush, isPushActive } from "../../lib/webPush";
+import Toggle from "../../components/Toggle";
 
 const DEFAULT_PREFS = {
   task_assegnata: true, task_scadenza_oggi: true, task_scaduta: true, task_promemoria: true,
@@ -38,25 +40,6 @@ const NOTIF_ITEMS = [
 
 const DAYS = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
 const DEFAULT_QUIET = { enabled: false, startDay: 5, startTime: "19:00", endDay: 1, endTime: "09:00" };
-
-function Toggle({ checked, onChange, disabled = false }) {
-  const { T } = useTheme();
-  return (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => !disabled && onChange(!checked)}
-      style={{
-        position: 'relative', width: 44, height: 26, borderRadius: 13,
-        background: checked ? T.navy : T.muted,
-        border: 'none', cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.4 : 1, transition: 'background 0.2s', flexShrink: 0,
-      }}>
-      <span style={{
-        position: 'absolute', top: 3, left: checked ? 21 : 3,
-        width: 20, height: 20, borderRadius: '50%', background: T.surface,
-        transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-      }} />
-    </button>
-  );
-}
 
 // Campo orario con bozza locale: salva solo all'uscita dal campo (o Invio).
 // Salvare a ogni tasto ri-ordinava la lista e ricreava l'input mentre era in
@@ -220,7 +203,7 @@ export default function NotifichePage() {
         {pushEnabled && (
           <button type="button" onClick={handleTestPush} disabled={testSending}
             style={{ marginTop: 14, background: 'transparent', color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 14px', cursor: testSending ? 'default' : 'pointer', opacity: testSending ? 0.6 : 1 }}>
-            {testSending ? "Invio..." : "Invia notifica di prova"}
+            <ProgressLabel busy={testSending} busyLabel="Invio">Invia notifica di prova</ProgressLabel>
           </button>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
@@ -221,7 +222,7 @@ export default function ProfiloStudioPage() {
           {canEdit && (
             <div style={{display:'flex',justifyContent:'flex-end'}}>
               <button type="submit" disabled={saving} style={{background:T.navy,color:T.bg,border:'none',fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
-                {saving?'Salvataggio...':'Salva'}
+                <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva</ProgressLabel>
               </button>
             </div>
           )}
@@ -285,7 +286,7 @@ export default function ProfiloStudioPage() {
             <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
               <button onClick={()=>setTipoModal(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
               <button onClick={handleCambiaTipo} disabled={saving||nuovoTipo===(studioData?.tipo_fatturazione||'proforma')} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer',opacity:saving||nuovoTipo===(studioData?.tipo_fatturazione||'proforma')?0.6:1}}>
-                {saving?'Salvataggio...':'Conferma cambio'}
+                <ProgressLabel busy={saving} busyLabel="Salvataggio">Conferma cambio</ProgressLabel>
               </button>
             </div>
           </div>
@@ -359,7 +360,7 @@ export default function ProfiloStudioPage() {
             <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
               <button onClick={()=>setDeleteModal(false)} disabled={deleting} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:deleting?'not-allowed':'pointer',opacity:deleting?0.6:1}}>Annulla</button>
               <button onClick={handleDeleteStudio} disabled={deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE} style={{background:T.red,border:'none',color:'#fff',fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',borderRadius:T.radiusSm,cursor:(deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE)?'not-allowed':'pointer',opacity:(deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE)?0.5:1}}>
-                {deleting?'Cancellazione...':'Cancella definitivamente'}
+                <ProgressLabel busy={deleting} busyLabel="Cancellazione">Cancella definitivamente</ProgressLabel>
               </button>
             </div>
           </div>

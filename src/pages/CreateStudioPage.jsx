@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { Navigate, useNavigate } from "react-router-dom";
 import { supabase, seedServiceTaskTemplates } from "../lib/supabase";
 import { useToast } from "../contexts/ToastContext";
@@ -492,11 +493,9 @@ export default function CreateStudioPage({ session }) {
               </div>
               {error && <p className="text-sm text-[#ff453a]">{error}</p>}
               <button type="submit" disabled={loading} className={btnPrimary}>
-                {loading
-                  ? "Creazione in corso..."
-                  : selectedPlan === "free"
+                <ProgressLabel busy={loading} busyLabel="Creazione in corso">{selectedPlan === "free"
                     ? "Crea Studio e Account →"
-                    : "Crea Studio e vai su Stripe →"}
+                    : "Crea Studio e vai su Stripe →"}</ProgressLabel>
               </button>
               <p className="text-center text-xs text-white/30">
                 Hai già un account?{" "}

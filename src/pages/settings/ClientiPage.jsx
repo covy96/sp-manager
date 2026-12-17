@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
@@ -8,6 +9,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useEscKey } from "../../hooks/useEscKey";
 import { useToast } from "../../contexts/ToastContext";
+import { conferma } from "../../lib/conferma";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(Number(v)||0);
@@ -109,7 +111,7 @@ export default function ClientiPage() {
   };
 
   const handleDelete = async id => {
-    if (!confirm("Eliminare questo cliente?")) return;
+    if (!(await conferma("Eliminare questo cliente?"))) return;
     const { error:dErr } = await supabase.from("global_contacts").delete().eq("id",id);
     if (dErr) showToast("Errore: "+dErr.message);
     else { setContacts(p=>p.filter(c=>c.id!==id)); if (expandedId===id) setExpandedId(null); }
@@ -303,7 +305,7 @@ export default function ClientiPage() {
               <div style={{height:'0.5px',background:T.border,margin:'4px 0'}}/>
               <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
                 <BtnGhost onClick={()=>{ setAddModalOpen(false); setNewContact({full_name:"",company:""}); setFormError(""); }} disabled={saving}>Annulla</BtnGhost>
-                <BtnPrimary type="submit" disabled={saving||!newContact.full_name.trim()}>{saving?"Salvataggio...":"Aggiungi"}</BtnPrimary>
+                <BtnPrimary type="submit" disabled={saving||!newContact.full_name.trim()}><ProgressLabel busy={saving} busyLabel="Salvataggio">Aggiungi</ProgressLabel></BtnPrimary>
               </div>
             </form>
           </div>

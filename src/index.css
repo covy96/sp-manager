@@ -559,3 +559,57 @@ html.dark .glass-row { border-bottom-color: rgba(255,255,255,0.07); }
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* ═══ Micro-interazioni ═══════════════════════════════════════════ */
+
+/* Menu che si aprono "dal pulsante": scala dal punto d'origine.
+   Usa fill-mode backwards così, finita l'animazione, eventuali transform
+   inline del menu tornano a valere. */
+@keyframes asm-menu-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.asm-menu    { animation: asm-menu-in 200ms var(--ease-spring) backwards; transform-origin: top right; }
+.asm-menu-tl { transform-origin: top left; }
+.asm-menu-t  { transform-origin: top center; }
+.asm-menu-bl { transform-origin: bottom left; }
+.asm-menu-br { transform-origin: bottom right; }
+
+/* Dialogo di conferma */
+@keyframes asm-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes asm-fade-out    { from { opacity: 1; } to { opacity: 0; } }
+@keyframes asm-dialog-in   { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
+@keyframes asm-dialog-out  { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
+
+/* Tieni premuto: tocco breve → piccola scossa per far capire che va tenuto */
+@keyframes asm-hold-hint {
+  0%, 100% { translate: 0; }
+  20% { translate: -4px; } 40% { translate: 4px; } 60% { translate: -3px; } 80% { translate: 2px; }
+}
+.asm-hold-hint { animation: asm-hold-hint 320ms ease; }
+
+/* Pulsante con avanzamento (ProgressLabel) */
+button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isolate; }
+.asm-prog { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.asm-prog-fill {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: currentColor; opacity: 0.18;
+  transform-origin: left center; transform: scaleX(0);
+}
+.asm-prog[data-phase="busy"] .asm-prog-fill { animation: asm-prog-run 5s cubic-bezier(0.1, 0.65, 0.2, 1) forwards; }
+.asm-prog[data-phase="finish"] .asm-prog-fill {
+  transform: scaleX(1); opacity: 0;
+  transition: transform 260ms var(--ease-spring), opacity 260ms ease 200ms;
+}
+@keyframes asm-prog-run { from { transform: scaleX(0.04); } to { transform: scaleX(0.92); } }
+.asm-spin {
+  width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid currentColor; border-right-color: transparent;
+  animation: asm-spin 700ms linear infinite;
+}
+@keyframes asm-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .asm-menu, .asm-hold-hint { animation: none; }
+  .asm-prog[data-phase="busy"] .asm-prog-fill { animation: none; transform: scaleX(1); opacity: 0.12; }
+}

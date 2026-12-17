@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import ProgressLabel from "./ProgressLabel";
 import BodyPortal from "./BodyPortal";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
@@ -8,6 +9,7 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import SlidingTabs from "./SlidingTabs";
 import CapexAnalisiUpload from "./CapexAnalisiUpload";
+import { conferma } from "../lib/conferma";
 
 const CATEGORIE = [
   "Edile", "Elettricista", "Idraulico", "Illuminotecnica", "Falegnameria",
@@ -223,7 +225,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
       const nome = v.parent_id ? (v.note || "Extra") : (v.fornitore || "questo preventivo");
       const msg = `Togliere "${nome}" dagli accettati?`
         + (nPag > 0 ? `\n\nHa ${nPag} pagament${nPag === 1 ? "o registrato" : "i registrati"} (${currency(pagatoByVoce[v.id] || 0)}): non verranno cancellati, ma non saranno conteggiati finché il preventivo non viene accettato di nuovo.` : "");
-      if (!window.confirm(msg)) return;
+      if (!(await conferma(msg))) return;
     }
     const { error } = await supabase.from("capex_voci").update({ accettato: !v.accettato, updated_at: new Date().toISOString() }).eq("id", v.id);
     if (error) { showToast("Errore: " + error.message); return; }
@@ -390,7 +392,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
               const matches = CATEGORIE.filter(c => c.toLowerCase().includes(q));
               if (matches.length === 0) return null;
               return (
-                <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 200, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: 'hidden', maxHeight: 220, overflowY: 'auto' }}>
+                <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 200, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: 'hidden', maxHeight: 220, overflowY: 'auto' }}>
                   {matches.map(c => (
                     <button key={c} type="button"
                       onMouseDown={() => { setForm(p => ({ ...p, categoria: c })); setCatFocus(false); }}
@@ -426,7 +428,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
             <button onClick={resetForm} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 16px', cursor: 'pointer' }}>Annulla</button>
           )}
           <button onClick={handleSaveVoce} disabled={saving} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
-            {saving ? "Salvataggio..." : editingId ? "Aggiorna" : extraParent ? "Aggiungi extra" : "Aggiungi preventivo"}
+            <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : extraParent ? "Aggiungi extra" : "Aggiungi preventivo"}</ProgressLabel>
           </button>
         </div>
       </div>

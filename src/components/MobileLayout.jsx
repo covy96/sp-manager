@@ -383,6 +383,14 @@ export default function MobileLayout({ session, children }) {
 
       {/* ── TAB BAR ── */}
       <nav style={{ position:'fixed', bottom:0, left:0, right:0, zIndex:40, height:64, background:T.surface, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, borderTop:`0.5px solid ${T.border}`, display:'flex', alignItems:'stretch', paddingBottom:'env(safe-area-inset-bottom)', transition:'background 0.2s, border-color 0.2s' }}>
+        {/* Indicatore che scivola da un tab all'altro */}
+        {(() => {
+          const idx = TAB_ITEMS.findIndex(item => item.path ? loc.pathname.startsWith(item.path) : menuOpen);
+          const n = TAB_ITEMS.length;
+          return (
+            <div aria-hidden style={{ position:'absolute', top:0, left:`calc(${(Math.max(idx,0) + 0.5) * 100 / n}% - 14px)`, width:28, height:2.5, background:T.navy, borderRadius:'0 0 2px 2px', opacity: idx >= 0 ? 1 : 0, transition:'left 340ms var(--ease-spring), opacity 150ms ease', pointerEvents:'none' }}/>
+          );
+        })()}
         {TAB_ITEMS.map(item=>{
           const isActive = item.path ? loc.pathname.startsWith(item.path) : menuOpen;
           return (
@@ -390,10 +398,6 @@ export default function MobileLayout({ session, children }) {
               if (item.path===null) { setMenuOpen(!menuOpen); }
               else { navigate(item.path); setMenuOpen(false); }
             }} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4, background:'none', border:'none', cursor:'pointer', color:isActive ? T.navy : T.muted, transition:'color 0.15s', position:'relative', minHeight:44 }}>
-              {/* Active indicator */}
-              {isActive && (
-                <div style={{ position:'absolute', top:0, left:'50%', transform:'translateX(-50%)', width:28, height:2.5, background:T.navy, borderRadius:'0 0 2px 2px' }}/>
-              )}
               <Icon d={ICONS[item.icon]} size={22}/>
               <span style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.04em', textTransform:'uppercase', fontWeight: isActive ? 600 : 400 }}>{item.label}</span>
             </button>
