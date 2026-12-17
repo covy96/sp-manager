@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ProgressLabel from "./ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import BodyPortal from "./BodyPortal";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
@@ -672,6 +672,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
   return (
     <>
       {/* ── WIDGET ─────────────────────────────────────────────── */}
+      {tool.inline ? <ToolPill tool={tool} label="Pratiche" /> : (
       <button {...tool.pillProps} onClick={() => setListOpen(true)} style={{
         display:"flex", alignItems:"center", gap:8,
         border:`0.5px solid ${T.navy}`, borderRadius:T.radiusSm,
@@ -686,6 +687,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
           : <span style={{ ...mono, fontSize:10, color:T.muted }}>+ Aggiungi</span>
         }
       </button>
+      )}
       <BodyPortal>
 
       {/* ── MODAL LISTA ────────────────────────────────────────── */}

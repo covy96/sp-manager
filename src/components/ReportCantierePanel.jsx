@@ -3,7 +3,7 @@ import GlidePills from "./GlidePills";
 import Toggle from "./Toggle";
 import ProgressLabel from "./ProgressLabel";
 import { jsPDF } from "jspdf";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import autoTable from "jspdf-autotable";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
@@ -822,7 +822,8 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   };
 
   // ── WIDGET ────────────────────────────────────────────────────────
-  const widget = (
+  const widget = (<>
+    {tool.inline ? <ToolPill tool={tool} label="Report" /> : (
     <button {...tool.pillProps} onClick={()=>setOpen(true)} style={{
       display:'flex', alignItems:'center', gap:8,
       border:`0.5px solid ${reports.length > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
@@ -834,7 +835,8 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
         ? <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding:'1px 6px' }}>{reports.length}</span>
         : <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>+ Crea</span>}
     </button>
-  );
+    )}
+  </>);
 
   // ── MODAL ─────────────────────────────────────────────────────────
   const modal = (

@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import ProgressLabel from "./ProgressLabel";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -299,7 +299,8 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
 
   // ── PILL ───────────────────────────────────────────────────────────
   const hasData = voci.length > 0;
-  const widget = (
+  const widget = (<>
+    {tool.inline ? <ToolPill tool={tool} label="Capex" onClick={() => { setModalOpen(true); setConfirmDelete(null); }} /> : (
     <button {...tool.pillProps} onClick={() => { setModalOpen(true); setConfirmDelete(null); }} style={{
       display: 'flex', alignItems: 'center', gap: 8,
       border: `1px solid ${hasData ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
@@ -317,7 +318,8 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
         <span style={{ ...mono, fontSize: 10, color: T.muted }}>+ Aggiungi</span>
       )}
     </button>
-  );
+    )}
+  </>);
 
   // ── Riga preventivo ──────────────────────────────────────────────────
   const renderRigaPreventivo = (v, isExtra = false) => {

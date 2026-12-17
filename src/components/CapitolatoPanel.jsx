@@ -4,7 +4,7 @@ import GlidePills from "./GlidePills";
 import Toggle from "./Toggle";
 import { supabase } from "../lib/supabase";
 import BodyPortal from "./BodyPortal";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import RichTextEditor, { RichText } from "./RichTextEditor";
 import { richToPlain } from "../lib/richText";
 import { useTheme } from "../contexts/ThemeContext";
@@ -629,6 +629,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
 
   return (
     <>
+      {tool.inline ? <ToolPill tool={tool} label="Capitolato" /> : (
       <button {...tool.pillProps} onClick={() => setOpen(true)} style={{
         display: "flex", alignItems: "center", gap: 8, height: 34, padding: "0 16px",
         border: `0.5px solid ${versCount > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
@@ -640,6 +641,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
           ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{versCount}</span>
           : <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>+ Apri</span>}
       </button>
+      )}
       <BodyPortal>
 
       <ToolModal tool={tool}

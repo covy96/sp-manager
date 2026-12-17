@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
@@ -128,6 +128,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
 
   return (
     <>
+      {tool.inline ? <ToolPill tool={tool} label="Documenti" /> : (
       <button {...tool.pillProps} onClick={() => setOpen(true)} style={{
         display: "flex", alignItems: "center", gap: 8, height: 34, padding: "0 16px",
         border: `0.5px solid ${count > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
@@ -139,6 +140,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
           ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{count}</span>
           : <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>+ Apri</span>}
       </button>
+      )}
       <ToolModal tool={tool}
           overlayStyle={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}
           overlayProps={{ onClick: () => setOpen(false) }}
@@ -160,7 +162,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
               ) : count === 0 ? (
                 <div style={{ textAlign: "center", marginTop: 40, color: T.muted, fontFamily: mono, fontSize: 12 }}>Nessun documento per questo progetto.</div>
               ) : (
-                <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
+                <div style={{ maxWidth: tool.inline ? "none" : 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
                   {gruppi.filter((g) => g.items.length > 0).map((g) => (
                     <div key={g.key}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>

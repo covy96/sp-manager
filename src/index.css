@@ -411,41 +411,61 @@ h1, h2 { letter-spacing: -0.02em; line-height: 1.15; }
 .asm-seg > button:active { transform: none !important; }
 .asm-seg-thumb { border-radius: 7px !important; }
 
-/* ── Schermata progetto: barra strumenti uniforme ─────────────────
-   I pannelli (Pratiche, Documenti, Capitolato…) hanno ciascuno il proprio
-   pulsante con stili inline diversi: qui li uniformiamo in "pillole"
-   della stessa altezza, su un'unica riga scorrevole su mobile. */
+/* ── Schermata progetto: barra strumenti come segmented control ─────
+   Attività, Pratiche, Documenti… sono segmenti di un'unica barra grigia
+   (come in Analisi → Statistiche); il pollice bianco lo disegna GlidePills
+   e scivola sul segmento scelto. Scorre in orizzontale se non ci sta. */
 .pd-tools {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+  gap: 0;
+  border-radius: 9px;
+  background: rgba(118,118,128,0.12);
   /* contesto di impilamento proprio: la barra non sale mai sopra i modali */
   position: relative;
   z-index: 0;
 }
+.pd-tools::-webkit-scrollbar { display: none; }
+.dark .pd-tools, [data-theme="dark"] .pd-tools { background: rgba(118,118,128,0.24); }
 .pd-tools > button {
-  height: 34px !important;
-  padding: 0 14px !important;
-  border-radius: 999px !important;
-  border: 0.5px solid var(--border-md) !important;
-  background: var(--surface) !important;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-  white-space: nowrap;
+  position: relative;
   flex-shrink: 0;
-  transition: transform 0.12s var(--ease-apple, ease), background 0.15s;
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink, #1c1c1e);
+  opacity: 0.72;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.12s var(--ease-apple, ease);
 }
-.pd-tools > button:hover { background: var(--navy-light) !important; }
-.pd-tools > button:active { transform: scale(0.97); }
+.pd-tools > button:hover { opacity: 1; }
+.pd-tools > button:active { transform: scale(0.96); }
+.pd-tools > button[data-glide-active="true"] { opacity: 1; font-weight: 600; }
+/* divisori sottili tra segmenti non scelti */
+.pd-tools > button + button::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 9px; bottom: 9px;
+  width: 1px;
+  background: rgba(60,60,67,0.22);
+  transition: opacity 0.2s;
+}
+.pd-tools > button[data-glide-active="true"]::before,
+.pd-tools > button[data-glide-active="true"] + button::before { opacity: 0; }
 @media (max-width: 767px) {
-  .pd-tools {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin-left: -16px;
-    margin-right: -16px;
-    padding: 2px 16px 4px;
-    scrollbar-width: none;
-  }
-  .pd-tools::-webkit-scrollbar { display: none; }
+  .pd-tools > button { padding: 0 14px; font-size: 13px; }
 }
 /* Righe task: evidenziazione al passaggio, azione "+" visibile solo in hover su desktop */
 .pd-row { transition: background 0.12s; }
@@ -619,21 +639,6 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
 @keyframes asm-cal-in-next { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes asm-cal-in-prev { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 
-/* Pill attiva della barra strumenti: lo sfondo blu lo disegna GlidePills
-   (scivola da una pill all'altra), qui solo testo bianco e niente bordo. */
-.pd-tools > button[data-glide-active="true"],
-.pd-tools > button[data-glide-active="true"]:hover {
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-.pd-tools > button[data-glide-active="true"],
-.pd-tools > button[data-glide-active="true"] * {
-  color: #fff !important;
-  border-color: rgba(255,255,255,0.55) !important;
-  transition: color 0.2s ease;
-}
-.pd-tools > button[data-glide-active="true"] .pd-tool-count { opacity: 0.8; }
 /* lo strumento scelto entra con una leggera dissolvenza */
 .pd-tool-sheet { animation: pdToolIn 0.32s var(--ease-spring, ease) both; }
 @keyframes pdToolIn {
@@ -641,4 +646,3 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
   to   { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pd-tool-sheet { animation: none; } }
-.pd-tools > button[data-glide-active="true"] span[style*="background"] { background: rgba(255,255,255,0.22) !important; }

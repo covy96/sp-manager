@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from '../contexts/ThemeContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscKey } from '../hooks/useEscKey';
@@ -25,6 +25,7 @@ export default function CommessePanel({ commesse = [] }) {
 
   return (
     <>
+      {tool.inline ? <ToolPill tool={tool} label="Commesse" /> : (
       <button {...tool.pillProps} onClick={()=>setModalOpen(true)} style={{
         display:'flex', alignItems:'center', gap:8, height:34, padding:'0 16px',
         border:`0.5px solid ${senzaImporto.length > 0 ? '#b45309' : T.borderMd}`,
@@ -41,6 +42,7 @@ export default function CommessePanel({ commesse = [] }) {
           <span title={`${senzaImporto.length} commessa senza importo`} style={{ color:'#b45309', fontSize:12, lineHeight:1 }}>⚠</span>
         )}
       </button>
+      )}
       <ToolModal tool={tool}
           overlayStyle={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.5)', padding:16 }}
           cardStyle={{ width:'100%', maxWidth:560, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:24, maxHeight:'85vh', overflowY:'auto' }}>

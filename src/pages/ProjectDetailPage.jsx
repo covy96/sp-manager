@@ -1054,14 +1054,9 @@ export default function ProjectDetailPage() {
           lo strumento qui sotto (niente popup), con lo sfondo che scivola. */}
       <ProjectToolsProvider active={activeTool} setActive={setActiveTool} slot={toolSlot}>
       <GlidePills className="pd-tools" style={{ marginBottom: 16 }}
-        pillStyle={{ background: T.navy, borderRadius: 999, boxShadow: '0 2px 8px rgba(19,49,92,0.25)' }}>
-        <button type="button" data-glide-active={activeTool === TOOL_ATTIVITA ? "true" : "false"} aria-pressed={activeTool === TOOL_ATTIVITA}
-          onClick={() => setActiveTool(TOOL_ATTIVITA)}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', color: T.ink, fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 600 }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
-          Attività
-          <span className="pd-tool-count" style={{ fontSize: 10, color: T.muted, fontWeight: 500, letterSpacing: '0.02em' }}>{taskStats.done}/{taskStats.total}</span>
-        </button>
+        pillStyle={{ background: isDark ? '#636366' : '#ffffff', borderRadius: 7, boxShadow: isDark ? '0 3px 8px rgba(0,0,0,0.25), 0 1px 1px rgba(0,0,0,0.2)' : '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(0,0,0,0.04)' }}>
+        <button type="button" role="tab" data-glide-active={activeTool === TOOL_ATTIVITA ? "true" : "false"} aria-pressed={activeTool === TOOL_ATTIVITA}
+          onClick={() => setActiveTool(TOOL_ATTIVITA)}>Attività</button>
         <PraticaEdiliziaPanel projectId={id} studioId={studioId} commesse={commesseProgetto.filter(c => !c.archived)} autoOpenForm={autoOpenPratica} openSignal={docOpenReq.type === "pratiche" ? docOpenReq.n : 0} />
         <DocumentiPanel projectId={id} studioId={studioId} project={project} commesse={commesseProgetto} onOpen={openDoc} />
         <CapitolatoPanel projectId={id} studioId={studioId} project={project} openSignal={docOpenReq.type === "capitolati" ? docOpenReq.n : 0} />

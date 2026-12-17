@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import BodyPortal from "./BodyPortal";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
@@ -229,7 +229,8 @@ export default function AnagraficaPanel({ projectId, studioId }) {
   };
 
   // ── WIDGET COMPATTO ──────────────────────────────────────────────
-  const widget = (
+  const widget = (<>
+    {tool.inline ? <ToolPill tool={tool} label="Anagrafica" onClick={() => { if (!modalOpen) { setEditingId(null); setForm(EMPTY_FORM); setConfirmDelete(null); } setModalOpen(true); }} /> : (
     <button {...tool.pillProps} onClick={() => { if (!modalOpen) { setEditingId(null); setForm(EMPTY_FORM); setConfirmDelete(null); } setModalOpen(true); }} style={{
       display: 'flex', alignItems: 'center', gap: 8,
       border: `1px solid ${contacts.length > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
@@ -249,7 +250,8 @@ export default function AnagraficaPanel({ projectId, studioId }) {
         </span>
       )}
     </button>
-  );
+    )}
+  </>);
 
   // ── MODAL ────────────────────────────────────────────────────────
   const modal = (

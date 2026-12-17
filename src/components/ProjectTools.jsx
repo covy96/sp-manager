@@ -88,3 +88,12 @@ export function ToolModal({ tool, overlayStyle, overlayProps, cardStyle, cardPro
     </BodyPortal>
   );
 }
+
+/** Segmento della barra strumenti (in linea): solo il nome, come in Analisi. */
+export function ToolPill({ tool, label, onClick, title }) {
+  return (
+    <button type="button" role="tab" title={title} {...tool.pillProps} onClick={onClick ?? (() => tool.setOpen(true))}>
+      {label}
+    </button>
+  );
+}

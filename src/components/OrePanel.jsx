@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "../lib/supabase";
-import { useProjectTool, ToolModal } from "./ProjectTools";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from "../contexts/ThemeContext";
 import { formatOre } from "../lib/utils";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
@@ -226,6 +226,7 @@ export default function OrePanel({ projectId, studioId, projectName }) {
   return (
     <>
       {/* Trigger */}
+      {tool.inline ? <ToolPill tool={tool} label="Ore" onClick={() => { if (!open) loadEntries(); setOpen(true); }} /> : (
       <button
         {...tool.pillProps}
         onClick={() => { if (!open) loadEntries(); setOpen(true); }}
@@ -242,6 +243,7 @@ export default function OrePanel({ projectId, studioId, projectName }) {
         </svg>
         {loading ? "…" : `${formatOre(totalOre)} h`}
       </button>
+      )}
       <ToolModal tool={tool}
           overlayProps={{ onClick: () => setOpen(false) }}
           overlayStyle={{
