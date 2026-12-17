@@ -4,6 +4,7 @@ import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
+import { numeroNuovaFattura } from "../lib/numerazioneDocumenti";
 import { supabase } from "../lib/supabase";
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -143,6 +144,11 @@ export default function FatturePage() {
     const scad = new Date(); scad.setDate(scad.getDate()+60);
     setForm({ numero_fattura:'', commessa_id:'', data_emissione:today, termini_pagamento:60, data_scadenza:scad.toISOString().slice(0,10), importo_totale:'', note:'', numero_fattura_fiscale:'' });
     setFormError(''); setModalOpen(true);
+    // N° proposto (modificabile): successivo all'ultima fattura creata.
+    supabase.from("fatture").select("numero_fattura, numero_fattura_fiscale, data_emissione, created_at").eq("studio", studioId).then(({ data }) => {
+      const numero = numeroNuovaFattura(proformeTutte, data || [], today);
+      if (numero) setForm(f => (f.numero_fattura ? f : { ...f, numero_fattura: numero }));
+    });
   };
 
   const openEdit = (f) => {
