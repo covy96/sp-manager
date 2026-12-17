@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { usePermissions } from "../hooks/usePermissions";
 import { usePlan } from "../hooks/usePlan";
@@ -11,6 +12,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { useEscKey } from "../hooks/useEscKey";
 import SlidingTabs from "../components/SlidingTabs";
 import { useToast } from "../contexts/ToastContext";
+import Toggle from "../components/Toggle";
 
 // ── COLORI / HELPERS ─────────────────────────────────────────────
 const PREDEFINED_COLORS = ["#13315C","#1a6b3c","#7c3aed","#b45309","#be185d","#0e7490","#0a84ff","#30d158","#ff9f0a","#ff453a","#bf5af2","#64d2ff"];
@@ -500,13 +502,7 @@ export default function TeamPage() {
                           Riceve un avviso quando un'offerta è ancora in attesa dopo 30 e 60 giorni, e la vede in Dashboard.
                         </div>
                       </div>
-                      <button type="button" role="switch" aria-checked={on} aria-label="Avvisi offerte in attesa"
-                        disabled={!!savingAlert} onClick={() => toggleAlertOfferte(selectedMember)}
-                        style={{ position:'relative', width:44, height:26, borderRadius:13, flexShrink:0, border:'none', padding:0,
-                          background: on ? T.navy : T.borderMd, cursor: savingAlert ? 'wait' : 'pointer',
-                          opacity: savingAlert ? 0.6 : 1, transition:'background 0.2s' }}>
-                        <span style={{ position:'absolute', top:3, left: on ? 21 : 3, width:20, height:20, borderRadius:'50%', background:'#fff', boxShadow:'0 1px 3px rgba(0,0,0,0.25)', transition:'left 0.2s' }} />
-                      </button>
+                      <Toggle checked={on} label="Avvisi offerte in attesa" busy={!!savingAlert} onChange={() => toggleAlertOfferte(selectedMember)} />
                     </div>
                   );
                 })()}
@@ -579,7 +575,7 @@ export default function TeamPage() {
                               <div style={{ display:'flex', gap:6 }}>
                                 <button onClick={handleRemoveUser} disabled={removing}
                                   style={{ background:'#ff453a', color:'#fff', border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:removing ? 'not-allowed' : 'pointer', opacity:removing ? 0.6 : 1 }}>
-                                  {removing ? "Rimozione..." : "Sì, elimina"}
+                                  <ProgressLabel busy={removing} busyLabel="Rimozione">Sì, elimina</ProgressLabel>
                                 </button>
                                 <button onClick={() => setConfirmRemove(false)}
                                   style={{ background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>
@@ -591,7 +587,7 @@ export default function TeamPage() {
                           {!confirmRemove && (
                             <button onClick={handleSaveRole} disabled={saving || editRole === selectedMember.role_internal}
                               style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving || editRole === selectedMember.role_internal ? 'not-allowed' : 'pointer', opacity:saving || editRole === selectedMember.role_internal ? 0.5 : 1 }}>
-                              {saving ? "Salvataggio..." : "Salva ruolo"}
+                              <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva ruolo</ProgressLabel>
                             </button>
                           )}
                         </div>
@@ -655,7 +651,7 @@ export default function TeamPage() {
                           )}
                           <button onClick={handleSavePerms} disabled={saving}
                             style={{ marginLeft:'auto', background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving ? 'not-allowed' : 'pointer', opacity:saving ? 0.5 : 1 }}>
-                            {saving ? "Salvataggio..." : "Salva permessi"}
+                            <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva permessi</ProgressLabel>
                           </button>
                         </div>
                       )}
@@ -687,7 +683,7 @@ export default function TeamPage() {
                       <div style={{ display:'flex', justifyContent:'flex-end', paddingTop:4 }}>
                         <button onClick={handleSaveProfilo} disabled={saving}
                           style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving ? 'not-allowed' : 'pointer', opacity:saving ? 0.5 : 1, borderRadius:T.radiusSm }}>
-                          {saving ? "Salvataggio..." : "Salva profilo"}
+                          <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva profilo</ProgressLabel>
                         </button>
                       </div>
                     </div>
@@ -717,7 +713,7 @@ export default function TeamPage() {
                       <div style={{ display:'flex', justifyContent:'flex-end' }}>
                         <button onClick={handleSaveColor} disabled={saving || editColor === selectedMember.color}
                           style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving || editColor === selectedMember.color ? 'not-allowed' : 'pointer', opacity:saving || editColor === selectedMember.color ? 0.5 : 1 }}>
-                          {saving ? "Salvataggio..." : "Salva colore"}
+                          <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva colore</ProgressLabel>
                         </button>
                       </div>
                     </div>
@@ -762,7 +758,7 @@ export default function TeamPage() {
               <div style={{ height:'0.5px', background:T.border, margin:'4px 0' }}/>
               <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
                 <BtnGhost onClick={() => setModalOpen(false)} disabled={saving}>Annulla</BtnGhost>
-                <BtnPrimary type="submit" disabled={saving}>{saving ? "Salvataggio..." : "Salva"}</BtnPrimary>
+                <BtnPrimary type="submit" disabled={saving}><ProgressLabel busy={saving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary>
               </div>
             </form>
           </div>

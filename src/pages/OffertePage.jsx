@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
+import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
@@ -9,10 +11,11 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { usePermissions } from "../hooks/usePermissions";
 import OffertaDocumentPanel from "../components/OffertaDocumentPanel";
-import { duplicaOfferta } from "../lib/offertaDuplica";
+import { duplicaOfferta, proponiNumeroNuovaOfferta } from "../lib/offertaDuplica";
 import { rateCommessaDaPagamento } from "../lib/offertaTemplate";
 import { ordinaOfferte } from "../lib/offertaModel";
 import SlidingTabs from "../components/SlidingTabs";
+import { conferma } from "../lib/conferma";
 
 const ORDINE_KEY = "asm_offerte_ordine";
 function leggiOrdine() {
@@ -374,7 +377,7 @@ export default function OffertePage() {
   };
 
   const handleRifiuta = async (offerta) => {
-    if (!confirm(`Rifiutare l'offerta "${offerta.nome_offerta}"?`)) return;
+    if (!(await conferma(`Rifiutare l'offerta "${offerta.nome_offerta}"?`))) return;
     await supabase.from("offerte").update({ stato:'rifiutata' }).eq("id",offerta.id);
     showToast("Offerta rifiutata", "success");
     await loadData();
@@ -383,6 +386,18 @@ export default function OffertePage() {
   const handleRipristina = async (offerta) => {
     await supabase.from("offerte").update({ stato:'offerta' }).eq("id",offerta.id);
     await loadData();
+  };
+
+  // Numero proposto per la nuova offerta (successivo all'offerta più recente),
+  // calcolato all'apertura della scelta e modificabile nei form.
+  const [numeroProposto, setNumeroProposto] = useState("");
+  const apriNuovaOfferta = () => {
+    setChoiceOpen(true);
+    proponiNumeroNuovaOfferta(studioId).then((n) => {
+      setNumeroProposto(n);
+      // Aggiorna il form rapido se vuoto o con la proposta precedente (non tocca un numero scritto a mano).
+      if (n) setForm((p) => (!p.numero_offerta || p.numero_offerta === numeroProposto ? { ...p, numero_offerta: n } : p));
+    });
   };
 
   const [duplicandoId, setDuplicandoId] = useState(null);
@@ -396,7 +411,7 @@ export default function OffertePage() {
   };
 
   const handleElimina = async (offerta) => {
-    if (!confirm(`Spostare "${offerta.nome_offerta}" nel cestino?`)) return;
+    if (!(await conferma(`Spostare "${offerta.nome_offerta}" nel cestino?`))) return;
     const { error } = await supabase.rpc('elimina_offerta', { p_offerta_id: offerta.id });
     if (error) { showToast('Errore: ' + error.message); return; }
     showToast("Offerta eliminata", "success");
@@ -495,7 +510,7 @@ export default function OffertePage() {
             <option value={0}>Tutti gli anni</option>
             {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
           </select>
-          {canManage && <button onClick={()=>setChoiceOpen(true)} style={{ background:T.navy, color:'#EEF1F6', border:'none', borderRadius:T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 20px', cursor:'pointer', whiteSpace:'nowrap' }}>
+          {canManage && <button onClick={apriNuovaOfferta} style={{ background:T.navy, color:'#EEF1F6', border:'none', borderRadius:T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 20px', cursor:'pointer', whiteSpace:'nowrap' }}>
             + Nuova offerta
           </button>}
         </div>
@@ -538,7 +553,7 @@ export default function OffertePage() {
           <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'56px 32px', textAlign:'center', gridColumn:'1/-1', borderRadius:T.radius, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
             <div style={{ fontSize:32, opacity:0.25 }}>📄</div>
             <div style={{ ...mono, fontSize:11, color:T.muted }}>{searchQuery ? `Nessuna offerta trovata per "${searchQuery}".` : 'Nessuna offerta trovata'}</div>
-            {!searchQuery && canManage && <button onClick={()=>setChoiceOpen(true)} style={{ marginTop:4, background:T.navy, color:T.bg, border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>+ Nuova offerta</button>}
+            {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ marginTop:4, background:T.navy, color:T.bg, border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>+ Nuova offerta</button>}
           </div>
         ) : visibili.map(o => {
           const st = STATI[o.stato]||STATI.offerta;
@@ -579,7 +594,7 @@ export default function OffertePage() {
                 </button>
                 {canManage && (
                   <button onClick={()=>handleDuplica(o)} disabled={!!duplicandoId} title="Duplica offerta: crea una copia modificabile con le stesse voci" style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.borderMd}`, background:'transparent', color:T.ink, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:duplicandoId?'wait':'pointer', lineHeight:1, opacity:duplicandoId===o.id?0.5:1 }}>
-                    {duplicandoId===o.id ? '…' : 'Duplica'}
+                    <ProgressLabel busy={duplicandoId===o.id}>Duplica</ProgressLabel>
                   </button>
                 )}
                 {o.stato==='offerta' && canManage && <>
@@ -624,6 +639,7 @@ export default function OffertePage() {
       {docCreateOpen && (
         <OffertaDocumentPanel
           mode="create"
+          numeroIniziale={numeroProposto}
           studio={studio}
           progetti={progetti}
           globalContacts={globalContacts}
@@ -757,7 +773,7 @@ export default function OffertePage() {
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:20, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
               <button onClick={()=>setLinkProg(null)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Salta</button>
               <button onClick={collegaProgetto} disabled={!linkMode || linkSaving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:(!linkMode||linkSaving)?'not-allowed':'pointer', opacity:(!linkMode||linkSaving)?0.5:1 }}>
-                {linkSaving ? 'Collego…' : 'Collega progetto'}
+                <ProgressLabel busy={linkSaving} busyLabel="Collego">Collega progetto</ProgressLabel>
               </button>
             </div>
           </div>
@@ -801,7 +817,7 @@ export default function OffertePage() {
                     onBlur={() => setTimeout(()=>setClientSuggestions([]), 150)}
                   />
                   {clientSuggestions.length > 0 && (
-                    <div style={{ position:'absolute', left:0, right:0, top:'100%', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, boxShadow:T.shadowMd, zIndex:50, maxHeight:200, overflowY:'auto' }}>
+                    <div className="asm-menu asm-menu-t" style={{ position:'absolute', left:0, right:0, top:'100%', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, boxShadow:T.shadowMd, zIndex:50, maxHeight:200, overflowY:'auto' }}>
                       {clientSuggestions.map(c => (
                         <button key={c.id} type="button" onMouseDown={() => { setForm(p=>({...p,cliente:c.full_name})); setClientSuggestions([]); }}
                           style={{ display:'block', width:'100%', padding:'10px 12px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontSize:13, color:T.ink, fontFamily:"var(--font-ui)" }}>
@@ -820,9 +836,8 @@ export default function OffertePage() {
                 </div>
                 {/* Toggle crea progetto */}
                 <div style={{ gridColumn:'span 2', display:'flex', alignItems:'center', gap:10 }}>
-                  <input type="checkbox" id="creaProgetto" checked={form.creaProgetto||false}
-                    onChange={e=>setForm(p=>({...p,creaProgetto:e.target.checked, project_id:''}))}
-                    style={{ accentColor:T.navy, width:14, height:14 }}/>
+                  <Toggle size="sm" id="creaProgetto" checked={form.creaProgetto||false}
+                    onChange={v=>setForm(p=>({...p,creaProgetto:v, project_id:''}))}/>
                   <label htmlFor="creaProgetto" style={{ ...mono, fontSize:11, color:T.ink, cursor:'pointer' }}>
                     Crea nuovo progetto per questa offerta
                   </label>
@@ -967,7 +982,7 @@ export default function OffertePage() {
               <div style={{ display:'flex', justifyContent:'flex-end', gap:10, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
                 <button type="button" onClick={()=>setModalOpen(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
                 <button type="submit" disabled={saving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving?'not-allowed':'pointer', opacity:saving?0.6:1 }}>
-                  {saving?'Salvataggio...':'Crea offerta'}
+                  <ProgressLabel busy={saving} busyLabel="Salvataggio">Crea offerta</ProgressLabel>
                 </button>
               </div>
             </form>
@@ -1009,7 +1024,7 @@ export default function OffertePage() {
             <div style={{ display:'flex', gap:8 }}>
               <button onClick={() => _doCreaNcommessa(true)} disabled={saving}
                 style={{ flex:1, background:T.navy, color:T.bg, border:'none', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
-                {saving ? 'Creazione...' : 'Sì, aggiorna offerta'}
+                <ProgressLabel busy={saving} busyLabel="Creazione">Sì, aggiorna offerta</ProgressLabel>
               </button>
               <button onClick={() => _doCreaNcommessa(false)} disabled={saving}
                 style={{ flex:1, background:'transparent', color:T.ink, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
@@ -1056,9 +1071,8 @@ export default function OffertePage() {
               {!accettaForm.project_id && (
                 <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                    <input type="checkbox" id="creaProgettoAccetta" checked={accettaForm.creaProgetto||false}
-                      onChange={e=>setAccettaForm(p=>({...p,creaProgetto:e.target.checked}))}
-                      style={{ accentColor:T.navy, width:14, height:14 }}/>
+                    <Toggle size="sm" id="creaProgettoAccetta" checked={accettaForm.creaProgetto||false}
+                      onChange={v=>setAccettaForm(p=>({...p,creaProgetto:v}))}/>
                     <label htmlFor="creaProgettoAccetta" style={{ ...mono, fontSize:11, color:T.ink, cursor:'pointer' }}>
                       Crea nuovo progetto per questa commessa
                     </label>
@@ -1154,7 +1168,7 @@ export default function OffertePage() {
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10, padding:'16px 28px', borderTop:`0.5px solid ${T.border}`, flexShrink:0 }}>
               <button onClick={()=>setAccettaModal(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
               <button onClick={handleConfermaAccetta} disabled={saving} style={{ background:T.green, border:'none', color:'#fff', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer', opacity:saving?0.6:1 }}>
-                {saving?'Creazione...':'Crea commessa →'}
+                <ProgressLabel busy={saving} busyLabel="Creazione">Crea commessa →</ProgressLabel>
               </button>
             </div>
           </div>

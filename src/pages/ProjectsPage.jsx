@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
+import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from '../contexts/ThemeContext';
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
@@ -10,6 +12,7 @@ import { supabase } from "../lib/supabase";
 import { formatOre } from "../lib/utils";
 import { useEscKey } from "../hooks/useEscKey";
 import LinkedCommesseField from "../components/LinkedCommesseField";
+import { conferma } from "../lib/conferma";
 
 // ── HELPERS ──────────────────────────────────────────────────────
 function getInitials(name) {
@@ -200,7 +203,7 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
           color: T.muted, fontSize: 18, lineHeight: 1, padding: '2px 6px',
         }}>···</button>
         {menuOpen && (
-          <div style={{
+          <div className="asm-menu" style={{
             position: 'absolute', right: 0, top: '100%',
             background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
             border: `1px solid ${T.glassBorder}`, borderRadius: 12,
@@ -313,7 +316,7 @@ export function ProjectForm({ data, onChange, teamMembers, serviceTemplates, glo
         <FieldLabel>Cliente *</FieldLabel>
         <Input value={data.client} onChange={onChange('client')} required autoComplete="off" />
         {clientSuggestions?.length > 0 && (
-          <div style={{
+          <div className="asm-menu asm-menu-t" style={{
             position: 'absolute', left: 0, right: 0, top: '100%',
             background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 40,
           }}>
@@ -355,9 +358,8 @@ export function ProjectForm({ data, onChange, teamMembers, serviceTemplates, glo
         </ScrollBox>
         {(isPro || isStudio) && (
           <div style={{ display:'flex', alignItems:'center', gap:10, marginTop:8 }}>
-            <input type="checkbox" id="gantt_enabled" checked={!!data.gantt_enabled}
-              onChange={onGanttChange}
-              style={{ accentColor: T.navy, width:14, height:14 }}/>
+            <Toggle size="sm" id="gantt_enabled" checked={!!data.gantt_enabled}
+              onChange={v => onGanttChange({ target: { checked: v } })}/>
             <label htmlFor="gantt_enabled" style={{ fontFamily:"var(--font-label)", fontSize:11, color: T.ink, cursor:'pointer' }}>
               Abilita Gantt per questo progetto
             </label>
@@ -739,7 +741,7 @@ export default function ProjectsPage() {
   const openArchiveModal = (project, e) => { e.stopPropagation(); setProjectToArchive(project); setArchiveModalOpen(true); };
 
   const handleDeleteProject = async (project) => {
-    if (!window.confirm(`Eliminare il progetto "${project.name}"? Verrà spostato nel cestino.`)) return;
+    if (!(await conferma(`Eliminare il progetto "${project.name}"? Verrà spostato nel cestino.`))) return;
     const { error } = await supabase.rpc('elimina_progetto', { p_project_id: project.id });
     if (error) { showToast('Errore: ' + error.message); return; }
     setProjects(prev => prev.filter(p => p.id !== project.id));
@@ -840,7 +842,7 @@ export default function ProjectsPage() {
               <div ref={filterRef} style={{ position: 'relative' }}>
                 <BtnGhost onClick={() => setFilterOpen(!filterOpen)}>Utenti ({selectedUserIds.length})</BtnGhost>
                 {filterOpen && (
-                  <div style={{ position: 'absolute', left: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
+                  <div className="asm-menu asm-menu-tl" style={{ position: 'absolute', left: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
                     <div style={{ padding: 8, maxHeight: 240, overflowY: 'auto' }}>
                       {teamMembers.map(m => (
                         <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
@@ -891,7 +893,7 @@ export default function ProjectsPage() {
               <div ref={filterRef} style={{ position: 'relative' }}>
                 <BtnGhost onClick={() => setFilterOpen(!filterOpen)}>Utenti ({selectedUserIds.length})</BtnGhost>
                 {filterOpen && (
-                  <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
+                  <div className="asm-menu" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
                     <div style={{ padding: 8, maxHeight: 240, overflowY: 'auto' }}>
                       {teamMembers.map(m => (
                         <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
@@ -987,7 +989,7 @@ export default function ProjectsPage() {
           {modalStep === 2 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 16px', border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.bg }}>
-                <input type="checkbox" checked={formData.createInlineCommessa} onChange={e => setFormData(p => ({ ...p, createInlineCommessa: e.target.checked }))} style={{ accentColor: T.navy, width: 14, height: 14 }} />
+                <Toggle size="sm" checked={formData.createInlineCommessa} onChange={v => setFormData(p => ({ ...p, createInlineCommessa: v }))} />
                 <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, letterSpacing: '0.05em' }}>Crea anche la commessa per questo progetto</span>
               </label>
 
@@ -1044,7 +1046,7 @@ export default function ProjectsPage() {
           <Divider />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <BtnGhost onClick={() => setEditModalOpen(false)} disabled={editLoading}>Annulla</BtnGhost>
-            <BtnPrimary type="submit" disabled={editLoading}>{editLoading ? "Salvataggio..." : "Salva"}</BtnPrimary>
+            <BtnPrimary type="submit" disabled={editLoading}><ProgressLabel busy={editLoading} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary>
           </div>
         </form>
       </Modal>
@@ -1056,7 +1058,7 @@ export default function ProjectsPage() {
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <BtnGhost onClick={() => setArchiveModalOpen(false)} disabled={archiveLoading}>Annulla</BtnGhost>
-          <BtnGhost danger onClick={handleArchiveProject} disabled={archiveLoading}>{archiveLoading ? "Archiviazione..." : "Archivia"}</BtnGhost>
+          <BtnGhost danger onClick={handleArchiveProject} disabled={archiveLoading}><ProgressLabel busy={archiveLoading} busyLabel="Archiviazione">Archivia</ProgressLabel></BtnGhost>
         </div>
       </Modal>
 
@@ -1073,7 +1075,7 @@ export default function ProjectsPage() {
               </p>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <BtnGhost onClick={() => setCommessaArchiveModal(null)} disabled={commessaArchiving}>No, lascia attiva</BtnGhost>
-                <BtnPrimary onClick={handleArchiveCommessa} disabled={commessaArchiving}>{commessaArchiving ? "Archiviazione..." : "Sì, archivia commessa"}</BtnPrimary>
+                <BtnPrimary onClick={handleArchiveCommessa} disabled={commessaArchiving}><ProgressLabel busy={commessaArchiving} busyLabel="Archiviazione">Sì, archivia commessa</ProgressLabel></BtnPrimary>
               </div>
             </>
           ) : (

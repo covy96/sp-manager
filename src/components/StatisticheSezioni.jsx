@@ -6,6 +6,8 @@
  * I calcoli stanno in src/lib/statisticheModel.js.
  */
 import { useEffect, useMemo, useState } from "react";
+import GlidePills from "./GlidePills";
+import Toggle from "./Toggle";
 import { useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { supabase } from "../lib/supabase";
@@ -145,7 +147,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
   const righeFatt = vistaFatt === "cliente" ? fatt.perCliente : fatt.perPrestazione;
   const maxFatt = Math.max(1, ...righeFatt.map(r => r.fatturato));
   const tabBtn = (k, l) => (
-    <button key={k} onClick={() => setVistaFatt(k)} style={{ border: "none", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 999, background: vistaFatt === k ? T.navy : "transparent", color: vistaFatt === k ? "#fff" : T.muted }}>{l}</button>
+    <button key={k} onClick={() => setVistaFatt(k)} style={{ border: "none", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 999, background: "transparent", color: vistaFatt === k ? "#fff" : T.muted, transition: "color 200ms ease" }} data-glide-active={vistaFatt === k}>{l}</button>
   );
 
   return (
@@ -242,7 +244,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1.4fr 1fr", gap: 16, alignItems: "start" }}>
         {/* Fatturato per cliente / prestazione */}
         <Panel T={T} title={`Fatturato per ${vistaFatt === "cliente" ? "cliente" : "prestazione"} — ${periodo}`}
-          right={<div style={{ display: "flex", gap: 2, background: T.surface2, borderRadius: 999, padding: 2 }}>{tabBtn("cliente", "Cliente")}{tabBtn("prestazione", "Prestazione")}</div>}
+          right={<GlidePills style={{ display: "flex", gap: 2, background: T.surface2, borderRadius: 999, padding: 2 }} pillStyle={{ background: T.navy, borderRadius: 999 }}>{tabBtn("cliente", "Cliente")}{tabBtn("prestazione", "Prestazione")}</GlidePills>}
           style={{ overflowX: "auto" }}
           foot={vistaFatt === "prestazione" ? "La quota di ogni proforma è divisa tra le prestazioni dell'offerta accettata collegata alla commessa, in proporzione ai prezzi delle voci." : null}>
           {righeFatt.length === 0
@@ -325,7 +327,7 @@ export function StatOre({ T, studioId, commesse, isMobile }) {
   const righe = soloSfora ? res.righe.filter(r => r.sfora) : res.righe;
   const chk = (val, set, label) => (
     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, cursor: "pointer", whiteSpace: "nowrap" }}>
-      <input type="checkbox" checked={val} onChange={e => set(e.target.checked)} style={{ accentColor: T.navy }} /> {label}
+      <Toggle size="sm" checked={val} onChange={v => set(v)} /> {label}
     </label>
   );
 
@@ -445,7 +447,7 @@ export function StatCantieri({ T, studioId, isMobile }) {
 
       <Panel T={T} title="Cantieri" style={{ overflowX: "auto" }}
         right={<label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, cursor: "pointer" }}>
-          <input type="checkbox" checked={mostraConclusi} onChange={e => setMostraConclusi(e.target.checked)} style={{ accentColor: T.navy }} /> Conclusi
+          <Toggle size="sm" checked={mostraConclusi} onChange={v => setMostraConclusi(v)} /> Conclusi
         </label>}
         foot="Date dall'ultima versione del Gantt di ogni progetto. Avanzamento = tempo trascorso sul totale previsto (il Gantt non registra la % di lavoro fatto). Ultimo report = ultimo report di cantiere.">
         {lista.length === 0

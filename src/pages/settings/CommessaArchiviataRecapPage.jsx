@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useStudio } from "../../hooks/useStudio";
 import { useTheme } from "../../contexts/ThemeContext";
 import { supabase } from "../../lib/supabase";
+import { conferma } from "../../lib/conferma";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT", { style:"currency", currency:"EUR", maximumFractionDigits:2 }).format(Number(v)||0);
@@ -271,7 +272,7 @@ export default function CommessaArchiviataRecapPage() {
       {/* Ripristina */}
       <div style={{ display:'flex', justifyContent:'flex-end', gap:10, paddingTop:8 }}>
         <button onClick={async()=>{
-          if(!confirm('Ripristinare questa commessa?')) return;
+          if(!(await conferma('Ripristinare questa commessa?', { tieni: false }))) return;
           await supabase.from('commesse').update({ archived:false }).eq('id', id);
           navigate('/impostazioni/commesse-archiviate');
         }} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>

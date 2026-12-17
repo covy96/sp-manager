@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../contexts/ToastContext";
@@ -6,13 +7,16 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import {
   resolveTemplate, estraiCampi, compilaTesto, testoOpzionePagamento, testoVoce,
-  rateCommessaDaPagamento, importiD, RATE_D_DEFAULT,
+  rateCommessaDaPagamento, importiD, RATE_D_DEFAULT, etichettaSconto,
 } from "../lib/offertaTemplate";
 import {
   normalizzaDocumento, calcolaTotali, importoSezione, euro, quantitaVoce,
 } from "../lib/offertaModel";
 import { generaOffertaPdf } from "../lib/offertaPdf";
 import { generaOffertaDocx } from "../lib/offertaDocx";
+import CalcoloCompensoModal from "./CalcoloCompensoModal";
+import { useIsMobile } from "../hooks/useIsMobile";
+import { conferma } from "../lib/conferma";
 
 const mono = { fontFamily: "var(--font-label)" };
 
@@ -94,13 +98,18 @@ function CampoInlineMultiriga({ value, onChange, placeholder = "", color, style 
 export default function OffertaDocumentPanel({
   offerta, studio, onClose, onSaved,
   mode = "edit",
+  numeroIniziale = "",
   progetti = [], globalContacts: globalContactsProp = [], serviceTemplates = [], teamMembers = [],
   onCreate, canManage = true,
 }) {
   const { T } = useTheme();
   const showToast = useToast();
   const isCreate = mode === "create";
-  useEscKey(onClose, true);
+  // Popup "Calcola compenso" PM + DL: con il popup aperto Esc chiude solo quello.
+  const [calcoloAperto, setCalcoloAperto] = useState(false);
+  const isMobile = useIsMobile();
+  const chiudiCalcolo = useMemo(() => () => setCalcoloAperto(false), []);
+  useEscKey(calcoloAperto ? chiudiCalcolo : onClose, true);
   useBodyScrollLock(true);
 
   // Template del documento risolto per lo studio (default + override salvati).
@@ -129,6 +138,11 @@ export default function OffertaDocumentPanel({
     numero_offerta: "", data_offerta: new Date().toISOString().slice(0, 10),
     nome_offerta: "", cliente: "", note: "",
   });
+  // Numero proposto (successivo all'offerta più recente): arriva anche dopo
+  // l'apertura, si applica solo se il campo è ancora vuoto.
+  useEffect(() => {
+    if (mode === "create" && numeroIniziale) setAna((p) => (p.numero_offerta ? p : { ...p, numero_offerta: numeroIniziale }));
+  }, [mode, numeroIniziale]);
   const [clientSuggestions, setClientSuggestions] = useState([]);
   const [createError, setCreateError] = useState("");
 
@@ -240,6 +254,21 @@ export default function OffertaDocumentPanel({
   const set = (patch) => setDoc(d => ({ ...d, ...patch }));
   const setDest = (k, v) => setDoc(d => ({ ...d, destinatario: { ...d.destinatario, [k]: v } }));
   const setSez = (sid, patch) => setDoc(d => ({ ...d, sezioni: { ...d.sezioni, [sid]: { ...d.sezioni[sid], ...patch } } }));
+  // Sezioni con il pulsante "Calcola" (stesso popup per entrambe).
+  const SEZ_CALCOLO = { project_management: "pm", direzione_lavori: "dl" };
+  // Salva dal popup: PM e DL entrano come prezzo forfettario (sezioni attivate),
+  // i dati inseriti restano nel documento per riaprire il calcolo.
+  const salvaCalcolo = ({ pm, dl, dati }) => {
+    setDoc(d => {
+      const sezioni = { ...d.sezioni };
+      [["project_management", pm], ["direzione_lavori", dl]].forEach(([sid, val]) => {
+        if (sezioni[sid]) sezioni[sid] = { ...sezioni[sid], attiva: true, prezzo: String(val) };
+      });
+      return { ...d, sezioni, calcoloCompenso: dati };
+    });
+    setCalcoloAperto(false);
+    showToast?.("Compensi PM e DL inseriti nell'offerta", "success");
+  };
   const setVoce = (sid, vid, patch) => setDoc(d => ({
     ...d,
     sezioni: { ...d.sezioni, [sid]: { ...d.sezioni[sid], voci: { ...d.sezioni[sid].voci, [vid]: { ...d.sezioni[sid].voci[vid], ...patch } } } },
@@ -343,7 +372,7 @@ export default function OffertaDocumentPanel({
 
   const eliminaVersione = async (v) => {
     setMenuVer(null);
-    if (!window.confirm(`Eliminare la Versione ${v.n}? L'operazione non è reversibile.`)) return;
+    if (!(await conferma(`Eliminare la Versione ${v.n}? L'operazione non è reversibile.`))) return;
     const nuove = versioni.filter(x => x.n !== v.n);
     const { error } = await supabase.from("offerte").update({ documento_versioni: nuove }).eq("id", offerta.id);
     if (error) { showToast("Errore eliminazione: " + error.message, "error"); return; }
@@ -570,7 +599,7 @@ export default function OffertaDocumentPanel({
                     onChange={e => onClienteChange(e.target.value)}
                     onBlur={() => setTimeout(() => setClientSuggestions([]), 150)} />
                   {clientSuggestions.length > 0 && (
-                    <div style={{ position: "absolute", left: 0, right: 0, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
+                    <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
                       {clientSuggestions.map(c => (
                         <button key={c.id} type="button" onMouseDown={() => { onClienteChange(c.full_name); setClientSuggestions([]); }}
                           style={{ display: "block", width: "100%", padding: "10px 12px", textAlign: "left", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink, fontFamily: "var(--font-ui)" }}>
@@ -614,7 +643,7 @@ export default function OffertaDocumentPanel({
                       <button type="button" onClick={() => setMenuVer(menuVer === v.n ? null : v.n)} title="Altre azioni"
                         style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 16, lineHeight: 1, padding: "2px 4px", flexShrink: 0 }}>⋮</button>
                       {menuVer === v.n && (
-                        <div style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 150 }}>
+                        <div className="asm-menu" style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 150 }}>
                           <button type="button" onClick={() => eliminaVersione(v)}
                             style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", color: T.red, ...mono, fontSize: 11, padding: "10px 12px" }}>
                             Elimina versione
@@ -657,7 +686,7 @@ export default function OffertaDocumentPanel({
                   }}
                   onBlur={() => setTimeout(() => setClienteSugg([]), 150)} />
                 {clienteSugg.length > 0 && (
-                  <div style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 20, background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}>
+                  <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 20, background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}>
                     {clienteSugg.map(c => (
                       <button key={c.id} type="button" onMouseDown={() => { setClienteEdit(c.full_name); setClienteSugg([]); }}
                         style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 12px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink }}>
@@ -774,7 +803,7 @@ export default function OffertaDocumentPanel({
               <input value={ricerca} onChange={e => setRicerca(e.target.value)} placeholder="Cerca voce (es. CILA)…"
                 style={{ ...inputSt, height: 30, padding: "6px 10px", fontSize: 11.5 }} />
               {ricerca.trim().length >= 2 && (
-                <div style={{ position: "absolute", left: 0, right: 0, top: "100%", marginTop: 4, zIndex: 40, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 300, overflowY: "auto" }}>
+                <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", marginTop: 4, zIndex: 40, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 300, overflowY: "auto" }}>
                   {risultatiRicerca.length === 0 ? (
                     <div style={{ ...mono, fontSize: 10, color: T.muted, padding: "10px 12px" }}>Nessuna voce trovata</div>
                   ) : risultatiRicerca.map(r => {
@@ -809,6 +838,15 @@ export default function OffertaDocumentPanel({
                       {sez.modoPrezzo === "voci" ? "prezzo per voce" : "prezzo forfettario"}
                     </div>
                   </div>
+                  {SEZ_CALCOLO[sez.id] && (
+                    <button type="button" onClick={() => setCalcoloAperto(true)} title="Calcola compenso PM e DL (D.M. 17/06/2016)" aria-label="Calcola compenso PM e DL"
+                      style={{ ...mono, fontSize: 9.5, letterSpacing: "0.08em", fontWeight: 600, color: T.navy, background: T.navyLight || T.surface2, border: `1px solid ${T.navy}`, borderRadius: 999, padding: isMobile ? 0 : "5px 10px", width: isMobile ? 30 : "auto", height: isMobile ? 30 : "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="8" y1="11" x2="8" y2="11.01" /><line x1="12" y1="11" x2="12" y2="11.01" /><line x1="16" y1="11" x2="16" y2="11.01" /><line x1="8" y1="15" x2="8" y2="15.01" /><line x1="12" y1="15" x2="12" y2="15.01" /><line x1="16" y1="15" x2="16" y2="18" /><line x1="8" y1="18" x2="12" y2="18" />
+                      </svg>
+                      {!isMobile && "Calcola"}
+                    </button>
+                  )}
                   {sez.modoPrezzo === "forfait" ? (
                     <input type="number" value={cfgS.prezzo} onChange={e => setSez(sez.id, { prezzo: e.target.value })}
                       disabled={!cfgS.attiva} placeholder="€"
@@ -824,6 +862,11 @@ export default function OffertaDocumentPanel({
 
                 {aperta && (
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: `0.5px solid ${T.border}` }}>
+                    {sez.descrizione && (
+                      <div style={{ fontSize: 11.5, color: T.muted, lineHeight: 1.5, whiteSpace: "pre-line", padding: "0 0 8px 24px", borderBottom: `0.5px solid ${T.border}` }}>
+                        {sez.descrizione.replace(/\*\*/g, "")}
+                      </div>
+                    )}
                     {sez.gruppi.map((g, gi) => (
                       <div key={gi} style={{ marginBottom: 10 }}>
                         {g.label && <div style={{ ...mono, fontSize: 9.5, letterSpacing: "0.14em", color: T.muted, marginBottom: 8 }}>{g.label}</div>}
@@ -1042,6 +1085,11 @@ export default function OffertaDocumentPanel({
               <input type="number" min={0} step={0.01} value={doc.scontoFisso} onChange={e => set({ scontoFisso: e.target.value })}
                 style={{ ...inputSt, width: 90, padding: "4px 8px", fontSize: 11.5, textAlign: "right" }} />
             </div>
+            {tot.scontato && (
+              <div style={{ fontSize: 10.5, color: T.muted, textAlign: "right", marginTop: 6 }}>
+                Nel documento: {etichettaSconto(tot.sconto, tot.scontoFisso, euro)} − {euro(Math.round((tot.lordo - tot.totale) * 100) / 100)}
+              </div>
+            )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, marginTop: 12, paddingTop: 10, borderTop: `0.5px solid ${T.borderMd}` }}>
               <span style={{ ...mono, fontSize: 10, letterSpacing: "0.14em", color: T.muted }}>TOTALE PARCELLA</span>
               <span style={{ ...mono, fontSize: 15, fontWeight: 700, color: T.navy }}>{euro(tot.totale)}</span>
@@ -1057,24 +1105,28 @@ export default function OffertaDocumentPanel({
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button onClick={generaWord} disabled={!!busy} style={btn(false, { borderColor: T.navy, color: T.navy, opacity: busy ? 0.6 : 1 })}>
-              {busy === "docx" ? "Genero…" : "Genera Word"}
+              <ProgressLabel busy={busy === "docx"} busyLabel="Genero">Genera Word</ProgressLabel>
             </button>
             <button onClick={generaPdf} disabled={!!busy} style={btn(false, { borderColor: T.navy, color: T.navy, opacity: busy ? 0.6 : 1 })}>
-              {busy === "pdf" ? "Genero…" : "Genera PDF"}
+              <ProgressLabel busy={busy === "pdf"} busyLabel="Genero">Genera PDF</ProgressLabel>
             </button>
             {isCreate ? (
               canManage && <button onClick={crea} disabled={saving} style={btn(true, { opacity: saving ? 0.6 : 1 })}>
-                {saving ? "Creo…" : "Crea offerta"}
+                <ProgressLabel busy={saving} busyLabel="Creo">Crea offerta</ProgressLabel>
               </button>
             ) : (
               canManage && <button onClick={salva} disabled={saving} style={btn(true, { opacity: saving ? 0.6 : 1 })}>
-                {saving ? "Salvo…" : "Salva configurazione"}
+                <ProgressLabel busy={saving} busyLabel="Salvo">Salva configurazione</ProgressLabel>
               </button>
             )}
           </div>
         </div>
       </div>
     </div>
+
+    {calcoloAperto && (
+      <CalcoloCompensoModal iniziale={doc.calcoloCompenso} onClose={chiudiCalcolo} onSave={salvaCalcolo} />
+    )}
 
     {/* Modal: aggiorna la commessa collegata dopo modifica offerta accettata */}
     {syncModal && (
@@ -1106,7 +1158,7 @@ export default function OffertaDocumentPanel({
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
                 <button onClick={() => setSyncModal(null)} style={btn(false)}>Annulla</button>
-                <button onClick={() => applicaSync("ricalibra")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}>{syncSaving ? "Aggiorno…" : "Aggiorna commessa"}</button>
+                <button onClick={() => applicaSync("ricalibra")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}><ProgressLabel busy={syncSaving} busyLabel="Aggiorno">Aggiorna commessa</ProgressLabel></button>
               </div>
             </>
           ) : syncStep === "scelta" ? (
@@ -1152,7 +1204,7 @@ export default function OffertaDocumentPanel({
               })()}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                 <button onClick={() => setSyncStep("scelta")} style={btn(false)}>← Indietro</button>
-                <button onClick={() => applicaSync("tieni")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}>{syncSaving ? "Aggiorno…" : "Conferma"}</button>
+                <button onClick={() => applicaSync("tieni")} disabled={syncSaving} style={btn(true, { opacity: syncSaving ? 0.6 : 1 })}><ProgressLabel busy={syncSaving} busyLabel="Aggiorno">Conferma</ProgressLabel></button>
               </div>
             </>
           )}

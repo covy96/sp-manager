@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ProgressLabel from "../../components/ProgressLabel";
 import * as XLSX from 'xlsx';
 import { usePageTitleOnMount } from '../../hooks/usePageTitle';
 import { useStudio } from '../../hooks/useStudio';
@@ -333,7 +334,7 @@ export default function EsportaDatiPage() {
       {/* Bottone export */}
       <button onClick={handleExport} disabled={loading || selected.size === 0}
         style={{ width:'100%', padding:'16px 0', background: selected.size===0 ? T.borderMd : T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize:12, letterSpacing:'0.1em', textTransform:'uppercase', cursor: selected.size===0||loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1, transition:'all 0.1s' }}>
-        {loading ? '⏳ Esportazione in corso...' : '⬇ Scarica Excel'}
+        <ProgressLabel busy={loading} busyLabel="Esportazione in corso">⬇ Scarica Excel</ProgressLabel>
       </button>
 
       {progress && (

@@ -115,3 +115,53 @@ describe("testoVoce", () => {
     expect(_norm(JSON.parse(JSON.stringify(salvato)), {}).sezioni[sid].voci[vid].testoLibero).toBe("Solo qui");
   });
 });
+
+describe("descrizione sezioni PM / DL e voce sconto", async () => {
+  const { resolveTemplate, etichettaSconto } = await import("./offertaTemplate");
+  it("descrizione solo per Project Management e Direzione Lavori", () => {
+    const tpl = resolveTemplate({ offerta_template: { sezioni: {
+      project_management: { descrizione: "  Valore PM  " },
+      direzione_lavori: { descrizione: "Valore DL" },
+      progettazione: { descrizione: "ignorata" },
+    } } });
+    const by = Object.fromEntries(tpl.SEZIONI.map(s => [s.id, s]));
+    expect(by.project_management.descrizione).toBe("Valore PM");
+    expect(by.direzione_lavori.descrizione).toBe("Valore DL");
+    expect(by.progettazione.descrizione).toBe("");
+    expect(resolveTemplate(null).SEZIONI.every(s => s.descrizione === "")).toBe(true);
+  });
+  it("etichetta sconto", () => {
+    const f = (v) => `€ ${v}`;
+    expect(etichettaSconto(10, 0, f)).toBe("Sconto per prestazioni affini e contestuali svolte all'interno dello stesso incarico (10%)");
+    expect(etichettaSconto(10, 500, f)).toMatch(/\(10% \+ € 500\)$/);
+  });
+});
+
+import { numeroNuovaOfferta } from "./offertaModel";
+describe("numeroNuovaOfferta", () => {
+  it("successivo all'offerta più recente, nell'anno corrente", () => {
+    const righe = [
+      { numero_offerta: "209-26", created_at: "2026-12-01T10:00:00Z" },
+      { numero_offerta: "210-26", created_at: "2026-12-10T10:00:00Z" },
+      { numero_offerta: "150-25", created_at: "2025-06-01T10:00:00Z" },
+    ];
+    expect(numeroNuovaOfferta(righe, 2026)).toBe("211-26");
+  });
+  it("salta i numeri già usati anche se più alti di quello recente", () => {
+    const righe = [
+      { numero_offerta: "215-26", created_at: "2026-11-01T10:00:00Z" },
+      { numero_offerta: "210-26", created_at: "2026-12-10T10:00:00Z" },
+    ];
+    expect(numeroNuovaOfferta(righe, 2026)).toBe("216-26");
+  });
+  it("anno nuovo riparte da 1", () => {
+    expect(numeroNuovaOfferta([{ numero_offerta: "230-26", created_at: "2026-12-20T10:00:00Z" }], 2027)).toBe("1-27");
+  });
+  it("ignora i numeri di ripiego e restituisce vuoto senza offerte", () => {
+    expect(numeroNuovaOfferta([], 2026)).toBe("");
+    expect(numeroNuovaOfferta([
+      { numero_offerta: "OFF.1734567890123", created_at: "2026-12-12T10:00:00Z" },
+      { numero_offerta: "12-26", created_at: "2026-12-01T10:00:00Z" },
+    ], 2026)).toBe("13-26");
+  });
+});

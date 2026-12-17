@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
@@ -131,7 +132,7 @@ export default function ProgettiArchiviatiPage() {
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button onClick={() => navigate(`/impostazioni/progetti-archiviati/${project.id}`)} style={{ flex: 1, padding: '8px 0', background: T.bg, border: `1px solid ${T.borderMd}`, fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: 'pointer' }}>Visualizza</button>
                   <button onClick={() => handleUnarchive(project.id)} disabled={restoring === project.id} style={{ padding: '8px 16px', background: 'transparent', border: `1px solid ${T.navy}`, fontFamily: "var(--font-label)", fontSize: 10, color: T.navy, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: restoring === project.id ? 'not-allowed' : 'pointer', opacity: restoring === project.id ? 0.6 : 1 }}>
-                    {restoring === project.id ? "..." : "Ripristina"}
+                    <ProgressLabel busy={restoring === project.id}>Ripristina</ProgressLabel>
                   </button>
                 </div>
               </div>

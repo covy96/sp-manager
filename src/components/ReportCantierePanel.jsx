@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import ProgressLabel from "./ProgressLabel";
 import { jsPDF } from "jspdf";
 import BodyPortal from "./BodyPortal";
 import autoTable from "jspdf-autotable";
@@ -966,7 +967,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                     <input ref={fileRef} type="file" accept="image/*" onChange={handleLogoUpload} style={{ display:'none' }}/>
                     <button onClick={()=>fileRef.current?.click()} disabled={uploadingLogo}
                       style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'6px 12px', cursor:'pointer' }}>
-                      {uploadingLogo ? "..." : headerForm.report_logo_url ? "Cambia" : "Carica logo"}
+                      <ProgressLabel busy={uploadingLogo}>{headerForm.report_logo_url ? "Cambia" : "Carica logo"}</ProgressLabel>
                     </button>
                     {headerForm.report_logo_url && (
                       <button onClick={()=>setHeaderForm(h=>({...h,report_logo_url:""}))}
@@ -1131,7 +1132,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                   </div>
                   <div style={{ display:'flex', gap:10 }}>
                     <Btn onClick={()=>doSaveHeader(true)} disabled={savingHeader} style={{ flex:1 }}>
-                      {savingHeader ? "..." : "Sì, aggiorna tutti"}
+                      <ProgressLabel busy={savingHeader}>Sì, aggiorna tutti</ProgressLabel>
                     </Btn>
                     <Btn ghost onClick={()=>doSaveHeader(false)} disabled={savingHeader} style={{ flex:1 }}>
                       No, solo i nuovi
@@ -1147,7 +1148,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                 <div style={{ display:'flex', justifyContent:'flex-end', gap:10, paddingTop:10, borderTop:`0.5px solid ${T.border}` }}>
                   <Btn ghost onClick={()=>setViewTracked("list")}>← Indietro</Btn>
                   <Btn onClick={handleSaveHeader} disabled={savingHeader}>
-                    {savingHeader ? "Salvataggio..." : "Salva intestazione"}
+                    <ProgressLabel busy={savingHeader} busyLabel="Salvataggio">Salva intestazione</ProgressLabel>
                   </Btn>
                 </div>
               )}
@@ -1302,7 +1303,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                         {teamDropOpen && (() => {
                           const btn = document.activeElement?.closest?.('button') || null;
                           return (
-                            <div style={{ position:'absolute', right:0, top:'100%', marginTop:4, zIndex:200, background:T.surface, border:`0.5px solid ${T.borderMd}`, boxShadow:'0 4px 16px rgba(0,0,0,0.15)', minWidth:200, maxHeight:240, overflowY:'auto' }}>
+                            <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, zIndex:200, background:T.surface, border:`0.5px solid ${T.borderMd}`, boxShadow:'0 4px 16px rgba(0,0,0,0.15)', minWidth:200, maxHeight:240, overflowY:'auto' }}>
                               {teamMembers.map(m => (
                                 <button key={m.id} onClick={() => addFromTeam(m)}
                                   style={{ display:'block', width:'100%', padding:'8px 12px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontFamily:"var(--font-ui)", fontSize:12, color:T.ink, borderBottom:`0.5px solid ${T.border}` }}>
@@ -1395,7 +1396,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                         <input ref={fotoInputRef} type="file" accept="image/*" multiple onChange={handleFotoUpload} style={{ display:'none' }}/>
                         <button onClick={()=>fotoInputRef.current?.click()} disabled={uploadingFoto}
                           style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.navy, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'6px 12px', cursor:'pointer' }}>
-                          {uploadingFoto ? "Caricamento..." : "+ Aggiungi foto"}
+                          <ProgressLabel busy={uploadingFoto} busyLabel="Caricamento">+ Aggiungi foto</ProgressLabel>
                         </button>
                       </>
                     )}
@@ -1435,7 +1436,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', paddingTop:10, borderTop:`0.5px solid ${T.border}` }}>
                 <Btn ghost onClick={()=>{ setViewTracked("list"); setEditingId(null); setFotos([]); }}>← Indietro</Btn>
                 <Btn onClick={handleSave} disabled={saving || (!form.nome_interno.trim() && !form.titolo.trim())}>
-                  {saving ? "Salvataggio..." : editingId ? "Aggiorna" : "Salva report"}
+                  <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Salva report"}</ProgressLabel>
                 </Btn>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
@@ -58,7 +59,7 @@ export default function ResetPasswordPage() {
               disabled={loading}
               className="w-full rounded-lg bg-[#0a84ff] px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-60"
             >
-              {loading ? "Salvataggio..." : "Salva e accedi"}
+              <ProgressLabel busy={loading} busyLabel="Salvataggio">Salva e accedi</ProgressLabel>
             </button>
           </form>
         ) : expired ? (

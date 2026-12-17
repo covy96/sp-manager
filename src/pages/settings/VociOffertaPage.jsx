@@ -3,6 +3,7 @@ import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
 import { useTheme } from "../../contexts/ThemeContext";
+import { conferma } from "../../lib/conferma";
 
 function currency(v) {
   const n = Number(v);
@@ -60,7 +61,7 @@ export default function VociOffertaPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Eliminare questa voce?")) return;
+    if (!(await conferma("Eliminare questa voce?"))) return;
     await supabase.from("voci_offerta_template").delete().eq("id", id);
     await load();
   };

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Toggle from "../components/Toggle";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
@@ -6,6 +7,7 @@ import { useStudio } from "../hooks/useStudio";
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from "../hooks/useIsMobile";
 import { usePermissions } from "../hooks/usePermissions";
+import { annoProforma, annoIncasso } from "../lib/statisticheModel";
 
 function currency(v) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(Number(v) || 0);
@@ -94,11 +96,8 @@ export default function ProformaPage() {
     const anni = new Set();
     anni.add(new Date().getFullYear());
     proformaList.forEach(p => {
-      const d = p.data_creazione || p.created_at;
-      if (d) {
-        const y = new Date(d).getFullYear();
-        if (!isNaN(y) && y >= 2000 && y <= 2100) anni.add(y);
-      }
+      const y = annoProforma(p);
+      if (y && y >= 2000 && y <= 2100) anni.add(y);
     });
     return Array.from(anni).sort((a,b)=>b-a);
   }, [proformaList]);
@@ -106,10 +105,7 @@ export default function ProformaPage() {
   const filteredProforma = useMemo(() => {
     let list = mostraPagate ? proformaList : proformaList.filter(p => !p.pagato);
     if (annoFiltro !== 0) {
-      list = list.filter(p => {
-        const d = p.data_creazione || p.created_at;
-        return d && new Date(d).getFullYear() === annoFiltro;
-      });
+      list = list.filter(p => annoProforma(p) === annoFiltro);
     }
     return [...list].sort((a, b) => {
       let vA = a[sortField], vB = b[sortField];
@@ -123,15 +119,15 @@ export default function ProformaPage() {
   }, [proformaList, mostraPagate, annoFiltro, sortField, sortDesc, commesseMap]);
 
   const stats = useMemo(() => {
+    // Totale e aperte: proforma dell'anno (data creazione). Pagate: incassate
+    // nell'anno (data pagamento), così coincide con "Totale emesso" in Fatture.
     const base = annoFiltro === 0
       ? proformaList
-      : proformaList.filter(p => {
-          const d = p.data_emissione || p.created_at;
-          return d && new Date(d).getFullYear() === annoFiltro;
-        });
-    const totale = base.reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
-    const pagato = base.filter(p => p.pagato).reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
-    return { totale, pagato, daIncassare: totale - pagato, count: base.length, countPagate: base.filter(p=>p.pagato).length, countAperte: base.filter(p=>!p.pagato).length };
+      : proformaList.filter(p => annoProforma(p) === annoFiltro);
+    const pagate = proformaList.filter(p => p.pagato && (annoFiltro === 0 || annoIncasso(p) === annoFiltro));
+    const aperte = base.filter(p => !p.pagato);
+    const somma = l => l.reduce((s, p) => s + (Number(p.importo_totale)||0), 0);
+    return { totale: somma(base), pagato: somma(pagate), daIncassare: somma(aperte), count: base.length, countPagate: pagate.length, countAperte: aperte.length };
   }, [proformaList, annoFiltro]);
 
   const handleSort = field => {
@@ -160,7 +156,7 @@ export default function ProformaPage() {
             {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
           </select>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
-            <input type="checkbox" checked={mostraPagate} onChange={e => setMostraPagate(e.target.checked)} style={{ accentColor: T.navy, width: 13, height: 13 }} />
+            <Toggle size="sm" checked={mostraPagate} onChange={v => setMostraPagate(v)} />
             Mostra anche pagate
           </label>
         </div>

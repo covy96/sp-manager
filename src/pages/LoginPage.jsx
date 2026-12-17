@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ProgressLabel from "../components/ProgressLabel";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
@@ -131,7 +132,7 @@ export default function LoginPage({ session }) {
                   }}
                   className="text-xs text-[#0a84ff] hover:underline disabled:opacity-50"
                 >
-                  {resendLoading ? "Invio in corso..." : "Rinvia email di conferma"}
+                  <ProgressLabel busy={resendLoading} busyLabel="Invio in corso">Rinvia email di conferma</ProgressLabel>
                 </button>
               )}
             </div>
@@ -146,7 +147,7 @@ export default function LoginPage({ session }) {
             disabled={loading}
             className="w-full rounded-lg bg-[#0a84ff] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Accesso in corso..." : "Accedi"}
+            <ProgressLabel busy={loading} busyLabel="Accesso in corso">Accedi</ProgressLabel>
           </button>
 
           <p className="text-center text-sm text-white/50">
@@ -167,7 +168,7 @@ export default function LoginPage({ session }) {
                 }}
                 className="text-[#0a84ff] hover:underline disabled:opacity-50"
               >
-                {resetLoading ? "Invio..." : "Password dimenticata o primo accesso?"}
+                <ProgressLabel busy={resetLoading} busyLabel="Invio">Password dimenticata o primo accesso?</ProgressLabel>
               </button>
             )}
           </p>

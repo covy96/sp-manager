@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProgressLabel from "../../components/ProgressLabel";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
 import { useStudio } from "../../hooks/useStudio";
 import { supabase } from "../../lib/supabase";
@@ -6,8 +7,9 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { useToast } from "../../contexts/ToastContext";
 import {
   BLOCCHI_FISSI, MODALITA_PAGAMENTO, INQUADRAMENTO,
-  RATE_C_DEFAULT, DEFAULTS_BASE, sezioniBase,
+  RATE_C_DEFAULT, DEFAULTS_BASE, sezioniBase, descrizioneSuggerita,
 } from "../../lib/offertaTemplate";
+import { conferma } from "../../lib/conferma";
 
 const mono = { fontFamily: "var(--font-label)" };
 const pulisci = (t) => String(t).replace(/\*\*/g, "");
@@ -122,8 +124,8 @@ export default function RegolazioneOffertaPage() {
     setSezOpen(s => ({ ...s, [id]: true }));
   };
   const setSezCustom = (id, patch) => setOv(o => ({ ...o, sezioniCustom: (o.sezioniCustom || []).map(c => c.id === id ? { ...c, ...patch } : c) }));
-  const removeSezione = (id) => {
-    if (!confirm("Eliminare questa sezione e le sue voci? Sparirà anche dalle offerte che la usano.")) return;
+  const removeSezione = async (id) => {
+    if (!(await conferma("Eliminare questa sezione e le sue voci? Sparirà anche dalle offerte che la usano."))) return;
     setOv(o => {
       const { [id]: _, ...sezioni } = o.sezioni || {};
       const d = o.defaults || {};
@@ -163,7 +165,7 @@ export default function RegolazioneOffertaPage() {
   };
 
   const resetTutto = async () => {
-    if (!confirm("Ripristinare tutti i valori di default? Le personalizzazioni verranno perse.")) return;
+    if (!(await conferma("Ripristinare tutti i valori di default? Le personalizzazioni verranno perse."))) return;
     setSaving(true);
     const { data, error } = await supabase.from("studios").update({ offerta_template: {} }).eq("id", studioId).select("offerta_template");
     setSaving(false);
@@ -180,7 +182,7 @@ export default function RegolazioneOffertaPage() {
     if (error) { showToast("Errore salvataggio preset: " + error.message, "error"); return; }
     setNewNome(""); setNewPrezzo(""); await loadPreset();
   };
-  const delPreset = async (id) => { if (!confirm("Eliminare questa voce preset?")) return; await supabase.from("voci_offerta_template").delete().eq("id", id); await loadPreset(); };
+  const delPreset = async (id) => { if (!(await conferma("Eliminare questa voce preset?"))) return; await supabase.from("voci_offerta_template").delete().eq("id", id); await loadPreset(); };
 
   const Header = ({ id, titolo, sub }) => (
     <div onClick={() => setOpen(o => ({ ...o, [id]: !o[id] }))}
@@ -333,6 +335,20 @@ export default function RegolazioneOffertaPage() {
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ ...mono, fontSize: 10, color: T.muted }}>Prezzo forfait default</span>
                           <input type="number" value={so.prezzoDefault ?? ""} onChange={e => setSez(sez.id, { prezzoDefault: e.target.value === "" ? undefined : Number(e.target.value) })} placeholder="€" style={{ ...inputSt, width: 120, textAlign: "right" }} />
+                        </div>
+                      )}
+                      {sez.conDescrizione && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 10, borderBottom: `0.5px solid ${T.border}` }}>
+                          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                            <span style={{ ...mono, fontSize: 8.5, letterSpacing: "0.1em", color: T.navy }}>DESCRIZIONE (SENZA PUNTO)</span>
+                            {!(so.descrizione || "").trim() && (
+                              <button onClick={() => setSez(sez.id, { descrizione: descrizioneSuggerita(sez.titolo.charAt(0) + sez.titolo.slice(1).toLowerCase().replace(/\b(\w)/g, c => c.toUpperCase())) })}
+                                style={{ ...mono, fontSize: 10, background: "none", border: "none", color: T.navy, cursor: "pointer", padding: 0 }}>usa testo suggerito</button>
+                            )}
+                          </div>
+                          <textarea value={so.descrizione || ""} onChange={e => setSez(sez.id, { descrizione: e.target.value })} rows={3}
+                            placeholder="Breve paragrafo mostrato sotto il titolo, prima delle voci, senza pallino. Vuoto = non compare."
+                            style={{ ...inputSt, resize: "vertical", fontSize: 11.5 }} />
                         </div>
                       )}
                       {/* voci in ordine, riordinabili */}
@@ -534,7 +550,7 @@ export default function RegolazioneOffertaPage() {
         <button onClick={resetTutto} style={{ background: "none", border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, ...mono, fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", color: T.muted, padding: "10px 16px", cursor: "pointer" }}>Ripristina default</button>
         {dirty && !saving && <span style={{ ...mono, fontSize: 10, color: T.red, marginLeft: "auto" }}>Modifiche non salvate</span>}
         <button onClick={salva} disabled={saving} style={{ background: T.navy, color: T.bg, border: "none", borderRadius: T.radiusSm, ...mono, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "10px 28px", cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.6 : 1 }}>
-          {saving ? "Salvo…" : "Salva regolazione"}
+          <ProgressLabel busy={saving} busyLabel="Salvo">Salva regolazione</ProgressLabel>
         </button>
       </div>
     </div>
