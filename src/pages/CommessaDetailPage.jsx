@@ -4,6 +4,7 @@ import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useStudio } from "../hooks/useStudio";
 import { supabase } from "../lib/supabase";
+import { numeroNuovaProforma, numeroNuovaFattura } from "../lib/numerazioneDocumenti";
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useEscKey } from '../hooks/useEscKey';
@@ -643,6 +644,15 @@ export default function CommessaDetailPage() {
     await loadData();
   };
 
+  // N° proposto (modificabile) per la nuova proforma/fattura: successivo a
+  // quella creata più di recente nello studio. Non sovrascrive se l'utente ha già scritto.
+  const proponiNumeroProforma = async () => {
+    if (!studioId) return;
+    const { data } = await supabase.from("proforma").select("numero_proforma, created_at, deleted_at").eq("studio", studioId);
+    const numero = numeroNuovaProforma(data || []);
+    if (numero) setProformaForm(f => (f.numero_proforma ? f : { ...f, numero_proforma: numero }));
+  };
+
   // Proforma — usa nomi originali: data_creazione, suddivisione_pagamento_ids, costo_extra_ids, pagato
   const handleSaveProforma = async e => {
     e.preventDefault(); setProformaError(""); setProformaSaving(true);
@@ -712,7 +722,17 @@ export default function CommessaDetailPage() {
   };
 
   // Pagamento — aggiorna "pagato" (nome originale) + cascata su rate e costi
-  const openPagamentoProforma = p => { setSelectedProforma(p); setPagProformaData({ numero_fattura: "", data_pagamento: "" }); setPagProformaModal(true); };
+  const openPagamentoProforma = p => { setSelectedProforma(p); setPagProformaData({ numero_fattura: "", data_pagamento: "" }); setPagProformaModal(true); proponiNumeroFattura(); };
+  // Numero fattura proposto (modificabile): successivo all'ultima fattura dello studio.
+  const proponiNumeroFattura = async () => {
+    if (!studioId) return;
+    const [{ data: pr }, { data: ft }] = await Promise.all([
+      supabase.from("proforma").select("numero_fattura, data_pagamento, created_at, deleted_at").eq("studio", studioId).not("numero_fattura", "is", null),
+      supabase.from("fatture").select("numero_fattura, data_emissione, created_at, deleted_at").eq("studio", studioId),
+    ]);
+    const numero = numeroNuovaFattura(pr || [], ft || []);
+    if (numero) setPagProformaData(d => (d.numero_fattura ? d : { ...d, numero_fattura: numero }));
+  };
   const handleSavePagamento = async e => {
     e.preventDefault(); setPagProformaSaving(true);
     await supabase.from("proforma").update({ pagato: true, numero_fattura: pagProformaData.numero_fattura || null, data_pagamento: pagProformaData.data_pagamento || null }).eq("id", selectedProforma.id);
@@ -962,7 +982,7 @@ export default function CommessaDetailPage() {
               : <span style={{ color: T.muted, fontWeight: 400 }}>{proforma.length === 0 ? (isFattura ? 'Nessuna fattura' : 'Nessuna proforma') : 'Tutte incassate'}</span>}
             badge={proforma.length > 0 ? `${proforma.length}` : null}
             action={hasAnyRates
-              ? <BtnPrimary onClick={() => { setProformaRateIds([]); setProformaCostiIds([]); setProformaForm({ numero_proforma: "", data_creazione: "", note: "" }); setProformaModal(true); }} style={{ fontSize: 10, padding: '8px 16px', borderRadius: T.radiusSm }}>{isFattura ? "+ Nuova fattura" : "+ Nuova proforma"}</BtnPrimary>
+              ? <BtnPrimary onClick={() => { setProformaRateIds([]); setProformaCostiIds([]); setProformaForm({ numero_proforma: "", data_creazione: "", note: "" }); setProformaModal(true); proponiNumeroProforma(); }} style={{ fontSize: 10, padding: '8px 16px', borderRadius: T.radiusSm }}>{isFattura ? "+ Nuova fattura" : "+ Nuova proforma"}</BtnPrimary>
               : null}>
             {proforma.length === 0 && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, padding: '12px 16px', textAlign: 'center' }}>{hasAnyRates ? (isFattura ? "Nessuna fattura" : "Nessuna proforma") : "Crea prima la suddivisione pagamenti"}</div>}
             {[...proformaDaPagare, ...proforma.filter(p => p.pagato)].map(p => (
