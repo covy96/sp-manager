@@ -692,7 +692,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                     </div>
                   </div>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 720, margin: "0 auto" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: tool.inline ? "none" : 720, margin: "0 auto" }}>
                     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}>
                       <button onClick={nuovoCapitolato} style={btnPrimary} title="Parti da zero: lo storico versioni resta, al salvataggio diventa una nuova versione">+ Nuovo capitolato</button>
                     </div>
@@ -746,7 +746,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
               </div>
             ) : view === "recap" ? (
               <div style={{ flex: 1, overflowY: "auto", padding: 20, minHeight: 0 }}>
-                <div style={{ maxWidth: 820, margin: "0 auto" }}>
+                <div style={{ maxWidth: tool.inline ? "none" : 820, margin: "0 auto" }}>
                   <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginBottom: 16 }}>
                     {[meta.committente && `Committente: ${meta.committente}`, meta.localita && `Località: ${meta.localita}`, meta.revisione && `Rev ${meta.revisione}`, versioneAttiva && nomeVersione(versioni.find((x) => x.n === versioneAttiva) || { n: versioneAttiva })].filter(Boolean).join("  ·  ") || "—"}
                   </div>
