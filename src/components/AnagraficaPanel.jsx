@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
@@ -60,9 +61,10 @@ export default function AnagraficaPanel({ projectId, studioId }) {
 
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading]   = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
-  useBodyScrollLock(modalOpen);
-  useEscKey(() => setModalOpen(false), modalOpen);
+  const tool = useProjectTool("anagrafica");
+  const { open: modalOpen, setOpen: setModalOpen } = tool;
+  useBodyScrollLock(tool.modal);
+  useEscKey(() => setModalOpen(false), tool.modal);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -209,7 +211,8 @@ export default function AnagraficaPanel({ projectId, studioId }) {
     }
 
     setSaving(false);
-    setModalOpen(false);
+    if (tool.inline) { setEditingId(null); setForm(EMPTY_FORM); }
+    else setModalOpen(false);
     loadContacts();
   };
 
@@ -226,8 +229,9 @@ export default function AnagraficaPanel({ projectId, studioId }) {
   };
 
   // ── WIDGET COMPATTO ──────────────────────────────────────────────
-  const widget = (
-    <button onClick={() => { setEditingId(null); setForm(EMPTY_FORM); setConfirmDelete(null); setModalOpen(true); }} style={{
+  const widget = (<>
+    {tool.inline ? <ToolPill tool={tool} label="Anagrafica" onClick={() => { if (!modalOpen) { setEditingId(null); setForm(EMPTY_FORM); setConfirmDelete(null); } setModalOpen(true); }} /> : (
+    <button {...tool.pillProps} onClick={() => { if (!modalOpen) { setEditingId(null); setForm(EMPTY_FORM); setConfirmDelete(null); } setModalOpen(true); }} style={{
       display: 'flex', alignItems: 'center', gap: 8,
       border: `1px solid ${contacts.length > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
       background: contacts.length > 0 ? T.navyLight : 'transparent',
@@ -246,12 +250,15 @@ export default function AnagraficaPanel({ projectId, studioId }) {
         </span>
       )}
     </button>
-  );
+    )}
+  </>);
 
   // ── MODAL ────────────────────────────────────────────────────────
-  const modal = modalOpen && (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,14,13,0.5)', padding: 16 }}>
-      <div style={{ width: '100%', maxWidth: 680, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusLg, padding: 28, maxHeight: '90vh', overflowY: 'auto' }}>
+  const modal = (
+    <ToolModal tool={tool}
+      overlayStyle={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,14,13,0.5)', padding: 16 }}
+      cardStyle={{ width: '100%', maxWidth: 680, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusLg, padding: 28, maxHeight: '90vh', overflowY: 'auto' }}
+      inlineStyle={typeof window !== "undefined" && window.innerWidth < 768 ? { padding: 18 } : undefined}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
@@ -261,8 +268,8 @@ export default function AnagraficaPanel({ projectId, studioId }) {
               Figure professionali e contatti collegati a questo progetto
             </div>
           </div>
-          <button onClick={() => { setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>
+          {!tool.inline && <button onClick={() => { setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>}
         </div>
 
         {/* Lista contatti esistenti */}
@@ -420,18 +427,17 @@ export default function AnagraficaPanel({ projectId, studioId }) {
             )}
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={() => { setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
+            {(!tool.inline || editingId) && <button onClick={() => { if (tool.inline) { setEditingId(null); setForm(EMPTY_FORM); } else setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
               style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: 'pointer' }}>
-              Chiudi
-            </button>
+              {tool.inline ? "Annulla" : "Chiudi"}
+            </button>}
             <button onClick={handleSave} disabled={saving || !form.full_name.trim()}
               style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: saving || !form.full_name.trim() ? 'not-allowed' : 'pointer', opacity: saving || !form.full_name.trim() ? 0.6 : 1, borderRadius: T.radiusSm }}>
               <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Aggiungi contatto"}</ProgressLabel>
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ToolModal>
   );
 
   // ── Modal copia da progetto ──────────────────────────────────────
@@ -542,7 +548,7 @@ export default function AnagraficaPanel({ projectId, studioId }) {
   return (
     <>
       {widget}
-      <BodyPortal>{modal}</BodyPortal>
+      {modal}
       <BodyPortal>{copyModalEl}</BodyPortal>
     </>
   );

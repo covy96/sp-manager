@@ -19,6 +19,8 @@ import DocumentiPanel from '../components/DocumentiPanel';
 import ProjectNotes from '../components/ProjectNotes';
 import LinkedCommesseField from '../components/LinkedCommesseField';
 import SlidingTabs from '../components/SlidingTabs';
+import GlidePills from '../components/GlidePills';
+import { ProjectToolsProvider, TOOL_ATTIVITA } from '../components/ProjectTools';
 import { ProjectForm } from './ProjectsPage';
 import { useTheme } from '../contexts/ThemeContext';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -480,6 +482,27 @@ export default function ProjectDetailPage() {
   const [dragOverIdx, setDragOverIdx]           = useState(null);
   const touchDragRef = useRef({ active: false, timer: null, fromIdx: null, phantom: null });
 
+  // Strumento mostrato sotto le pill (Attività, Pratiche, Documenti…):
+  // si apre in linea al posto dei task, ricordato per progetto nella sessione.
+  const toolKey = `asm_pd_tool_${projectId}`;
+  const [activeTool, setActiveTool] = useState(() => {
+    try { return sessionStorage.getItem(`asm_pd_tool_${projectId}`) || TOOL_ATTIVITA; } catch { return TOOL_ATTIVITA; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem(toolKey, activeTool); } catch { /* ignore */ }
+  }, [toolKey, activeTool]);
+  const [toolSlot, setToolSlot] = useState(null);
+  // su mobile la barra scorre: porta in vista la pill attiva
+  useEffect(() => {
+    const bar = document.querySelector('.pd-tools');
+    const a = bar?.querySelector(':scope > [data-glide-active="true"]');
+    if (!a) return;
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    const left = a.offsetLeft - 16, right = a.offsetLeft + a.offsetWidth + 16;
+    if (left < bar.scrollLeft) bar.scrollTo({ left, behavior: 'smooth' });
+    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: right - bar.clientWidth, behavior: 'smooth' });
+  }, [activeTool]);
+
   useEffect(() => {
     if (!projectId || projectId === "null" || projectId === "undefined") { navigate("/progetti"); return; }
     if (!studioId) return;
@@ -872,10 +895,13 @@ export default function ProjectDetailPage() {
   if (error && !project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, color: T.red, fontSize: 13 }}>Errore: {error}</div>;
   if (!project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Progetto non trovato.</div>;
 
+  // Desktop: riquadro del progetto + barra strumenti restano fermi in alto,
+  // scorre solo la sezione scelta (altezza = area visibile del layout).
+  const fixedTop = !isMobile;
   return (
-    <div>
+    <div style={fixedTop ? { height: 'calc(100dvh - 112px)', display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}>
       {/* PROJECT HEADER — titolo, team e indicatori chiave (stile schermata commessa) */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, padding: isMobile ? '16px' : '20px 24px', marginBottom: 16 }}>
+      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, padding: isMobile ? '16px' : '20px 24px', marginBottom: 16, flexShrink: 0 }}>
         <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
           <div style={{ minWidth: 0 }}>
             <div style={kicker}>
@@ -1027,8 +1053,13 @@ export default function ProjectDetailPage() {
         </div>
       </div>
 
-      {/* STRUMENTI — tutti i pannelli del progetto in un'unica barra uniforme */}
-      <div className="pd-tools" style={{ marginBottom: 16 }}>
+      {/* STRUMENTI — Attività + pannelli del progetto: la pill scelta mostra
+          lo strumento qui sotto (niente popup), con lo sfondo che scivola. */}
+      <ProjectToolsProvider active={activeTool} setActive={setActiveTool} slot={toolSlot}>
+      <GlidePills className="pd-tools" style={fixedTop ? { marginBottom: 12, flexShrink: 0 } : { marginBottom: 16, position: 'sticky', top: 'calc(max(12px, env(safe-area-inset-top)) + 58px)', zIndex: 5, background: isDark ? 'rgba(44,44,52,0.88)' : 'rgba(228,231,239,0.9)', backdropFilter: 'blur(16px) saturate(160%)', WebkitBackdropFilter: 'blur(16px) saturate(160%)', boxShadow: '0 4px 16px rgba(19,49,92,0.08)' }}
+        pillStyle={{ background: isDark ? '#636366' : '#ffffff', borderRadius: 7, boxShadow: isDark ? '0 3px 8px rgba(0,0,0,0.25), 0 1px 1px rgba(0,0,0,0.2)' : '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(0,0,0,0.04)' }}>
+        <button type="button" role="tab" data-glide-active={activeTool === TOOL_ATTIVITA ? "true" : "false"} aria-pressed={activeTool === TOOL_ATTIVITA}
+          onClick={() => setActiveTool(TOOL_ATTIVITA)}>Attività</button>
         <PraticaEdiliziaPanel projectId={id} studioId={studioId} commesse={commesseProgetto.filter(c => !c.archived)} autoOpenForm={autoOpenPratica} openSignal={docOpenReq.type === "pratiche" ? docOpenReq.n : 0} />
         <DocumentiPanel projectId={id} studioId={studioId} project={project} commesse={commesseProgetto} onOpen={openDoc} />
         <CapitolatoPanel projectId={id} studioId={studioId} project={project} openSignal={docOpenReq.type === "capitolati" ? docOpenReq.n : 0} />
@@ -1044,10 +1075,17 @@ export default function ProjectDetailPage() {
         {isPro && <CapexPanel projectId={id} studioId={studioId} projectName={project?.name} />}
         <AnagraficaPanel projectId={id} studioId={studioId} />
         <OrePanel projectId={id} studioId={studioId} projectName={project?.name} />
-      </div>
+      </GlidePills>
+      </ProjectToolsProvider>
+
+      {/* Area che scorre: su desktop solo questa, il riquadro sopra resta fermo */}
+      <div className="pd-scroll" style={fixedTop ? { flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', margin: '0 -12px -28px', padding: '4px 12px 28px' } : undefined}>
+
+      {/* Strumento scelto (Pratiche, Documenti, Capitolato…) */}
+      <div ref={setToolSlot} className="pd-tool-slot" style={activeTool === TOOL_ATTIVITA ? { display: 'none' } : { flex: '1 0 auto', display: 'flex', flexDirection: 'column' }} />
 
       {/* Note di progetto — bacheca condivisa del team */}
-      {teamMember?.id && (
+      {activeTool === TOOL_ATTIVITA && teamMember?.id && (
         <ProjectNotes projectId={id} studioId={studioId} currentMemberId={teamMember.id} currentMemberName={teamMember.user_name || teamMember.user_email} teamMembers={teamMembers} />
       )}
 
@@ -1115,6 +1153,7 @@ export default function ProjectDetailPage() {
         </div>
       )}
 
+      {activeTool === TOOL_ATTIVITA && (<>
       {/* BOARD — barra con filtro (segmented control) e nuova colonna */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink }}>Attività</div>
@@ -1408,6 +1447,8 @@ export default function ProjectDetailPage() {
           ) : null}
         </div>
       )}
+      </>)}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
-import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
@@ -86,9 +86,10 @@ const perData = (items) => [...items].sort((a, b) => {
 
 export default function DocumentiPanel({ projectId, studioId, project, commesse, onOpen }) {
   const { T } = useTheme();
-  const [open, setOpen] = useState(false);
-  useBodyScrollLock(open);
-  useEscKey(() => setOpen(false), open);
+  const tool = useProjectTool("documenti");
+  const { open, setOpen } = tool;
+  useBodyScrollLock(tool.modal);
+  useEscKey(() => setOpen(false), tool.modal);
 
   const [loading, setLoading] = useState(false);
   const [gruppi, setGruppi] = useState([]); // [{key,label,color,items:[]}]
@@ -127,7 +128,8 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
 
   return (
     <>
-      <button onClick={() => setOpen(true)} style={{
+      {tool.inline ? <ToolPill tool={tool} label="Documenti" /> : (
+      <button {...tool.pillProps} onClick={() => setOpen(true)} style={{
         display: "flex", alignItems: "center", gap: 8, height: 34, padding: "0 16px",
         border: `0.5px solid ${count > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
         background: count > 0 ? T.navyLight : "transparent",
@@ -138,12 +140,12 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
           ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{count}</span>
           : <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>+ Apri</span>}
       </button>
-      <BodyPortal>
-
-      {open && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}
-          onClick={() => setOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 760, height: "88vh", display: "flex", flexDirection: "column", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, overflow: "hidden", boxShadow: "0 24px 80px rgba(0,0,0,0.35)" }}>
+      )}
+      <ToolModal tool={tool}
+          overlayStyle={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}
+          overlayProps={{ onClick: () => setOpen(false) }}
+          cardProps={{ onClick: (e) => e.stopPropagation() }}
+          cardStyle={{ width: "100%", maxWidth: 760, height: "88vh", display: "flex", flexDirection: "column", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, overflow: "hidden", boxShadow: "0 24px 80px rgba(0,0,0,0.35)" }}>
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexShrink: 0 }}>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 600, color: T.ink }}>Documenti</div>
@@ -151,7 +153,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
                   {project?.name || "Progetto"} · {count} {count === 1 ? "documento" : "documenti"}
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1 }}>×</button>
+              {!tool.inline && <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1 }}>×</button>}
             </div>
 
             <div style={{ flex: 1, overflowY: "auto", padding: 20, minHeight: 0 }}>
@@ -160,7 +162,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
               ) : count === 0 ? (
                 <div style={{ textAlign: "center", marginTop: 40, color: T.muted, fontFamily: mono, fontSize: 12 }}>Nessun documento per questo progetto.</div>
               ) : (
-                <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
+                <div style={{ maxWidth: tool.inline ? "none" : 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
                   {gruppi.filter((g) => g.items.length > 0).map((g) => (
                     <div key={g.key}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
@@ -195,10 +197,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
             <div style={{ padding: "10px 20px", borderTop: `1px solid ${T.border}`, flexShrink: 0, fontFamily: mono, fontSize: 9.5, color: T.muted, textAlign: "center" }}>
               Clicca un documento per aprirlo nel pannello corrispondente
             </div>
-          </div>
-        </div>
-      )}
-      </BodyPortal>
+      </ToolModal>
     </>
   );
 }

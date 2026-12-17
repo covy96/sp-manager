@@ -3,7 +3,7 @@ import GlidePills from "./GlidePills";
 import Toggle from "./Toggle";
 import ProgressLabel from "./ProgressLabel";
 import { jsPDF } from "jspdf";
-import BodyPortal from "./BodyPortal";
+import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import autoTable from "jspdf-autotable";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
@@ -475,8 +475,9 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   const fileRef = useRef(null);
   const { teamMember } = useStudio();
 
-  const [open, setOpen]       = useState(false);
-  useBodyScrollLock(open);
+  const tool = useProjectTool("report");
+  const { open, setOpen } = tool;
+  useBodyScrollLock(tool.modal);
   // apertura esterna (dal Centro documenti)
   useEffect(() => { if (openSignal) setOpen(true); }, [openSignal]);
   // "list" | "form" | "header" | "preview"
@@ -486,7 +487,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   useEscKey(() => {
     if (viewRef.current !== "list") {
       setViewTracked("list"); setEditingId(null); setPreviewReport(null);
-    } else {
+    } else if (tool.modal) {
       setOpen(false); setViewTracked("list"); setEditingId(null); setPreviewReport(null);
     }
   }, open);
@@ -821,8 +822,9 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   };
 
   // ── WIDGET ────────────────────────────────────────────────────────
-  const widget = (
-    <button onClick={()=>setOpen(true)} style={{
+  const widget = (<>
+    {tool.inline ? <ToolPill tool={tool} label="Report" /> : (
+    <button {...tool.pillProps} onClick={()=>setOpen(true)} style={{
       display:'flex', alignItems:'center', gap:8,
       border:`0.5px solid ${reports.length > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
       background: reports.length > 0 ? T.navyLight : 'transparent',
@@ -833,15 +835,17 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
         ? <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding:'1px 6px' }}>{reports.length}</span>
         : <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>+ Crea</span>}
     </button>
-  );
+    )}
+  </>);
 
   // ── MODAL ─────────────────────────────────────────────────────────
-  const modal = open && (
-    <div style={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(14,14,13,0.55)', padding:16 }}>
-      <div style={{ width:'100%', maxWidth:800, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, maxHeight:'92vh', overflowY:'auto', display:'flex', flexDirection:'column', boxShadow:T.shadowLg }}>
+  const modal = (
+    <ToolModal tool={tool}
+      overlayStyle={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(14,14,13,0.55)', padding:16 }}
+      cardStyle={{ width:'100%', maxWidth:800, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, maxHeight:'92vh', overflowY:'auto', display:'flex', flexDirection:'column', boxShadow:T.shadowLg }}>
 
         {/* ── Header modal ── */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'20px 24px 16px', borderBottom:`1px solid ${T.border}`, borderRadius:`${T.radiusLg} ${T.radiusLg} 0 0`, position:'sticky', top:0, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, zIndex:1 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'20px 24px 16px', borderBottom:`1px solid ${T.border}`, borderRadius:`${T.radiusLg} ${T.radiusLg} 0 0`, ...(tool.inline ? {} : { position:'sticky', top:0, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, zIndex:1 }) }}>
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
             {view !== "list" && (
               <button onClick={()=>{ setViewTracked("list"); setEditingId(null); setPreviewReport(null); }} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:18, padding:0 }}>←</button>
@@ -859,8 +863,8 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
             {/* Pulsante impostazioni intestazione */}
-            <button onClick={()=>{ setOpen(false); setViewTracked("list"); setEditingId(null); }}
-              style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:22, lineHeight:1 }}>×</button>
+            {!tool.inline && <button onClick={()=>{ setOpen(false); setViewTracked("list"); setEditingId(null); }}
+              style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:22, lineHeight:1 }}>×</button>}
           </div>
         </div>
 
@@ -1441,9 +1445,8 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
           )}
 
         </div>
-      </div>
-    </div>
+    </ToolModal>
   );
 
-  return <>{widget}<BodyPortal>{modal}</BodyPortal></>;
+  return <>{widget}{modal}</>;
 }
