@@ -558,8 +558,8 @@ export default function OffertePage() {
       )}
 
       {/* Layout: a destra il riepilogo (sticky), a sinistra filtro + elenco */}
-      <div className="off-layout">
-        <aside className="off-aside">
+      <div className="asm-split">
+        <aside className="asm-split-aside">
           <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:16 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12 }}>
               <div style={{ minWidth:0 }}>
@@ -632,7 +632,7 @@ export default function OffertePage() {
           })()}
         </aside>
 
-        <div className="off-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
+        <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
       {/* Filtro stato: segmented con i conteggi */}
       <div className="smart-stack" style={{ overflowX:'auto' }}>
         <SlidingTabs

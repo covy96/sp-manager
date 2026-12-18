@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlidePills from "../components/GlidePills";
+import SlidingTabs from "../components/SlidingTabs";
 import HoldButton from "../components/HoldButton";
 import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
@@ -73,63 +74,64 @@ function CheckRow({ checked, onChange, label }) {
 }
 
 // ── COMMESSA CARD ─────────────────────────────────────────────────
-function CommessaCard({ commessa, incassato, onClick, onArchive, onDelete }) {
+function CommessaRiga({ commessa, incassato, onClick, onArchive, onDelete, first }) {
   const { T } = useTheme();
   const isMobile = useIsMobile();
-  const base=Number(commessa.importo_offerta_base)||0, pagato=incassato||0, residuo=base-pagato;
+  const base=Number(commessa.importo_offerta_base)||0, pagato=incassato||0, residuo=Math.max(0, base-pagato);
   const pct=base>0?Math.min(100,Math.round((pagato/base)*100)):0;
-  const [hover,setHover]=useState(false);
+  const saldata = base > 0 && residuo <= 0;
   const [menuOpen,setMenuOpen]=useState(false);
-  const menuRef=useRef(null);
-  useEffect(()=>{
-    function h(e){ if(menuRef.current&&!menuRef.current.contains(e.target)) setMenuOpen(false); }
-    document.addEventListener('mousedown',h);
-    return ()=>document.removeEventListener('mousedown',h);
-  },[]);
+  const data = commessa.data_commessa ? new Date(commessa.data_commessa).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}) : null;
+  const barra = (
+    <div style={{minWidth:0}}>
+      <div style={{height:6,borderRadius:99,background:T.border,overflow:'hidden'}}>
+        <div style={{height:'100%',borderRadius:99,background:saldata?T.green:T.navy,width:`${pct}%`,transition:'width 0.4s'}}/>
+      </div>
+      <div style={{fontSize:12,color:T.muted,marginTop:6,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>
+        <b style={{color:T.ink,fontWeight:600}}>{pct}%</b> · {currency(pagato)} di {currency(base)}
+      </div>
+    </div>
+  );
+  const residuoEl = saldata
+    ? <span style={{fontSize:12,fontWeight:600,color:T.green,background:`color-mix(in srgb, ${T.green} 12%, transparent)`,borderRadius:99,padding:'3px 10px',whiteSpace:'nowrap'}}>Saldata</span>
+    : <div style={{textAlign:'right'}}>
+        <div style={{fontSize:16,fontWeight:650,letterSpacing:'-0.01em',color:T.ink,whiteSpace:'nowrap'}}>{currency(residuo)}</div>
+        <div style={{fontSize:12,color:T.muted,marginTop:2}}>da incassare</div>
+      </div>;
+  const menu = (
+    <div style={{position:'relative'}} onClick={e=>e.stopPropagation()}>
+      <button aria-label="Altre azioni" onClick={()=>setMenuOpen(p=>!p)}
+        style={{width:32,height:32,borderRadius:99,border:'none',background:menuOpen?T.navyLight:'transparent',color:T.muted,cursor:'pointer',fontSize:16,lineHeight:1}}>···</button>
+      {menuOpen&&(<>
+        <div onClick={()=>setMenuOpen(false)} style={{position:'fixed',inset:0,zIndex:29}}/>
+        <div className="asm-menu" style={{position:'absolute',right:0,top:'calc(100% + 4px)',zIndex:30,background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,width:170,boxShadow:T.shadowMd,borderRadius:14,padding:4}}>
+          <button onClick={async()=>{setMenuOpen(false);if(!(await conferma('Archiviare questa commessa?', { tieni: false })))return;await onArchive(commessa.id);}} style={{display:'block',width:'100%',padding:'9px 12px',background:'none',border:'none',borderRadius:10,cursor:'pointer',color:T.ink,fontFamily:"var(--font-ui)",fontSize:14,textAlign:'left'}}>Archivia</button>
+          <button onClick={async()=>{setMenuOpen(false);if(!(await conferma('Eliminare questa commessa? Verrà spostata nel cestino.')))return;await onDelete(commessa.id);}} style={{display:'block',width:'100%',padding:'9px 12px',background:'none',border:'none',borderRadius:10,cursor:'pointer',color:T.red,fontFamily:"var(--font-ui)",fontSize:14,textAlign:'left'}}>Elimina</button>
+        </div>
+      </>)}
+    </div>
+  );
+  const titolo = (
+    <div style={{minWidth:0}}>
+      <div style={{fontSize:15,fontWeight:600,color:T.ink,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{commessa.nome_commessa||"Commessa senza nome"}</div>
+      <div style={{fontSize:13,color:T.muted,marginTop:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+        {commessa.numero_offerta && <span style={{fontFamily:"var(--font-label)",fontSize:11}}>{commessa.numero_offerta}</span>}
+        {commessa.cliente && `${commessa.numero_offerta?' · ':''}${commessa.cliente}`}
+        {data && ` · ${data}`}
+      </div>
+    </div>
+  );
+  const rowBase = {cursor:'pointer',borderTop:first?'none':`0.5px solid ${T.border}`,position:'relative'};
+  if (isMobile) return (
+    <div className="glass-row" role="button" tabIndex={0} onClick={onClick} style={{...rowBase,padding:'14px 16px',display:'flex',flexDirection:'column',gap:10}}>
+      <div style={{display:'flex',alignItems:'flex-start',gap:10}}><div style={{flex:1,minWidth:0}}>{titolo}</div>{residuoEl}</div>
+      <div style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}>{barra}</div>{menu}</div>
+    </div>
+  );
   return (
-    <div onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)}
-      className="asm-card" style={{background:hover?T.surface2:T.surface,border:`1px solid ${T.border}`,padding:'20px 20px',cursor:'pointer',transition:'background 0.12s',position:'relative',display:'flex',flexDirection:'column',height:'100%',borderRadius:T.radius,backdropFilter:T.blurSm,WebkitBackdropFilter:T.blurSm,boxShadow:T.shadow}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:10}}>
-        <div onClick={onClick} style={{flex:1,minWidth:0}}>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,letterSpacing:'0.2em',textTransform:'uppercase',marginBottom:4}}>{commessa.numero_offerta||"—"}</div>
-          <div style={{fontSize:14,fontWeight:600,color:T.ink,letterSpacing:'-0.01em'}}>{commessa.nome_commessa||"Commessa senza nome"}</div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:2}}>{commessa.cliente||"—"}</div>
-        </div>
-        <div style={{display:'flex',alignItems:'flex-start',gap:8}}>
-          <div onClick={onClick} style={{textAlign:'right',flexShrink:0}}>
-            <div style={{fontSize:18,fontWeight:600,color:T.ink,letterSpacing:'-0.03em'}}>{currency(base)}</div>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:2}}>offerta base</div>
-          </div>
-          <div ref={menuRef} style={{position:'relative',flexShrink:0}}>
-            <button onClick={e=>{e.stopPropagation();setMenuOpen(p=>!p);}} style={{background:'none',border:`0.5px solid ${T.borderMd}`,cursor:'pointer',color:T.muted,width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,lineHeight:1}}>···</button>
-            {menuOpen&&(
-              <div className="asm-menu" style={{position:'absolute',right:0,top:'100%',zIndex:20,background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,minWidth:160,boxShadow:T.shadowMd,borderRadius:12}}>
-                <button onClick={async e=>{e.stopPropagation();setMenuOpen(false);if(!(await conferma('Archiviare questa commessa?', { tieni: false })))return;await onArchive(commessa.id);}} style={{display:'flex',alignItems:'center',width:'100%',padding:'8px 10px',background:'none',border:'none',cursor:'pointer',color:T.muted,fontFamily:"var(--font-ui)",fontSize:13,textAlign:'left'}}>
-                  Archivia
-                </button>
-                <button onClick={async e=>{e.stopPropagation();setMenuOpen(false);if(!(await conferma('Eliminare questa commessa? Verrà spostata nel cestino.')))return;await onDelete(commessa.id);}} style={{display:'flex',alignItems:'center',width:'100%',padding:'8px 10px',background:'none',border:'none',cursor:'pointer',color:T.red,fontFamily:"var(--font-ui)",fontSize:13,textAlign:'left'}}>
-                  Elimina
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-      <div style={{height:2,background:T.border,marginBottom:10}}>
-        <div style={{height:2,background:T.navy,width:`${pct}%`,transition:'width 0.3s'}}/>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr 1fr':'1fr 1fr 1fr',gap:8,marginTop:'auto'}}>
-        {[
-          {label:'Pagato',value:currency(pagato),color:T.green},
-          {label:'Residuo',value:currency(residuo),color:residuo>0?T.navy:T.muted},
-          {label:'Data',value:commessa.data_commessa?new Date(commessa.data_commessa).toLocaleDateString('it-IT'):'—',color:T.muted},
-        ].map(({label,value,color})=>(
-          <div key={label}>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,marginBottom:2}}>{label}</div>
-            <div style={{fontFamily:"var(--font-label)",fontSize:11,fontWeight:500,color}}>{value}</div>
-          </div>
-        ))}
-      </div>
+    <div className="glass-row" role="button" tabIndex={0} onClick={onClick} onKeyDown={e=>{if(e.key==='Enter')onClick();}}
+      style={{...rowBase,display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(150px,210px) 130px 32px',alignItems:'center',columnGap:20,padding:'12px 16px'}}>
+      {titolo}{barra}<div style={{display:'flex',justifyContent:'flex-end'}}>{residuoEl}</div>{menu}
     </div>
   );
 }
@@ -148,6 +150,8 @@ export default function CommessePage() {
   const [incassatoMap, setIncassatoMap] = useState({});
   const [annoFiltro, setAnnoFiltro]     = useState(new Date().getFullYear());
   const [searchQuery, setSearchQuery]   = useState("");
+  const [filtroSaldo, setFiltroSaldo]   = useState("tutte");
+  const isMobile = useIsMobile();
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState("");
 
@@ -366,52 +370,126 @@ export default function CommessePage() {
                 return d && new Date(d).getFullYear() === annoFiltro;
               });
 
-        return (<>
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:24}}>
-        <div>
-          <div style={{fontSize: 26,fontWeight: 700,letterSpacing: '-0.025em',color:T.ink}}>Commesse</div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:2}}>
-            {commesseFiltrate.length} commesse attive
+        const residuoDi = c => Math.max(0, (Number(c.importo_offerta_base)||0) - (incassatoMap[c.id]||0));
+        const isSaldata = c => (Number(c.importo_offerta_base)||0) > 0 && residuoDi(c) <= 0;
+        const nSaldate = commesseFiltrate.filter(isSaldata).length;
+        const nAperte = commesseFiltrate.length - nSaldate;
+        const elenco = filtroSaldo === 'aperte' ? commesseFiltrate.filter(c => !isSaldata(c)) : filtroSaldo === 'saldate' ? commesseFiltrate.filter(isSaldata) : commesseFiltrate;
+        const totBase = commesseFiltrate.reduce((t,c)=>t+(Number(c.importo_offerta_base)||0),0);
+        const totIncassato = commesseFiltrate.reduce((t,c)=>t+Math.min(incassatoMap[c.id]||0, Number(c.importo_offerta_base)||0),0);
+        const totResiduo = Math.max(0, totBase - totIncassato);
+        const pctTot = totBase > 0 ? Math.round(totIncassato / totBase * 100) : 0;
+        const daIncassare = commesseFiltrate.filter(c => residuoDi(c) > 0).sort((x,y) => residuoDi(y) - residuoDi(x));
+        const pill = { fontFamily:"var(--font-ui)", fontSize:14, color:T.ink, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'8px 14px', cursor:'pointer', outline:'none', flexShrink:0 };
+        const pillPrimary = { display:'inline-flex', alignItems:'center', gap:6, flexShrink:0, whiteSpace:'nowrap', fontSize:14, fontWeight:600, color:'#fff', background:T.navy, border:'none', borderRadius:99, padding:'10px 18px', cursor:'pointer', boxShadow:'0 4px 14px rgba(19,49,92,0.25)', fontFamily:"var(--font-ui)" };
+        const campoCerca = (
+          <div style={{ position:'relative', flex: isMobile ? 'none' : '0 1 260px', minWidth:120 }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <input type="text" placeholder="Cerca commessa o cliente" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} onKeyDown={e=>{ if(e.key==='Escape') setSearchQuery(''); }}
+              style={{ ...pill, width:'100%', boxSizing:'border-box', cursor:'text', padding:'9px 34px' }} />
+            {searchQuery && <button type="button" aria-label="Cancella ricerca" onClick={()=>setSearchQuery('')} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', width:22, height:22, borderRadius:99, border:'none', background:T.borderMd, color:T.surface, cursor:'pointer', fontSize:12, lineHeight:'22px', padding:0 }}>✕</button>}
           </div>
-        </div>
-        <div style={{display:'flex',alignItems:'stretch',gap:8,flexWrap:'wrap'}}>
-          <input
-            type="text"
-            placeholder="Cerca commessa, cliente..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            style={{padding:'8px 12px',border:`1px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:T.surface,color:T.ink,fontFamily:"var(--font-label)",fontSize:11,outline:'none',width:200}}
-          />
-          <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))}
-            style={{padding:'8px 10px',border:`1px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:T.surface,color:T.ink,fontFamily:"var(--font-label)",fontSize:11,cursor:'pointer',outline:'none',appearance:'auto',opacity:searchQuery?0.4:1}}>
+        );
+        const selAnno = (
+          <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pill, fontWeight:600, opacity:searchQuery?0.4:1 }}>
             <option value={0}>Tutti gli anni</option>
             {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
           </select>
-          {permissions.canManageCommesse && (
-            <BtnPrimary onClick={()=>setModalOpen(true)}>+ Nuova</BtnPrimary>
+        );
+        const btnNuova = permissions.canManageCommesse && <button onClick={()=>setModalOpen(true)} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova commessa</button>;
+
+        return (<div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      <div style={{ display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'space-between', gap:12 }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1.1 }}>Commesse</div>
+          <div style={{ fontSize:14, color:T.muted, marginTop:6 }}>
+            {searchQuery.trim() ? `${commesseFiltrate.length} risultati per "${searchQuery.trim()}"` : `${commesseFiltrate.length} attive${nAperte ? ` · ${nAperte} da incassare` : ''}`}
+          </div>
+        </div>
+        {isMobile ? btnNuova : (
+          <div style={{ display:'flex', alignItems:'center', gap:8, justifyContent:'flex-end', flex:1, minWidth:0 }}>{campoCerca}{selAnno}{btnNuova}</div>
+        )}
+      </div>
+      {isMobile && <div style={{ display:'flex', gap:8 }}><div style={{ flex:1 }}>{campoCerca}</div>{selAnno}</div>}
+
+      {loading ? (
+        <div style={{textAlign:'center',padding:64,fontSize:13,color:T.muted}}>Caricamento...</div>
+      ) : error ? (
+        <div className="glass-card" style={{padding:32,color:T.red,fontSize:14}}>Errore: {error}</div>
+      ) : (
+      <div className="asm-split">
+        <aside className="asm-split-aside">
+          <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:14 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12 }}>
+              <div>
+                <div style={{ fontSize:13, color:T.muted, marginBottom:6 }}>Da incassare</div>
+                <div style={{ fontSize: isMobile ? 26 : 28, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1 }}>{currency(totResiduo)}</div>
+              </div>
+              <div style={{ textAlign:'right' }}>
+                <div style={{ fontSize:26, fontWeight:700, letterSpacing:'-0.03em', color: pctTot >= 100 ? T.green : T.navy, lineHeight:1 }}>{pctTot}%</div>
+                <div style={{ fontSize:12, color:T.muted, marginTop:6 }}>incassato</div>
+              </div>
+            </div>
+            <div style={{ height:10, borderRadius:99, background:T.border, overflow:'hidden' }}>
+              <div style={{ height:'100%', width:`${pctTot}%`, background:T.green, borderRadius:99 }} />
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+              <div><div style={{ fontSize:12, color:T.muted }}>Incassato</div><div style={{ fontSize:15, fontWeight:650, color:T.ink, marginTop:2 }}>{currency(totIncassato)}</div></div>
+              <div style={{ textAlign:'right' }}><div style={{ fontSize:12, color:T.muted }}>Valore commesse</div><div style={{ fontSize:15, fontWeight:650, color:T.ink, marginTop:2 }}>{currency(totBase)}</div></div>
+            </div>
+          </div>
+          <div className="glass-card asm-split-solo-desk" style={{ padding: isMobile ? 18 : 20 }}>
+            <div style={{ fontSize:15, fontWeight:650, color:T.ink, marginBottom: daIncassare.length ? 10 : 6 }}>Più da incassare</div>
+            {daIncassare.length === 0 ? (
+              <div style={{ fontSize:13, color:T.muted }}>{commesseFiltrate.length ? 'Tutte le commesse sono saldate.' : 'Nessuna commessa in questo periodo.'}</div>
+            ) : (
+              <div style={{ display:'flex', flexDirection:'column', margin:'0 -8px' }}>
+                {daIncassare.slice(0,4).map(c => {
+                  const base = Number(c.importo_offerta_base)||0; const pc = base ? Math.round((incassatoMap[c.id]||0)/base*100) : 0;
+                  return (
+                    <button key={c.id} type="button" className="glass-row" onClick={()=>navigate(`/commesse/${c.id}`)}
+                      style={{ display:'flex', alignItems:'center', gap:10, padding:8, border:'none', background:'transparent', borderRadius:10, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)' }}>
+                      <svg width="30" height="30" viewBox="0 0 36 36" style={{ flexShrink:0 }}><circle cx="18" cy="18" r="14" fill="none" stroke={T.border} strokeWidth="4"/><circle cx="18" cy="18" r="14" fill="none" stroke={T.navy} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${Math.min(100,pc)*0.88} 88`} transform="rotate(-90 18 18)"/></svg>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{c.nome_commessa}</div>
+                        <div style={{ fontSize:12, color:T.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{c.cliente}</div>
+                      </div>
+                      <div style={{ fontSize:14, fontWeight:650, color:T.ink, whiteSpace:'nowrap' }}>{currency(residuoDi(c))}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
+          <div className="smart-stack" style={{ overflowX:'auto' }}>
+            <SlidingTabs tabs={[
+              { key:'tutte', label:`Tutte · ${commesseFiltrate.length}` },
+              { key:'aperte', label:`Da incassare · ${nAperte}` },
+              { key:'saldate', label:`Saldate · ${nSaldate}` },
+            ]} active={filtroSaldo} onChange={setFiltroSaldo} />
+          </div>
+          {elenco.length === 0 ? (
+            <div className="glass-card" style={{ padding:'48px 32px', textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:10 }}>
+              <div style={{ fontSize:17, fontWeight:600, color:T.ink }}>{searchQuery ? `Nessun risultato per "${searchQuery}"` : filtroSaldo === 'saldate' ? 'Nessuna commessa saldata' : filtroSaldo === 'aperte' ? 'Tutto incassato' : 'Nessuna commessa'}</div>
+              <div style={{ fontSize:14, color:T.muted }}>{filtroSaldo === 'aperte' && !searchQuery ? 'Non ci sono commesse con importi da incassare.' : 'Prova a cambiare anno o filtro.'}</div>
+              {!searchQuery && filtroSaldo === 'tutte' && btnNuova}
+            </div>
+          ) : (
+            <div className="glass-card asm-fade-in" style={{ padding:'4px 0', overflow:'visible' }}>
+              {elenco.map((c, i) => (
+                <CommessaRiga key={c.id} first={i === 0} commessa={c} incassato={incassatoMap[c.id]||0} onClick={()=>navigate(`/commesse/${c.id}`)}
+                  onArchive={async(id)=>{ await supabase.from('commesse').update({archived:true}).eq('id',id); await loadData(); }}
+                  onDelete={(id)=>{ const x=commesseFiltrate.find(y=>y.id===id); setDeleteModal({ id, nome: x?.nome_commessa, numero_offerta: x?.numero_offerta, studio: x?.studio }); }}/>
+              ))}
+            </div>
           )}
         </div>
       </div>
-
-      {/* Lista */}
-      {loading ? (
-        <div style={{textAlign:'center',padding:64,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento...</div>
-      ) : error ? (
-        <div style={{border:`1px solid ${T.border}`, borderRadius: T.radiusSm,background:T.surface,padding:32,color:T.red,fontSize:13}}>Errore: {error}</div>
-      ) : commesseFiltrate.length===0 ? (
-        <div style={{border:`1px solid ${T.border}`, borderRadius: T.radiusSm,background:T.surface,padding:'56px 32px',textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',gap:12}}>
-          <div style={{fontSize:32,opacity:0.25}}>📋</div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>{searchQuery ? `Nessuna commessa trovata per "${searchQuery}".` : `Nessuna commessa per ${annoFiltro || 'questo filtro'}.`}</div>
-          {!searchQuery && <button onClick={()=>setModalOpen(true)} style={{marginTop:4,background:T.navy,color:T.bg,border:'none',borderRadius:T.radiusSm,fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 16px',cursor:'pointer'}}>+ Nuova commessa</button>}
-        </div>
-      ) : (
-        <div className="asm-list asm-fade-in" style={{display:'grid',gridTemplateColumns:window.innerWidth < 768 ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))',gap: 16}}>
-          {commesseFiltrate.map(c=>(
-            <CommessaCard key={c.id} commessa={c} incassato={incassatoMap[c.id]||0} onClick={()=>navigate(`/commesse/${c.id}`)} onArchive={async(id)=>{ await supabase.from('commesse').update({archived:true}).eq('id',id); await loadData(); }} onDelete={(id)=>{ const c=commesseFiltrate.find(x=>x.id===id); setDeleteModal({ id, nome: c?.nome_commessa, numero_offerta: c?.numero_offerta, studio: c?.studio }); }}/>
-          ))}
-        </div>
       )}
-        </>);
+        </div>);
       })()}
 
       {/* ── MODAL NUOVA COMMESSA ── */}
