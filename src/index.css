@@ -667,3 +667,11 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
 }
 .asm-no-spin::-webkit-outer-spin-button, .asm-no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .asm-no-spin { -moz-appearance: textfield; appearance: textfield; }
+/* Select a pillola: stessa altezza dei campi accanto, freccia nostra (Safari altrimenti la fa piccola) */
+.asm-pill-select {
+  -webkit-appearance: none; appearance: none;
+  padding-top: 9px !important; padding-bottom: 9px !important; padding-right: 34px !important;
+  line-height: 20px; min-height: 40px; min-width: 112px; box-sizing: border-box;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 12px !important;
+}

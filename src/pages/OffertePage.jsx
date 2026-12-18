@@ -514,20 +514,20 @@ export default function OffertePage() {
     </div>
   );
   const selAnno = (
-    <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pillBase, fontWeight:600, opacity:searchQuery?0.4:1 }}>
+    <select className="asm-pill-select" value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pillBase, fontWeight:600, opacity:searchQuery?0.4:1 }}>
       <option value={0}>Tutti gli anni</option>
       {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
     </select>
   );
   const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
   const selMese = (
-    <select value={meseFiltro} onChange={e=>setMeseFiltro(Number(e.target.value))} aria-label="Mese" style={{ ...pillBase, fontWeight: meseFiltro ? 600 : 400, color: meseFiltro ? T.navy : T.ink, background: meseFiltro ? T.navyLight : pillBase.background, opacity:searchQuery?0.4:1 }}>
+    <select className="asm-pill-select" value={meseFiltro} onChange={e=>setMeseFiltro(Number(e.target.value))} aria-label="Mese" style={{ ...pillBase, fontWeight: meseFiltro ? 600 : 400, color: meseFiltro ? T.navy : T.ink, background: meseFiltro ? T.navyLight : pillBase.background, opacity:searchQuery?0.4:1 }}>
       <option value={0}>Tutti i mesi</option>
       {MESI.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
     </select>
   );
   const selOrdine = (
-    <select value={`${ordine.criterio}-${ordine.verso}`} aria-label="Ordina"
+    <select className="asm-pill-select" value={`${ordine.criterio}-${ordine.verso}`} aria-label="Ordina"
       onChange={e => { const [criterio, verso] = e.target.value.split('-'); setOrdine({ criterio, verso }); }} style={pillBase}>
       <option value="creazione-desc">Più recenti</option>
       <option value="creazione-asc">Più vecchie</option>

@@ -831,18 +831,18 @@ export default function ProjectsPage() {
                   style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
               </div>
               )}
-              <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))} aria-label="Anno"
+              <select className="asm-pill-select" value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))} aria-label="Anno"
                 style={{ flexShrink: 0, fontSize: 14, fontWeight: 600, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', opacity: searchQuery ? 0.4 : 1 }}>
                 {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
               {clientiDisponibili.length > 0 && (
-                <select value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
+                <select className="asm-pill-select" value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
                   style={{ flexShrink: 0, fontSize: 14, color: clientFilter ? T.navy : T.ink, fontWeight: clientFilter ? 600 : 500, background: clientFilter ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', maxWidth: 170 }}>
                   <option value="">Tutti i clienti</option>
                   {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               )}
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
+              <select className="asm-pill-select" value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
                 style={{ flexShrink: 0, maxWidth: 150, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none' }}>
                 <option value="recenti">Più recenti</option>
                 <option value="nome">Nome A–Z</option>
@@ -901,18 +901,18 @@ export default function ProjectsPage() {
               style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
           </div>
           )}
-          <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))} aria-label="Anno"
+          <select className="asm-pill-select" value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))} aria-label="Anno"
             style={{ flexShrink: 0, fontSize: 14, fontWeight: 600, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', opacity: searchQuery ? 0.4 : 1 }}>
             {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
           </select>
           {clientiDisponibili.length > 0 && (
-            <select value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
+            <select className="asm-pill-select" value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
               style={{ flexShrink: 0, fontSize: 14, color: clientFilter ? T.navy : T.ink, fontWeight: clientFilter ? 600 : 500, background: clientFilter ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', maxWidth: 170 }}>
               <option value="">Tutti i clienti</option>
               {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
-          <select value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
+          <select className="asm-pill-select" value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
             style={{ flexShrink: 0, maxWidth: 150, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none' }}>
             <option value="recenti">Più recenti</option>
             <option value="nome">Nome A–Z</option>

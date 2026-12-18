@@ -148,6 +148,7 @@ export default function CommessePage() {
   const { plan, canAddCommessa } = usePlan();
 
   const [commesse, setCommesse]         = useState([]);
+  const [commesseTutte, setCommesseTutte] = useState([]);
   const [incassatoMap, setIncassatoMap] = useState({});
   const [annoFiltro, setAnnoFiltro]     = useState(new Date().getFullYear());
   const [searchQuery, setSearchQuery]   = useState("");
@@ -187,11 +188,17 @@ export default function CommessePage() {
     if (!studioId) return;
     setLoading(true); setError("");
     try {
-      const { data, error:dErr } = await supabase.from("commesse").select("*").eq("studio",studioId).eq("archived",false).is("deleted_at",null).order("created_at",{ascending:false});
+      // Tutte le commesse (anche archiviate) servono al riepilogo dell'anno;
+      // l'elenco mostra solo quelle attive.
+      const { data, error:dErr } = await supabase.from("commesse").select("*").eq("studio",studioId).is("deleted_at",null).order("created_at",{ascending:false}).range(0, 4999);
       if (dErr) throw dErr;
-      setCommesse(data??[]);
-      const ids=(data??[]).map(c=>c.id);
-      if (ids.length>0) { const map=await calcolaIncassato(ids,studioId,supabase); setIncassatoMap(map); }
+      const tutte = data ?? [];
+      setCommesseTutte(tutte);
+      setCommesse(tutte.filter(c => !c.archived));
+      const ids = tutte.map(c=>c.id);
+      const map = {};
+      for (let i = 0; i < ids.length; i += 80) Object.assign(map, await calcolaIncassato(ids.slice(i, i + 80), studioId, supabase));
+      setIncassatoMap(map);
     } catch(e) { setError(e.message); }
     finally { setLoading(false); }
   };
@@ -376,9 +383,13 @@ export default function CommessePage() {
         const nSaldate = commesseFiltrate.filter(isSaldata).length;
         const nAperte = commesseFiltrate.length - nSaldate;
         const elenco = filtroSaldo === 'aperte' ? commesseFiltrate.filter(c => !isSaldata(c)) : filtroSaldo === 'saldate' ? commesseFiltrate.filter(isSaldata) : commesseFiltrate;
-        const totBase = commesseFiltrate.reduce((t,c)=>t+(Number(c.importo_offerta_base)||0),0);
-        const totIncassato = commesseFiltrate.reduce((t,c)=>t+Math.min(incassatoMap[c.id]||0, Number(c.importo_offerta_base)||0),0);
-        const totResiduo = Math.max(0, totBase - totIncassato);
+        // Riepilogo: tutte le commesse accettate dell'anno scelto (anche archiviate)
+        const commesseAnno = annoFiltro === 0 ? commesseTutte : commesseTutte.filter(c => { const d = c.data_commessa || c.created_at; return d && new Date(d).getFullYear() === annoFiltro; });
+        const nArchiviate = commesseAnno.filter(c => c.archived).length;
+        const totBase = commesseAnno.reduce((t,c)=>t+(Number(c.importo_offerta_base)||0),0);
+        const totIncassato = commesseAnno.reduce((t,c)=>t+Math.min(incassatoMap[c.id]||0, Number(c.importo_offerta_base)||0),0);
+        // Da incassare: solo le commesse attive (le archiviate sono chiuse)
+        const totResiduo = commesseAnno.filter(c => !c.archived).reduce((t,c)=>t+residuoDi(c),0);
         const pctTot = totBase > 0 ? Math.round(totIncassato / totBase * 100) : 0;
         const daIncassare = commesseFiltrate.filter(c => residuoDi(c) > 0).sort((x,y) => residuoDi(y) - residuoDi(x));
         const pill = { fontFamily:"var(--font-ui)", fontSize:14, color:T.ink, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'8px 14px', cursor:'pointer', outline:'none', flexShrink:0 };
@@ -392,7 +403,7 @@ export default function CommessePage() {
           </div>
         );
         const selAnno = (
-          <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pill, fontWeight:600, opacity:searchQuery?0.4:1 }}>
+          <select className="asm-pill-select" value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pill, fontWeight:600, opacity:searchQuery?0.4:1 }}>
             <option value={0}>Tutti gli anni</option>
             {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
           </select>
@@ -443,8 +454,9 @@ export default function CommessePage() {
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
               <div><div style={{ fontSize:12, color:T.muted }}>Incassato</div><div style={{ fontSize:15, fontWeight:650, color:T.ink, marginTop:2 }}>{currency(totIncassato)}</div></div>
-              <div style={{ textAlign:'right' }}><div style={{ fontSize:12, color:T.muted }}>Valore commesse</div><div style={{ fontSize:15, fontWeight:650, color:T.ink, marginTop:2 }}>{currency(totBase)}</div></div>
+              <div style={{ textAlign:'right' }}><div style={{ fontSize:12, color:T.muted }}>Valore commesse {annoFiltro || 'totale'}</div><div style={{ fontSize:15, fontWeight:650, color:T.ink, marginTop:2 }}>{currency(totBase)}</div></div>
             </div>
+            <div style={{ fontSize:12, color:T.muted, marginTop:-4 }}>{commesseAnno.length} commesse {annoFiltro ? `del ${annoFiltro}` : 'in tutti gli anni'}{nArchiviate ? `, di cui ${nArchiviate} archiviate` : ''}</div>
           </div>
           <div className="glass-card asm-split-solo-desk" style={{ padding: isMobile ? 18 : 20 }}>
             <div style={{ fontSize:15, fontWeight:650, color:T.ink, marginBottom: daIncassare.length ? 10 : 6 }}>Più da incassare</div>
