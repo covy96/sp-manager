@@ -661,3 +661,7 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
   .asm-split-main { grid-column: 1; grid-row: 1; }
 }
 @media (max-width: 1099px) { .asm-split-solo-desk { display: none; } }
+@media (min-width: 1100px) {
+  .asm-split-solo-mob { display: none; }
+  .asm-split-aside { padding-top: var(--aside-offset, 0px); }
+}

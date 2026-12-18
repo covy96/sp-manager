@@ -417,7 +417,14 @@ export default function CommessePage() {
         <div style={{textAlign:'center',padding:64,fontSize:13,color:T.muted}}>Caricamento...</div>
       ) : error ? (
         <div className="glass-card" style={{padding:32,color:T.red,fontSize:14}}>Errore: {error}</div>
-      ) : (
+      ) : (<>
+          <div className="smart-stack asm-split-solo-desk" style={{ overflowX:'auto' }}>
+            <SlidingTabs tabs={[
+              { key:'tutte', label:`Tutte · ${commesseFiltrate.length}` },
+              { key:'aperte', label:`Da incassare · ${nAperte}` },
+              { key:'saldate', label:`Saldate · ${nSaldate}` },
+            ]} active={filtroSaldo} onChange={setFiltroSaldo} />
+          </div>
       <div className="asm-split">
         <aside className="asm-split-aside">
           <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:14 }}>
@@ -465,7 +472,7 @@ export default function CommessePage() {
         </aside>
 
         <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
-          <div className="smart-stack" style={{ overflowX:'auto' }}>
+          <div className="smart-stack asm-split-solo-mob" style={{ overflowX:'auto' }}>
             <SlidingTabs tabs={[
               { key:'tutte', label:`Tutte · ${commesseFiltrate.length}` },
               { key:'aperte', label:`Da incassare · ${nAperte}` },
@@ -489,7 +496,7 @@ export default function CommessePage() {
           )}
         </div>
       </div>
-      )}
+      </>)}
         </div>);
       })()}
 

@@ -471,21 +471,33 @@ export default function OffertePage() {
   const [menuId, setMenuId] = useState(null);
   const nVecchie = offerteAnno.filter(o => o.stato === 'offerta' && o.data_offerta && (Date.now() - new Date(o.data_offerta)) / 86400000 >= 30).length;
   const gruppiMese = useMemo(() => {
+    // Raggruppa per mese della data offerta. Ordinando per creazione i gruppi
+    // seguono il mese (created_at può essere diverso da data_offerta, per le
+    // offerte importate); ordinando per numero si raggruppano solo mesi consecutivi.
+    const perMese = ordine.criterio !== 'numero';
     const out = [];
+    const mappa = new Map();
     for (const o of visibili) {
       const d = o.data_offerta || o.created_at;
       const dt = d ? new Date(d) : null;
-      const key = dt ? `${dt.getFullYear()}-${dt.getMonth()}` : 'senza';
-      let g = out[out.length - 1];
+      const key = dt ? `${dt.getFullYear()}-${String(dt.getMonth()).padStart(2, '0')}` : 'senza';
+      let g = perMese ? mappa.get(key) : out[out.length - 1];
       if (!g || g.key !== key) {
-        g = { key, label: dt ? dt.toLocaleDateString('it-IT', { month:'long', year:'numeric' }) : 'Senza data', items: [], totale: 0 };
+        g = { key, id: `${key}#${out.length}`, label: dt ? dt.toLocaleDateString('it-IT', { month:'long', year:'numeric' }) : 'Senza data', items: [], totale: 0 };
         out.push(g);
+        if (perMese) mappa.set(key, g);
       }
       g.items.push(o);
       g.totale += Number(o.importo_totale||o.importo_offerta_base||0);
     }
+    if (perMese) {
+      const segno = ordine.verso === 'asc' ? 1 : -1;
+      out.sort((a, b) => a.key === 'senza' ? 1 : b.key === 'senza' ? -1 : a.key.localeCompare(b.key) * segno);
+      const dataO = o => new Date(o.data_offerta || o.created_at || 0).getTime() || 0;
+      for (const g of out) g.items.sort((a, b) => (dataO(a) - dataO(b)) * segno);
+    }
     return out;
-  }, [visibili]);
+  }, [visibili, ordine]);
   const pillBase = { fontFamily:"var(--font-ui)", fontSize:14, color:T.ink, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'8px 14px', cursor:'pointer', outline:'none', flexShrink:0 };
   const pillPrimary = { display:'inline-flex', alignItems:'center', gap:6, flexShrink:0, whiteSpace:'nowrap', fontSize:14, fontWeight:600, color:'#fff', background:T.navy, border:'none', borderRadius:99, padding:'10px 18px', cursor:'pointer', boxShadow:'0 4px 14px rgba(19,49,92,0.25)', fontFamily:"var(--font-ui)" };
   const pillAzione = { fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'6px 14px', cursor:'pointer', whiteSpace:'nowrap' };
@@ -558,8 +570,21 @@ export default function OffertePage() {
       )}
 
       {/* Layout: a destra il riepilogo (sticky), a sinistra filtro + elenco */}
+      {/* Filtro stato: segmented con i conteggi */}
+      <div className="smart-stack asm-split-solo-desk" style={{ overflowX:'auto' }}>
+        <SlidingTabs
+          tabs={[
+            { key:'tutti', label:`Tutte · ${totaleAnno}` },
+            { key:'offerta', label:`In attesa · ${nOfferte}` },
+            { key:'accettata', label:`Accettate · ${nAccettate}` },
+            { key:'rifiutata', label:`Rifiutate · ${nRifiutate}` },
+          ]}
+          active={filtroStato}
+          onChange={setFiltroStato}
+        />
+      </div>
       <div className="asm-split">
-        <aside className="asm-split-aside">
+        <aside className="asm-split-aside" style={{ "--aside-offset": visibili.length ? "31px" : "0px" }}>
           <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:16 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12 }}>
               <div style={{ minWidth:0 }}>
@@ -634,7 +659,7 @@ export default function OffertePage() {
 
         <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
       {/* Filtro stato: segmented con i conteggi */}
-      <div className="smart-stack" style={{ overflowX:'auto' }}>
+      <div className="smart-stack asm-split-solo-mob" style={{ overflowX:'auto' }}>
         <SlidingTabs
           tabs={[
             { key:'tutti', label:`Tutte · ${totaleAnno}` },
@@ -657,7 +682,7 @@ export default function OffertePage() {
       ) : (
         <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
           {gruppiMese.map(g => (
-            <div key={g.key}>
+            <div key={g.id}>
               <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', margin:'0 4px 8px' }}>
                 <div style={{ fontSize:15, fontWeight:650, color:T.ink, textTransform:'capitalize' }}>{g.label}</div>
                 <div style={{ fontSize:13, color:T.muted }}>{currency(g.totale)}</div>
