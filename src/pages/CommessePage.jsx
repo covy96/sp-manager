@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlidePills from "../components/GlidePills";
 import SlidingTabs from "../components/SlidingTabs";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import HoldButton from "../components/HoldButton";
 import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
@@ -138,7 +139,7 @@ function CommessaRiga({ commessa, incassato, onClick, onArchive, onDelete, first
 
 // ── MAIN ─────────────────────────────────────────────────────────
 export default function CommessePage() {
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const showToast = useToast();
   usePageTitleOnMount("Commesse");
   const navigate = useNavigate();
@@ -495,14 +496,13 @@ export default function CommessePage() {
       {/* ── MODAL NUOVA COMMESSA ── */}
       {modalOpen && (
         <div className="asm-modal-bg" style={{position:'fixed',inset:0,zIndex:50,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
-          <div className="asm-modal-content" style={{width:'100%',maxWidth:540,background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,boxShadow:T.shadowLg,borderRadius:T.radiusLg,padding:28,maxHeight:'90vh',overflowY:'auto'}}>
+          <div className="asm-modal-content" style={{width:'100%',maxWidth:540,background:isDark?T.glassBg:'#F2F3F7',backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,boxShadow:T.shadowLg,borderRadius:T.radiusLg,padding:28,maxHeight:'90vh',overflowY:'auto'}}>
 
             {/* Header modal */}
             <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:20}}>
               <div>
-                <div style={{fontSize:16,fontWeight:600,color:T.ink,letterSpacing:'-0.02em'}}>Nuova Commessa</div>
-                <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:4}}>
-                  Step {step} di 2 — {step===1?"Dati commessa":"Progetto collegato"}
+                <div style={{fontSize:13,fontWeight:600,color:T.muted}}>
+                  Nuova commessa · {step===1?"1 di 2":"2 di 2, progetto collegato"}
                 </div>
               </div>
               <button onClick={()=>{if(!saving)resetModal();}} style={{background:'none',border:'none',cursor:'pointer',color:T.muted,fontSize:20,lineHeight:1,padding:0}}>×</button>
@@ -511,45 +511,43 @@ export default function CommessePage() {
             {/* ── STEP 1: Dati commessa ── */}
             {step===1 && (
               <form onSubmit={goStep2} style={{display:'flex',flexDirection:'column',gap:16}}>
-                <div>
-                  <FieldLabel>Numero offerta</FieldLabel>
-                  <Input value={formData.numero_offerta} onChange={handleChange('numero_offerta')} placeholder="Es. 01/2026"/>
-                </div>
-                <div>
-                  <FieldLabel>Nome commessa *</FieldLabel>
-                  <Input value={formData.nome_commessa} onChange={handleChange('nome_commessa')} required/>
-                </div>
-
-                {/* Cliente autocomplete */}
-                <div style={{position:'relative'}}>
-                  <FieldLabel>Cliente *</FieldLabel>
-                  <Input value={clientInput} onChange={handleClientInput} placeholder="Cerca o inserisci..." required/>
-                  {clientSugg.length>0 && (
-                    <div className="asm-menu asm-menu-t" style={{position:'absolute',left:0,right:0,top:'100%',background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, zIndex:40,maxHeight:160,overflowY:'auto'}}>
-                      {clientSugg.map(c=>(
-                        <button key={c.id} type="button" onMouseDown={()=>{setClientInput(c.full_name);setClientSugg([]);}}
-                          style={{display:'block',width:'100%',padding:'8px 12px',textAlign:'left',background:'none',border:'none',cursor:'pointer',fontSize:13,color:T.ink,fontFamily:"var(--font-ui)"}}
-                          onMouseEnter={e=>e.currentTarget.style.background=T.bg}
-                          onMouseLeave={e=>e.currentTarget.style.background='transparent'}
-                        >{c.full_name}</button>
-                      ))}
+                <input value={formData.nome_commessa} onChange={handleChange('nome_commessa')} required autoFocus placeholder="Nome della commessa" aria-label="Nome commessa"
+                  style={inputPiatto(T, { fontSize:24, fontWeight:700, letterSpacing:'-0.02em', padding:'4px 4px' })} />
+                <FormGroup>
+                  <FormRow icon="cliente">
+                    <input value={clientInput} onChange={handleClientInput} required autoComplete="off" placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)} />
+                    {clientSugg.length>0 && (
+                      <div className="asm-menu asm-menu-t" style={{position:'absolute',left:48,right:12,top:'100%',background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,borderRadius:12,boxShadow:T.shadowMd,zIndex:40,maxHeight:180,overflowY:'auto'}}>
+                        {clientSugg.map(c=>(
+                          <button key={c.id} type="button" onMouseDown={()=>{setClientInput(c.full_name);setClientSugg([]);}}
+                            style={{display:'block',width:'100%',padding:'10px 14px',textAlign:'left',background:'none',border:'none',cursor:'pointer',fontSize:14,color:T.ink,fontFamily:"var(--font-ui)"}}>{c.full_name}</button>
+                        ))}
+                      </div>
+                    )}
+                  </FormRow>
+                  <FormRow icon="euro">
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
+                      <span style={{fontSize:15,color:T.ink}}>Importo</span>
+                      <input type="number" value={formData.importo_offerta_base} onChange={handleChange('importo_offerta_base')} placeholder="0,00 €" aria-label="Importo offerta base" style={inputPiatto(T,{width:160,textAlign:'right',fontWeight:600})}/>
                     </div>
-                  )}
-                </div>
-
-                <div>
-                  <FieldLabel>Data commessa</FieldLabel>
-                  <Input type="date" value={formData.data_commessa} onChange={handleChange('data_commessa')}/>
-                </div>
-                <div>
-                  <FieldLabel>Importo offerta base (€)</FieldLabel>
-                  <Input type="number" value={formData.importo_offerta_base} onChange={handleChange('importo_offerta_base')} placeholder="0"/>
-                </div>
-                <div>
-                  <FieldLabel>Note amministrative</FieldLabel>
-                  <textarea value={formData.note_amministrative} onChange={handleChange('note_amministrative')} rows={3}
-                    style={{width:'100%',padding:'8px 12px',boxSizing:'border-box',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:T.surface,color:T.ink,fontSize:13,fontFamily:"var(--font-ui)",outline:'none',resize:'vertical'}}/>
-                </div>
+                  </FormRow>
+                  <FormRow icon="numero">
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
+                      <span style={{fontSize:15,color:T.ink}}>N° offerta</span>
+                      <input value={formData.numero_offerta} onChange={handleChange('numero_offerta')} placeholder="Es. 01-26" aria-label="Numero offerta" style={inputPiatto(T,{width:160,textAlign:'right',fontFamily:'var(--font-label)',fontSize:14})}/>
+                    </div>
+                  </FormRow>
+                  <FormRow icon="data">
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
+                      <span style={{fontSize:15,color:T.ink}}>Data commessa</span>
+                      <input type="date" value={formData.data_commessa} onChange={handleChange('data_commessa')} aria-label="Data commessa" style={inputPiatto(T,{width:'auto',textAlign:'right'})}/>
+                    </div>
+                  </FormRow>
+                  <FormRow icon="note" last alignTop>
+                    <textarea value={formData.note_amministrative} onChange={handleChange('note_amministrative')} rows={2} placeholder="Note amministrative" aria-label="Note amministrative"
+                      style={inputPiatto(T,{resize:'vertical',fontFamily:'var(--font-ui)'})}/>
+                  </FormRow>
+                </FormGroup>
 
                 {formError && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red}}>{formError}</div>}
                 <Divider/>
