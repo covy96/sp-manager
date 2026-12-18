@@ -18,16 +18,17 @@ import MobileLayout from "./MobileLayout";
 
 // divider: true = linea separatrice (non è una voce di menu)
 const ALL_MENU_ITEMS = [
+  { divider: true, title:"Il mio lavoro", first:true },
   { label:"Dashboard",    path:"/dashboard",             num:"01", roles:"all",   minPlan:"free"   },
   { label:"Scrivania",    path:"/scrivania",             num:"02", roles:"all",   minPlan:"free"   },
   { label:"Timesheet",    path:"/timesheet",             num:"03", roles:"all",   minPlan:"free"   },
-  { divider: true },
+  { divider: true, title:"Progetti e soldi" },
   { label:"Progetti",     path:"/progetti",              num:"04", roles:"all",   minPlan:"free"   },
   { label:"Offerte",      path:"/offerte",               num:"05", roles:"all",   minPlan:"free", perm:"canViewOfferte" },
   { label:"Commesse",     path:"/commesse",              num:"06", roles:"all",   minPlan:"free"   },
 { label:"Proforma",     path:"/proforma",              num:"08", roles:"pm",    minPlan:"studio" },
   { label:"Fatture",      path:"/fatture",               num:"09", roles:"pm",    minPlan:"studio" },
-  { divider: true },
+  { divider: true, title:"Studio" },
   { label:"Team",         path:"/team",                  num:"10", roles:"all",   minPlan:"studio" },
   { label:"Report",       path:"/report",                num:"11", roles:"pm",    minPlan:"pro"    },
   { label:"Calendario",   path:"/calendario",            num:"12", roles:"all",   minPlan:"free"   },
@@ -69,6 +70,23 @@ const TrashIcon     = mkIcon("M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 0
 const ExportIcon    = mkIcon("M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4");
 const DocumentIcon  = mkIcon("M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z");
 
+// Icone della sidebar (stili "Pulito" e "Brand")
+const NAV_ICONS = {
+  "/dashboard":      mkIcon("M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"),
+  "/scrivania":      mkIcon("M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"),
+  "/timesheet":      mkIcon("M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"),
+  "/progetti":       mkIcon("M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"),
+  "/offerte":        mkIcon("M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"),
+  "/commesse":       mkIcon("M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"),
+  "/proforma":       mkIcon("M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"),
+  "/fatture":        mkIcon("M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"),
+  "/team":           mkIcon("M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"),
+  "/report":         mkIcon("M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"),
+  "/calendario":     mkIcon("M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"),
+  "/gantt-progetti": mkIcon("M4 6h16M4 10h10M4 14h12M4 18h8"),
+  "/analisi-hub":    mkIcon("M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"),
+};
+
 // Calcola l'istante di fine snooze per i preset rapidi (orario locale)
 function muteUntilPreset(kind) {
   const d = new Date();
@@ -105,7 +123,9 @@ export default function AppLayout({ session, children }) {
   const permissions = usePermissions();
   const { teamMember, studioId, studio } = useStudio();
   const { pageTitle } = usePageTitle();
-  const { T, theme, setTheme, isDark } = useTheme();
+  const { T, theme, setTheme, isDark, design } = useTheme();
+  const nuovoStile = design !== 'attuale';
+  const sidebarChiara = design === 'chiaro' && !isDark;
   const { plan } = usePlan();
   const isMobile = useIsMobile();
   const currentPlanLevel = PLAN_ORDER[plan?.id || 'free'];
@@ -373,27 +393,35 @@ export default function AppLayout({ session, children }) {
           padding:'28px 22px 24px', background:'transparent', border:'none',
           borderBottom:`1px solid ${T.sidebarBorder}`, cursor:'pointer', textAlign:'left', width:'100%',
         }}>
-          <AsmSeal size="sm" showBorder={false} showBottom={false} showTop={false} theme="dark" style={{ padding:0 }}/>
+          <AsmSeal size="sm" showBorder={false} showBottom={false} showTop={false} theme={sidebarChiara ? "light" : "dark"} style={{ padding:0 }}/>
         </button>
 
         <GlidePills as="nav" style={{ padding:'10px 10px', flex:1, display:'flex', flexDirection:'column', gap:2, overflowY:'auto' }} pillStyle={{ background: T.sidebarActive, borderRadius: 10 }}>
           {menuItems.map((item, idx) => {
-            if (item.divider) return (
-              <div key={`div-${idx}`} style={{ margin:'8px 12px', height:'0.5px', background:'rgba(255,255,255,0.08)' }}/>
-            );
+            if (item.divider) {
+              if (!nuovoStile) return item.first ? null : (
+                <div key={`div-${idx}`} style={{ margin:'8px 12px', height:'0.5px', background:T.sidebarRule }}/>
+              );
+              return (
+                <div key={`div-${idx}`} style={{ padding: item.first ? '6px 12px 6px' : '18px 12px 6px', fontFamily:"var(--font-label)", fontSize:9.5, letterSpacing:'0.14em', textTransform:'uppercase', color:T.sidebarMuted }}>{item.title}</div>
+              );
+            }
+            const NavIcon = NAV_ICONS[item.path];
             return (
               <NavLink key={item.path} to={item.path} data-tour={item.path} data-glide-active={location.pathname.startsWith(item.path)} style={() => ({
-                display:'flex', alignItems:'center', gap:10, padding:'8px 12px',
+                display:'flex', alignItems:'center', gap: nuovoStile ? 11 : 10, padding: nuovoStile ? '8px 12px' : '8px 12px',
                 borderRadius:10, textDecoration:'none',
                 background: 'transparent',
                 transition:'background 0.15s',
               })}
-                onMouseEnter={e => { if (!location.pathname.startsWith(item.path)) e.currentTarget.style.background='rgba(255,255,255,0.06)'; }}
+                onMouseEnter={e => { if (!location.pathname.startsWith(item.path)) e.currentTarget.style.background=T.sidebarHover; }}
                 onMouseLeave={e => { if (!location.pathname.startsWith(item.path)) e.currentTarget.style.background='transparent'; }}
               >
                 {({ isActive }) => (<>
-                  <span style={{ fontFamily:"var(--font-label)", fontSize:10, color: isActive ? T.brass : 'rgba(255,255,255,0.2)', letterSpacing:'0.2em', width:18 }}>{String(menuItems.slice(0, idx + 1).filter(i => !i.divider).length).padStart(2, '0')}</span>
-                  <span style={{ fontSize:12.5, color: isActive ? '#ffffff' : T.sidebarText, fontWeight: isActive ? 600 : 400, letterSpacing:'0.01em' }}>{item.label}</span>
+                  {nuovoStile && NavIcon
+                    ? <NavIcon style={{ width:17, height:17, flexShrink:0, color: isActive ? T.sidebarAccent : T.sidebarMuted }}/>
+                    : <span style={{ fontFamily:"var(--font-label)", fontSize:10, color: isActive ? T.brass : T.sidebarMuted, letterSpacing:'0.2em', width:18 }}>{String(menuItems.slice(0, idx + 1).filter(i => !i.divider).length).padStart(2, '0')}</span>}
+                  <span style={{ fontSize: nuovoStile ? 13.5 : 12.5, color: isActive ? T.sidebarActiveText : T.sidebarText, fontWeight: isActive ? 600 : 400, letterSpacing:'0.01em' }}>{item.label}</span>
                 </>)}
               </NavLink>
             );
@@ -407,19 +435,19 @@ export default function AppLayout({ session, children }) {
             title="Info su SP Manager"
             style={{
               width: 32, height: 32, borderRadius: 8,
-              background: location.pathname === '/info' ? 'rgba(217,201,138,0.18)' : 'rgba(255,255,255,0.06)',
-              border: `1px solid ${location.pathname === '/info' ? 'rgba(217,201,138,0.4)' : 'rgba(255,255,255,0.1)'}`,
+              background: location.pathname === '/info' ? 'rgba(217,201,138,0.18)' : T.sidebarHover,
+              border: `1px solid ${location.pathname === '/info' ? 'rgba(217,201,138,0.4)' : T.sidebarRule}`,
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
               transition: 'background 0.15s, border-color 0.15s',
               flexShrink: 0,
             }}
-            onMouseEnter={e => { if (location.pathname !== '/info') { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; } }}
-            onMouseLeave={e => { if (location.pathname !== '/info') { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; } }}
+            onMouseEnter={e => { if (location.pathname !== '/info') { e.currentTarget.style.background = T.sidebarRule; e.currentTarget.style.borderColor = T.sidebarMuted; } }}
+            onMouseLeave={e => { if (location.pathname !== '/info') { e.currentTarget.style.background = T.sidebarHover; e.currentTarget.style.borderColor = T.sidebarRule; } }}
           >
             <span style={{
               fontFamily: "var(--font-brand)",
               fontWeight: 700, fontSize: 15, letterSpacing: '-0.04em',
-              color: location.pathname === '/info' ? '#D9C98A' : 'rgba(255,255,255,0.55)',
+              color: location.pathname === '/info' ? '#D9C98A' : T.sidebarMuted,
               lineHeight: 1,
             }}>A</span>
           </button>
