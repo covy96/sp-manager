@@ -2,9 +2,13 @@
 // Esempi: 2.75 → '2:45', 1.5 → '1:30', 0.25 → '0:15', 3 → '3:00'
 export function formatOre(decimale) {
   if (!decimale && decimale !== 0) return "0:00";
-  const ore = Math.floor(decimale);
-  const minuti = Math.round((decimale - ore) * 60);
-  return `${ore}:${minuti.toString().padStart(2, "0")}`;
+  // Arrotonda prima ai minuti totali: le somme di decimali (es. 1627,9999)
+  // davano "1627:60" invece di "1628:00"
+  const neg = decimale < 0;
+  const tot = Math.round(Math.abs(decimale) * 60);
+  const ore = Math.floor(tot / 60);
+  const minuti = tot % 60;
+  return `${neg ? "-" : ""}${ore}:${minuti.toString().padStart(2, "0")}`;
 }
 
 export async function calcolaIncassato(commesseIds, studioId, supabase) {

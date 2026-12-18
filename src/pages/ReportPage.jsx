@@ -44,38 +44,14 @@ function formatWeekLabel(monday) {
 }
 
 // ── UI ────────────────────────────────────────────────────────────
-function KpiCard({ label, value, color, sub }) {
-  const { T } = useTheme();
-  return (
-    <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'16px 20px', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}>
-      <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.25em', textTransform:'uppercase', color:T.muted, marginBottom:8 }}>{label}</div>
-      <div style={{ fontSize:22, fontWeight:600, letterSpacing:'-0.03em', color:color||T.ink, fontFamily:"var(--font-ui)" }}>{value}</div>
-      {sub && <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:4 }}>{sub}</div>}
-    </div>
-  );
-}
 
-function TabBtn({ active, onClick, children }) {
-  const { T } = useTheme();
-  return (
-    <button onClick={onClick} style={{
-      padding:'8px 16px', border:'none', background:'transparent', cursor:'pointer',
-      fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.1em', textTransform:'uppercase',
-      color: active ? T.navy : T.muted,
-      borderBottom:`1.5px solid ${active ? T.navy : 'transparent'}`,
-    }}>{children}</button>
-  );
-}
 
 // ── MAIN ─────────────────────────────────────────────────────────
 export default function ReportPage() {
   const { T } = useTheme();
   usePageTitleOnMount("Report");
-  const thSt = { fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, padding:'8px 16px', borderBottom:`0.5px solid ${T.border}`, textAlign:'left', whiteSpace:'nowrap' };
-  const tdSt = { padding:'10px 16px', borderBottom:`0.5px solid ${T.border}`, fontSize:12, color:T.ink };
-  const monoSt = { fontFamily:"var(--font-label)", fontSize:11 };
-  const tooltipSt = { contentStyle:{ background:T.surface, border:`0.5px solid ${T.borderMd}`, borderRadius:0, fontFamily:"var(--font-label)", fontSize:11, color:T.ink }, formatter: v => formatOre(v) };
-  const axisSt = { tick:{ fill:T.muted, fontSize:10, fontFamily:"var(--font-label)" }, axisLine:false, tickLine:false };
+  const tooltipSt = { cursor:{ fill:'rgba(19,49,92,0.06)' }, contentStyle:{ background:T.surface, border:`0.5px solid ${T.borderMd}`, borderRadius:12, fontFamily:"var(--font-ui)", fontSize:13, color:T.ink, boxShadow:'0 6px 20px rgba(0,0,0,0.08)' }, formatter: v => [formatOre(v) + ' h', 'Ore'] };
+  const axisSt = { tick:{ fill:T.muted, fontSize:12, fontFamily:"var(--font-ui)" }, axisLine:false, tickLine:false };
   const { studioId, teamMember, loading:studioLoading } = useStudio();
   const permissions = usePermissions();
   const { plan } = usePlan();
@@ -207,7 +183,6 @@ export default function ReportPage() {
 
   // Dati grafico corrente
   const chartData = view==="progetto" ? byProgetto : view==="cliente" ? byCliente : byUtente;
-  const chartLayout = "vertical"; // sempre orizzontale per leggibilità nomi
 
   // Dati per grafico temporale (andamento settimana/mese)
   const trendData = useMemo(() => {
@@ -269,183 +244,152 @@ export default function ReportPage() {
     </div>
   );
 
+  const pill = { height:40, borderRadius:99, border:`0.5px solid ${T.borderMd}`, background:T.surface, color:T.ink, fontFamily:'var(--font-ui)', fontSize:14, fontWeight:600, padding:'0 16px', cursor:'pointer', whiteSpace:'nowrap', display:'inline-flex', alignItems:'center', gap:6 };
+  const nProgetti = new Set(rows.map(r=>projName(r)).filter(n=>n!=="Senza progetto")).size;
+  const nPersone = new Set(rows.map(r=>userName(r)).filter(n=>n!=="—")).size;
+  const clienteDi = (nome) => projects.find(p=>p.name===nome)?.client || projectMap[Object.keys(projectMap).find(id=>projectMap[id]?.name===nome)]?.client || null;
+  const maxChart = Math.max(...chartData.map(d => d.hours), 1);
+  const picco = trendData.reduce((m, d) => d.hours > (m?.hours || 0) ? d : m, null);
+
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+    <div style={{ display:'flex', flexDirection:'column', gap: isMobile ? 16 : 20 }}>
 
-      {/* ── TOOLBAR ── */}
-      <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding: isMobile ? '12px 16px' : '12px 20px', display:'flex', flexDirection:'column', gap:10, borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}>
-
-        {/* Riga 1: toggle + esporta */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
-          {/* Toggle mese/settimana */}
-          <SlidingTabs
-            tabs={[{ key:"month", label:"Mensile" }, { key:"week", label:"Settimanale" }]}
-            active={mode}
-            onChange={setMode}
-          />
-
-          {/* Report per fattura + Esporta */}
-          <div style={{ display:'flex', gap:8, justifyContent:'flex-end', width: isMobile ? '100%' : 'auto' }}>
-            <button onClick={()=>setShowFattura(true)} style={{ background:T.navyLight, border:`1px solid ${T.navyLight}`, borderRadius:T.radiusSm, cursor:'pointer', color:T.navy, padding:'8px 16px', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap', flex: isMobile ? 1 : 'none' }}>
-              Report per fattura
-            </button>
-            <button onClick={()=>setShowExport(true)} style={{ background:T.navy, border:'none', borderRadius:T.radiusSm, cursor:'pointer', color:'#fff', padding:'8px 16px', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap', flex: isMobile ? 1 : 'none' }}>
-              Esporta CSV
-            </button>
+      {/* ── HEADER ── */}
+      <div style={{ display:'flex', alignItems: isMobile ? 'flex-start' : 'flex-end', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight:700, letterSpacing:'-0.025em', color:T.ink }}>Report</div>
+          <div style={{ fontSize:15, color:T.muted, marginTop:4 }}>
+            {oreTotali > 0
+              ? `${formatOre(oreTotali)} h su ${nProgetti} ${nProgetti === 1 ? 'progetto' : 'progetti'}, ${nPersone} ${nPersone === 1 ? 'persona' : 'persone'}`
+              : `Nessuna ora segnata ${mode === 'week' ? 'in questa settimana' : 'in questo mese'}`}
           </div>
         </div>
-
-        {/* Riga 2: navigazione periodo */}
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-          <button onClick={goBack} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.ink, padding:'6px 12px', fontFamily:"var(--font-label)", fontSize:12 }}>←</button>
-          <div style={{ flex:1, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, color:T.ink, letterSpacing:'-0.02em', textAlign:'center' }}>
-            {periodLabel}
-          </div>
-          <button onClick={goNext} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.ink, padding:'6px 12px', fontFamily:"var(--font-label)", fontSize:12 }}>→</button>
-          <button onClick={goToday} style={{ background:T.bg, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.muted, padding:'6px 12px', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.05em' }}>Oggi</button>
+        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+          <button onClick={()=>setShowFattura(true)} style={pill}>Report per fattura</button>
+          <button onClick={()=>setShowExport(true)} style={{ ...pill, background:T.navy, color:'#fff', border:'none' }}>Esporta CSV</button>
         </div>
       </div>
 
-      {/* ── KPI ── */}
-      <div style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 16 }}>
-        <KpiCard
-          label={mode==="week"?"Ore settimana":"Ore del mese"}
-          value={formatOre(oreTotali)}
-          color={T.navy}
-          sub={oreTotali > 0 ? `≈ ${(oreTotali / 8).toFixed(1).replace(".",",")} giorni lavorativi` : undefined}
+      {/* ── PERIODO ── */}
+      <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+        <SlidingTabs
+          tabs={[{ key:"month", label:"Mese" }, { key:"week", label:"Settimana" }]}
+          active={mode}
+          onChange={setMode}
         />
-        <KpiCard
-          label="Ore anno in corso"
-          value={formatOre(oreAnno)}
-          color={T.muted}
-          sub={oreAnno > 0 ? `≈ ${(oreAnno / 8).toFixed(1).replace(".",",")} giorni lavorativi` : undefined}
-        />
-        <KpiCard label="Progetti nel periodo" value={new Set(rows.map(r=>projName(r)).filter(n=>n!=="Senza progetto")).size} color={T.green}/>
-        <KpiCard label="Membri attivi" value={new Set(rows.map(r=>userName(r)).filter(n=>n!=="—")).size} color={T.ink}/>
+        <div style={{ display:'inline-flex', alignItems:'center', height:40, borderRadius:99, border:`0.5px solid ${T.borderMd}`, background:T.surface, overflow:'hidden' }}>
+          <button onClick={goBack} aria-label="Periodo precedente" style={{ background:'none', border:'none', cursor:'pointer', color:T.ink, padding:'0 14px', height:'100%', fontSize:16 }}>‹</button>
+          <span style={{ fontSize:14, fontWeight:600, color:T.ink, minWidth: isMobile ? 120 : 150, textAlign:'center', textTransform:'capitalize' }}>{periodLabel}</span>
+          <button onClick={goNext} aria-label="Periodo successivo" style={{ background:'none', border:'none', cursor:'pointer', color:T.ink, padding:'0 14px', height:'100%', fontSize:16 }}>›</button>
+        </div>
+        {!isMobile && <button onClick={goToday} style={{ ...pill, fontWeight:500, color:T.muted }}>Oggi</button>}
       </div>
 
-      {/* ── GRAFICI ── */}
-      <div style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr' : '1fr 1fr', gap: 16 }}>
+      <div className="asm-split">
+        <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:16, minWidth:0 }}>
 
-        {/* Andamento temporale */}
-        <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius: T.radiusSm, padding:'16px 20px', position:'relative' }}>
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.25em', textTransform:'uppercase', color:T.muted, marginBottom:16 }}>
-            Andamento ore — {mode==="week"?"per giorno":"per settimana"}
-            <span style={{ marginLeft:10, opacity:0.5, fontWeight:400 }}>clicca una barra per il dettaglio</span>
-          </div>
-          <div style={{ height:220 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trendData} style={{ cursor:'pointer' }}>
-                <CartesianGrid stroke={T.border} strokeDasharray="3 3"/>
-                <XAxis dataKey="label" {...axisSt} stroke="transparent"/>
-                <YAxis {...axisSt} stroke="transparent" tickFormatter={v=>formatOre(v)}/>
-                <Tooltip {...tooltipSt}/>
-                <Bar dataKey="hours" fill={T.navy} radius={[2,2,0,0]} onClick={handleBarClick}/>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Grafico per vista selezionata */}
-        <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'16px 20px', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}>
-          {/* Tab vista */}
-          <div style={{ marginBottom:16 }}>
-            <SlidingTabs
-              tabs={[
-                { key:"progetto", label:"Per progetto" },
-                { key:"cliente",  label:"Per cliente" },
-                { key:"utente",   label:"Per utente" },
-              ]}
-              active={view}
-              onChange={setView}
-            />
-          </div>
-          <div style={{ height:200 }}>
-            {chartData.length === 0 ? (
-              <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100%', fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>
-                Nessun dato nel periodo
-              </div>
-            ) : (
+          {/* Andamento */}
+          <div className="glass-card" style={{ padding:'18px 20px' }}>
+            <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:8, flexWrap:'wrap', marginBottom:12 }}>
+              <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Andamento {mode==="week" ? "giorno per giorno" : "settimana per settimana"}</div>
+              <div style={{ fontSize:13, color:T.muted }}>{picco && picco.hours > 0 ? `Picco: ${picco.label}, ${formatOre(picco.hours)} h · tocca una barra` : 'Tocca una barra per il dettaglio'}</div>
+            </div>
+            <div style={{ height: isMobile ? 180 : 220 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} layout="vertical">
-                  <CartesianGrid stroke={T.border} strokeDasharray="3 3"/>
-                  <XAxis type="number" {...axisSt} stroke="transparent" tickFormatter={v=>formatOre(v)}/>
-                  <YAxis type="category" dataKey="name" width={120} {...axisSt} stroke="transparent" tick={{...axisSt.tick,fontSize:10}}/>
+                <BarChart data={trendData} style={{ cursor:'pointer' }} margin={{ top:4, right:4, left:-12, bottom:0 }}>
+                  <CartesianGrid stroke={T.border} vertical={false}/>
+                  <XAxis dataKey="label" {...axisSt} stroke="transparent"/>
+                  <YAxis {...axisSt} stroke="transparent" tickFormatter={v=>formatOre(v)}/>
                   <Tooltip {...tooltipSt}/>
-                  <Bar dataKey="hours" fill={T.navy} radius={[0,2,2,0]}/>
+                  <Bar dataKey="hours" fill={T.navy} radius={[6,6,0,0]} maxBarSize={44} onClick={handleBarClick}/>
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Dove sono andate le ore */}
+          <div className="glass-card" style={{ padding:'18px 20px' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap', marginBottom:12 }}>
+              <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Dove sono andate le ore</div>
+              <SlidingTabs
+                tabs={[
+                  { key:"progetto", label:"Progetti" },
+                  { key:"cliente",  label:"Clienti" },
+                  { key:"utente",   label:"Persone" },
+                ]}
+                active={view}
+                onChange={setView}
+              />
+            </div>
+            {chartData.length === 0 ? (
+              <div style={{ padding:'32px 0', textAlign:'center', fontSize:14, color:T.muted }}>Nessuna ora nel periodo.</div>
+            ) : (
+              <div>
+                {chartData.map((d, i) => {
+                  const pct = oreTotali ? Math.round(d.hours / oreTotali * 100) : 0;
+                  const cliente = view === 'progetto' ? clienteDi(d.name) : null;
+                  return (
+                    <div key={d.name} style={{ display:'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr) auto' : 'minmax(0, 1fr) minmax(120px, 1.1fr) 70px 44px', alignItems:'center', columnGap:14, rowGap:6, padding:'10px 0', borderTop: i ? `0.5px solid ${T.border}` : 'none' }}>
+                      <div style={{ minWidth:0 }}>
+                        <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{d.name}</div>
+                        {cliente && <div style={{ fontSize:12, color:T.muted, marginTop:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{cliente}</div>}
+                      </div>
+                      {isMobile ? (
+                        <div style={{ fontSize:14, fontWeight:650, color:T.ink, textAlign:'right' }}>{formatOre(d.hours)} h <span style={{ fontSize:12, fontWeight:500, color:T.muted }}>{pct}%</span></div>
+                      ) : (<>
+                        <div style={{ height:8, borderRadius:99, background:T.border, overflow:'hidden' }}>
+                          <div style={{ height:'100%', width:`${d.hours / maxChart * 100}%`, borderRadius:99, background: i === 0 ? T.navy : `color-mix(in srgb, ${T.navy} 55%, transparent)`, transition:'width .4s' }} />
+                        </div>
+                        <div style={{ fontSize:14, fontWeight:650, color:T.ink, textAlign:'right' }}>{formatOre(d.hours)} h</div>
+                        <div style={{ fontSize:13, color:T.muted, textAlign:'right' }}>{pct}%</div>
+                      </>)}
+                      {isMobile && (
+                        <div style={{ gridColumn:'1 / -1', height:6, borderRadius:99, background:T.border, overflow:'hidden' }}>
+                          <div style={{ height:'100%', width:`${d.hours / maxChart * 100}%`, borderRadius:99, background:T.navy }} />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
-      </div>
 
-      {/* ── TABELLE DETTAGLIO ── */}
-      <div style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr' : '1fr 1fr', gap: 16, alignItems:'start' }}>
-
-        {/* Tabella ore per utente — sticky left */}
-        <div style={{ background:T.surface, border:`1px solid ${T.border}`, overflowX:'auto', position:'sticky', top:0, alignSelf:'start', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}>
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.25em', textTransform:'uppercase', color:T.muted, padding:'10px 16px', borderBottom:`0.5px solid ${T.border}` }}>
-            Dettaglio per utente
+        <aside className="asm-split-aside" style={{ display:'flex', flexDirection:'column', gap:14 }}>
+          <div className="glass-card" style={{ padding:'18px 20px' }}>
+            <div style={{ fontSize:13, color:T.muted }}>{mode==="week" ? "Ore della settimana" : "Ore del mese"}</div>
+            <div style={{ fontSize:30, fontWeight:700, letterSpacing:'-0.02em', color:T.ink, marginTop:2 }}>{formatOre(oreTotali)} h</div>
+            <div style={{ fontSize:13, color:T.muted, marginTop:2 }}>{oreTotali > 0 ? `circa ${(oreTotali / 8).toFixed(1).replace(".",",")} giornate di lavoro` : 'Nessuna ora nel periodo'}</div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:14, paddingTop:14, borderTop:`0.5px solid ${T.border}` }}>
+              <div><div style={{ fontSize:12, color:T.muted }}>Anno {selectedYear}</div><div style={{ fontSize:16, fontWeight:650, color:T.ink, marginTop:2 }}>{formatOre(oreAnno)} h</div></div>
+              <div style={{ textAlign:'right' }}><div style={{ fontSize:12, color:T.muted }}>Progetti</div><div style={{ fontSize:16, fontWeight:650, color:T.ink, marginTop:2 }}>{nProgetti}</div></div>
+            </div>
           </div>
-          <table style={{ width:'100%', borderCollapse:'collapse' }}>
-            <thead>
-              <tr>
-                <th style={thSt}>Membro</th>
-                <th style={thSt}>{mode==="week"?"Sett.":"Mese"}</th>
-                <th style={thSt}>Anno</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tableByUtente.length===0 ? (
-                <tr><td colSpan={3} style={{...tdSt,color:T.muted,textAlign:'center',padding:'24px 0'}}>Nessun dato</td></tr>
-              ) : tableByUtente.map(r=>(
-                <tr key={r.name}>
-                  <td style={{...tdSt,fontWeight:600}}>{r.name}</td>
-                  <td style={{...tdSt,...monoSt,color:T.navy}}>{formatOre(r.period)}</td>
-                  <td style={{...tdSt,...monoSt,color:T.muted}}>{formatOre(r.year)}</td>
-                </tr>
+
+          <div className="glass-card" style={{ padding:'16px 20px' }}>
+            <div style={{ fontSize:15, fontWeight:650, color:T.ink, marginBottom:6 }}>Persone</div>
+            {tableByUtente.length === 0 ? (
+              <div style={{ fontSize:13, color:T.muted, padding:'8px 0' }}>Nessun dato.</div>
+            ) : (<>
+              <div style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr) 64px 64px', gap:8, fontSize:12, color:T.muted, padding:'4px 0' }}>
+                <span /><span style={{ textAlign:'right' }}>{mode==="week" ? "Sett." : "Mese"}</span><span style={{ textAlign:'right' }}>Anno</span>
+              </div>
+              {tableByUtente.map(r => (
+                <div key={r.name} style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr) 64px 64px', gap:8, alignItems:'center', padding:'8px 0', borderTop:`0.5px solid ${T.border}` }}>
+                  <span style={{ fontSize:14, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.name}</span>
+                  <span style={{ fontSize:14, fontWeight:650, color: r.period ? T.navy : T.muted, textAlign:'right' }}>{formatOre(r.period)}</span>
+                  <span style={{ fontSize:13, color:T.muted, textAlign:'right' }}>{formatOre(r.year)}</span>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Tabella ore per progetto */}
-        <div style={{ background:T.surface, border:`1px solid ${T.border}`, overflowX:'auto', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}>
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.25em', textTransform:'uppercase', color:T.muted, padding:'10px 16px', borderBottom:`0.5px solid ${T.border}` }}>
-            Dettaglio per progetto
+            </>)}
           </div>
-          <table style={{ width:'100%', borderCollapse:'collapse' }}>
-            <thead>
-              <tr>
-                <th style={thSt}>Progetto</th>
-                <th style={thSt}>Cliente</th>
-                <th style={thSt}>Ore</th>
-              </tr>
-            </thead>
-            <tbody>
-              {byProgetto.length===0 ? (
-                <tr><td colSpan={3} style={{...tdSt,color:T.muted,textAlign:'center',padding:'24px 0'}}>Nessun dato</td></tr>
-              ) : byProgetto.map(r=>{
-                const proj=projects.find(p=>p.name===r.name);
-                const client=proj?.client || projectMap[Object.keys(projectMap).find(id=>projectMap[id]?.name===r.name)]?.client || "—";
-                return (
-                  <tr key={r.name}>
-                    <td style={{...tdSt,fontWeight:600}}>{r.name}</td>
-                    <td style={{...tdSt,color:T.muted}}>{client}</td>
-                    <td style={{...tdSt,...monoSt,color:T.navy}}>{formatOre(r.hours)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
+        </aside>
       </div>
 
       {/* Loading overlay */}
       {loading && (
-        <div style={{ position:'fixed', bottom:24, right:24, background:T.navy, color:T.bg, padding:'8px 16px', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.05em' }}>
+        <div style={{ position:'fixed', bottom:24, right:24, background:T.navy, color:'#fff', padding:'10px 18px', borderRadius:99, fontSize:13, fontWeight:600, boxShadow:'0 6px 20px rgba(0,0,0,0.15)' }}>
           Caricamento...
         </div>
       )}
@@ -483,15 +427,15 @@ export default function ReportPage() {
               top:  Math.max(barPopup.y - 20, 80),
               width: 260,
               background: T.surface,
-              border: `1px solid ${T.borderMd}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm,
-              boxShadow: `0 8px 24px rgba(0,0,0,0.14)`,
+              border: `0.5px solid ${T.borderMd}`, borderRadius: 16, overflow:'hidden', backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm,
+              boxShadow: `0 12px 32px rgba(0,0,0,0.14)`,
               zIndex: 61,
             }}
           >
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 16px', borderBottom:`0.5px solid ${T.border}` }}>
-              <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted }}>
-                {barPopup.label} — per utente
+              <div style={{ fontSize:14, fontWeight:650, color:T.ink }}>
+                {barPopup.label} · per persona
               </div>
               <button onClick={() => setBarPopup(null)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:16, lineHeight:1, padding:0 }}>×</button>
             </div>
@@ -502,13 +446,13 @@ export default function ReportPage() {
               <div>
                 {barPopup.users.map((u, i) => (
                   <div key={u.name} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 16px', borderTop: i > 0 ? `0.5px solid ${T.border}` : 'none' }}>
-                    <span style={{ fontSize:12, color:T.ink, fontWeight: i === 0 ? 600 : 400 }}>{u.name}</span>
-                    <span style={{ fontFamily:"var(--font-label)", fontSize:11, color: i === 0 ? T.navy : T.muted, fontWeight: i === 0 ? 600 : 400 }}>{formatOre(u.hours)}</span>
+                    <span style={{ fontSize:14, color:T.ink, fontWeight: i === 0 ? 600 : 400 }}>{u.name}</span>
+                    <span style={{ fontSize:14, color: i === 0 ? T.navy : T.muted, fontWeight: i === 0 ? 650 : 500 }}>{formatOre(u.hours)} h</span>
                   </div>
                 ))}
                 <div style={{ padding:'8px 16px', borderTop:`0.5px solid ${T.border}`, display:'flex', justifyContent:'space-between', background:T.bg }}>
-                  <span style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.1em', textTransform:'uppercase', color:T.muted }}>Totale</span>
-                  <span style={{ fontFamily:"var(--font-label)", fontSize:11, fontWeight:600, color:T.navy }}>
+                  <span style={{ fontSize:13, color:T.muted }}>Totale</span>
+                  <span style={{ fontSize:14, fontWeight:650, color:T.navy }}>
                     {formatOre(barPopup.users.reduce((s, u) => s + u.hours, 0))}
                   </span>
                 </div>
