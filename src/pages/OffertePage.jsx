@@ -467,163 +467,205 @@ export default function OffertePage() {
   const inputSt = { width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.inputBg, color:T.inputText, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' };
   const labelSt = { ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6, display:'block' };
 
+
+  const [menuId, setMenuId] = useState(null);
+  const nVecchie = offerteAnno.filter(o => o.stato === 'offerta' && o.data_offerta && (Date.now() - new Date(o.data_offerta)) / 86400000 >= 30).length;
+  const gruppiMese = useMemo(() => {
+    const out = [];
+    for (const o of visibili) {
+      const d = o.data_offerta || o.created_at;
+      const dt = d ? new Date(d) : null;
+      const key = dt ? `${dt.getFullYear()}-${dt.getMonth()}` : 'senza';
+      let g = out[out.length - 1];
+      if (!g || g.key !== key) {
+        g = { key, label: dt ? dt.toLocaleDateString('it-IT', { month:'long', year:'numeric' }) : 'Senza data', items: [], totale: 0 };
+        out.push(g);
+      }
+      g.items.push(o);
+      g.totale += Number(o.importo_totale||o.importo_offerta_base||0);
+    }
+    return out;
+  }, [visibili]);
+  const pillBase = { fontFamily:"var(--font-ui)", fontSize:14, color:T.ink, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'8px 14px', cursor:'pointer', outline:'none', flexShrink:0 };
+  const pillPrimary = { display:'inline-flex', alignItems:'center', gap:6, flexShrink:0, whiteSpace:'nowrap', fontSize:14, fontWeight:600, color:'#fff', background:T.navy, border:'none', borderRadius:99, padding:'10px 18px', cursor:'pointer', boxShadow:'0 4px 14px rgba(19,49,92,0.25)', fontFamily:"var(--font-ui)" };
+  const pillAzione = { fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'6px 14px', cursor:'pointer', whiteSpace:'nowrap' };
+  const campoCerca = (
+    <div style={{ position:'relative', flex: isMobile ? 'none' : '0 1 260px', minWidth:120 }}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+      <input type="text" placeholder="Cerca offerta o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+        style={{ ...pillBase, width:'100%', boxSizing:'border-box', cursor:'text', padding:'9px 14px 9px 34px' }} />
+    </div>
+  );
+  const selAnno = (
+    <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pillBase, fontWeight:600, opacity:searchQuery?0.4:1 }}>
+      <option value={0}>Tutti gli anni</option>
+      {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
+    </select>
+  );
+  const selOrdine = (
+    <select value={`${ordine.criterio}-${ordine.verso}`} aria-label="Ordina"
+      onChange={e => { const [criterio, verso] = e.target.value.split('-'); setOrdine({ criterio, verso }); }} style={pillBase}>
+      <option value="creazione-desc">Più recenti</option>
+      <option value="creazione-asc">Più vecchie</option>
+      <option value="numero-desc">Numero 9→1</option>
+      <option value="numero-asc">Numero 1→9</option>
+    </select>
+  );
+
   if (loading) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:240, ...mono, fontSize:11, color:T.muted }}>Caricamento...</div>;
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
 
-      {/* Header */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+      {/* Header: titolo + ricerca, anno, ordine e "Nuova offerta" sulla stessa riga */}
+      <div style={{ display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'space-between', gap:12, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1.1 }}>Offerte</div>
+          <div style={{ fontSize:14, color:T.muted, marginTop:6 }}>{totaleAnno === 1 ? '1 offerta' : `${totaleAnno} offerte`}{annoFiltro ? ` nel ${annoFiltro}` : ''}</div>
+        </div>
+        {isMobile && canManage && (
+          <button onClick={apriNuovaOfferta} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova offerta</button>
+        )}
+        {!isMobile && (
+          <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'nowrap', justifyContent:'flex-end', minWidth:0, flex:1 }}>
+            {campoCerca}
+            {selAnno}
+            {selOrdine}
+            {canManage && <button onClick={apriNuovaOfferta} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova offerta</button>}
+          </div>
+        )}
+      </div>
+      {isMobile && (
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {campoCerca}
+          <div className="smart-stack" style={{ display:'flex', gap:8, overflowX:'auto' }}>{selAnno}{selOrdine}</div>
+        </div>
+      )}
+
+      {/* Riepilogo: quanto è in attesa, come si dividono gli importi, tasso */}
+      <div className="glass-card" style={{ padding: isMobile ? 18 : '22px 26px', display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) minmax(0,1.4fr) auto', gap: isMobile ? 18 : 32, alignItems:'center' }}>
         <div>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color:T.ink, marginBottom:4 }}>Offerte</div>
-          <div style={{ ...mono, fontSize:10, color:T.muted }}>{offerte.length} offerte totali</div>
-        </div>
-        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-            <SlidingTabs
-              tabs={[{ key:'creazione', label:'Creazione' }, { key:'numero', label:'Numero' }]}
-              active={ordine.criterio}
-              onChange={k => setOrdine(p => ({ ...p, criterio:k }))}
-            />
-            <button
-              type="button"
-              onClick={() => setOrdine(p => ({ ...p, verso: p.verso === 'desc' ? 'asc' : 'desc' }))}
-              title={ordine.criterio === 'numero'
-                ? (ordine.verso === 'desc' ? 'Dal numero più alto' : 'Dal numero più basso')
-                : (ordine.verso === 'desc' ? 'Dalla più recente' : 'Dalla più vecchia')}
-              aria-label="Inverti ordine"
-              style={{ display:'flex', alignItems:'center', gap:4, padding:'7px 10px', border:`1px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.surface, color:T.navy, fontFamily:"var(--font-ui)", fontSize:12, fontWeight:600, lineHeight:'18px', cursor:'pointer', whiteSpace:'nowrap', backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm }}>
-              {ordine.criterio !== 'numero' && <span aria-hidden style={{ fontSize:13 }}>{ordine.verso === 'desc' ? '↓' : '↑'}</span>}
-              {ordine.criterio === 'numero'
-                ? (ordine.verso === 'desc' ? '9→1' : '1→9')
-                : (ordine.verso === 'desc' ? 'Recenti' : 'Vecchie')}
-            </button>
+          <div style={{ fontSize:13, color:T.muted, marginBottom:6 }}>In attesa di risposta</div>
+          <div style={{ fontSize: isMobile ? 28 : 34, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1 }}>{currency(valOfferte)}</div>
+          <div style={{ fontSize:13, color:T.muted, marginTop:8 }}>
+            {nOfferte === 0 ? 'Nessuna offerta in sospeso' : nOfferte === 1 ? '1 offerta da chiudere' : `${nOfferte} offerte da chiudere`}
+            {nVecchie > 0 && <span style={{ color:'#b45309', fontWeight:600 }}> · {nVecchie} da più di 30 giorni</span>}
           </div>
-          <input
-            type="text"
-            placeholder="Cerca offerta, cliente..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            style={{ padding:'8px 12px', border:`1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, outline:'none', width:200 }}
-          />
-          <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))}
-            style={{ padding:'8px 10px', border:`1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, cursor:'pointer', outline:'none', appearance:'auto', opacity:searchQuery?0.4:1 }}>
-            <option value={0}>Tutti gli anni</option>
-            {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
-          </select>
-          {canManage && <button onClick={apriNuovaOfferta} style={{ background:T.navy, color:'#EEF1F6', border:'none', borderRadius:T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 20px', cursor:'pointer', whiteSpace:'nowrap' }}>
-            + Nuova offerta
-          </button>}
         </div>
+        <div>
+          <div style={{ display:'flex', height:12, borderRadius:99, overflow:'hidden', background:T.border, gap:2 }}>
+            {[['accettata', valAccettate, T.green], ['offerta', valOfferte, '#e0a030'], ['rifiutata', valRifiutate, T.borderHeavy]].map(([k, v, c]) => valTotale > 0 && v > 0 && (
+              <div key={k} style={{ width:`${(v/valTotale)*100}%`, background:c, transition:'width .8s var(--ease-spring)' }} />
+            ))}
+          </div>
+          <div style={{ display:'flex', flexWrap:'wrap', gap: isMobile ? 12 : 20, marginTop:12 }}>
+            {[['Accettate', valAccettate, T.green], ['In attesa', valOfferte, '#e0a030'], ['Rifiutate', valRifiutate, T.borderHeavy]].map(([l, v, c]) => (
+              <div key={l} style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:T.muted }}>
+                <span style={{ width:9, height:9, borderRadius:99, background:c }} />
+                {l} <b style={{ color:T.ink, fontWeight:600 }}>{currency(v)}</b>
+              </div>
+            ))}
+          </div>
+        </div>
+        {!isMobile && (
+          <div style={{ textAlign:'center', paddingLeft:24, borderLeft:`0.5px solid ${T.border}` }}>
+            <div style={{ fontSize:34, fontWeight:700, letterSpacing:'-0.03em', color:T.navy, lineHeight:1 }}>{totaleAnno > 0 ? `${Math.round((nAccettate/totaleAnno)*100)}%` : '—'}</div>
+            <div style={{ fontSize:13, color:T.muted, marginTop:6 }}>accettate</div>
+          </div>
+        )}
       </div>
 
-      {/* KPI — cliccabili come filtri */}
-      <GlidePills style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(5,1fr)', gap: 16 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 2px ${T.navy}`, borderRadius: T.radius }}>
-        {[
-          { label:'Totale',      value:totaleAnno,  sub:currency(valTotale),    color:T.ink,   filtro:'tutti'     },
-          { label:'In attesa',   value:nOfferte,    sub:currency(valOfferte),   color:T.ink,   filtro:'offerta'   },
-          { label:'Accettate',   value:nAccettate,  sub:currency(valAccettate), color:T.green, filtro:'accettata' },
-          { label:'Rifiutate',   value:nRifiutate,  sub:currency(valRifiutate), color:T.muted, filtro:'rifiutata' },
-          { label:'Tasso accettazione', value: totaleAnno>0?`${Math.round((nAccettate/totaleAnno)*100)}%`:'—', sub:'', color:T.navy, filtro:null },
-        ].map((k,i)=>{
-          const isActive = k.filtro && filtroStato === k.filtro;
-          return (
-            <div key={i} data-glide-active={!!isActive}
-              onClick={() => k.filtro && setFiltroStato(k.filtro)}
-              className={k.filtro ? 'asm-card' : ''}
-              style={{
-                background: T.surface,
-                border: `1px solid ${T.border}`,
-                padding:'16px 20px', borderRadius:T.radius,
-                backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm,
-                boxShadow: isActive ? T.shadowMd : T.shadow,
-                cursor: k.filtro ? 'pointer' : 'default',
-                transition:'all 0.18s',
-              }}>
-              <div style={{ ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color: isActive ? T.navy : T.muted, marginBottom:8 }}>{k.label}</div>
-              <div style={{ fontSize:24, fontWeight:600, letterSpacing:'-0.03em', color: isActive ? T.navy : k.color }}>{k.value}</div>
-              {k.sub && <div style={{ ...mono, fontSize:10, color: isActive ? T.navy : T.muted, marginTop:4 }}>{k.sub}</div>}
-            </div>
-          );
-        })}
-      </GlidePills>
-
-      {/* Lista offerte */}
-      <div className="asm-list asm-fade-in" style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr' : 'repeat(auto-fill,minmax(320px,1fr))', gap: 16 }}>
-        {visibili.length === 0 ? (
-          <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'56px 32px', textAlign:'center', gridColumn:'1/-1', borderRadius:T.radius, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
-            <div style={{ fontSize:32, opacity:0.25 }}>📄</div>
-            <div style={{ ...mono, fontSize:11, color:T.muted }}>{searchQuery ? `Nessuna offerta trovata per "${searchQuery}".` : 'Nessuna offerta trovata'}</div>
-            {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ marginTop:4, background:T.navy, color:T.bg, border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>+ Nuova offerta</button>}
-          </div>
-        ) : visibili.map(o => {
-          const st = STATI[o.stato]||STATI.offerta;
-          const valore = Number(o.importo_totale||o.importo_offerta_base||0);
-          return (
-            <div key={o.id} className="asm-card" onClick={() => navigate(`/offerte/${o.id}`)} style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'20px 20px', display:'flex', flexDirection:'column', gap:10, height:'100%', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow, cursor:'pointer' }}>
-              {/* Header card */}
-              <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8 }}>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:4 }}>{o.numero_offerta}</div>
-                  <div style={{ fontSize:14, fontWeight:600, color:T.ink, marginBottom:2 }}>{o.nome_offerta}</div>
-                  <div style={{ ...mono, fontSize:10, color:T.muted }}>{o.cliente}</div>
-                </div>
-                <span style={{ ...mono, fontSize:10, letterSpacing:'0.1em', textTransform:'uppercase', color:st.color, background:st.bg, padding:'4px 8px', flexShrink:0, borderRadius:2 }}>
-                  {st.label}
-                </span>
-              </div>
-
-              {/* Progetto */}
-              {o.project_name && (
-                <div style={{ ...mono, fontSize:10, color:T.muted }}>↳ {o.project_name}</div>
-              )}
-
-              {/* Valore */}
-              <div style={{ fontSize:20, fontWeight:600, letterSpacing:'-0.02em', color:T.navy }}>{currency(valore)}</div>
-
-              {/* Data */}
-              {o.data_offerta && (
-                <div style={{ ...mono, fontSize:10, color:T.muted }}>
-                  Data: {new Date(o.data_offerta).toLocaleDateString('it-IT')}
-                </div>
-              )}
-
-              {/* Azioni */}
-              <div onClick={e => e.stopPropagation()} style={{ display:'flex', flexWrap:'nowrap', alignItems:'center', gap:6, marginTop:'auto', paddingTop:10, borderTop:`0.5px solid ${T.border}` }}>
-                <button onClick={()=>setDocOfferta(o)} title="Genera documento offerta" style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.navy}`, background:'transparent', color:T.navy, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', lineHeight:1 }}>
-                  Doc
-                </button>
-                {canManage && (
-                  <button onClick={()=>handleDuplica(o)} disabled={!!duplicandoId} title="Duplica offerta: crea una copia modificabile con le stesse voci" style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.borderMd}`, background:'transparent', color:T.ink, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:duplicandoId?'wait':'pointer', lineHeight:1, opacity:duplicandoId===o.id?0.5:1 }}>
-                    <ProgressLabel busy={duplicandoId===o.id}>Duplica</ProgressLabel>
-                  </button>
-                )}
-                {o.stato==='offerta' && canManage && <>
-                  <button onClick={()=>openAccetta(o)} style={{ flex:1, minWidth:0, padding:'8px 6px', border:'none', background:T.green, color:'#fff', borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Accetta
-                  </button>
-                  <button onClick={()=>handleRifiuta(o)} style={{ flex:1, minWidth:0, padding:'8px 6px', border:`1px solid ${T.red}`, background:'transparent', color:T.red, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Rifiuta
-                  </button>
-                </>}
-                {o.stato==='accettata' && o.commessa_id && (
-                  <button onClick={e => { e.stopPropagation(); navigate(`/commesse/${o.commessa_id}`); }} style={{ flex:1, minWidth:0, padding:'8px 6px', border:`1px solid ${T.navy}`, background:'transparent', color:T.navy, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Vai a commessa
-                  </button>
-                )}
-                {o.stato==='rifiutata' && canManage && (
-                  <button onClick={()=>handleRipristina(o)} style={{ flex:1, minWidth:0, padding:'8px 6px', border:`1px solid ${T.borderMd}`, background:'transparent', color:T.muted, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Ripristina
-                  </button>
-                )}
-                {canManage && <button onClick={()=>handleElimina(o)} style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.border}`, background:'transparent', color:T.muted, borderRadius:T.radiusSm, ...mono, fontSize:10, cursor:'pointer', lineHeight:1 }}>
-                  🗑
-                </button>}
-              </div>
-            </div>
-          );
-        })}
+      {/* Filtro stato: segmented con i conteggi */}
+      <div className="smart-stack" style={{ overflowX:'auto' }}>
+        <SlidingTabs
+          tabs={[
+            { key:'tutti', label:`Tutte · ${totaleAnno}` },
+            { key:'offerta', label:`In attesa · ${nOfferte}` },
+            { key:'accettata', label:`Accettate · ${nAccettate}` },
+            { key:'rifiutata', label:`Rifiutate · ${nRifiutate}` },
+          ]}
+          active={filtroStato}
+          onChange={setFiltroStato}
+        />
       </div>
+
+      {/* Lista a righe, raggruppata per mese (come la vista elenco di Calendar) */}
+      {visibili.length === 0 ? (
+        <div className="glass-card" style={{ padding:'48px 32px', textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
+          <div style={{ fontSize:17, fontWeight:600, color:T.ink }}>{searchQuery ? `Nessun risultato per "${searchQuery}"` : filtroStato === 'offerta' ? 'Nessuna offerta in attesa' : 'Nessuna offerta'}</div>
+          <div style={{ fontSize:14, color:T.muted }}>{filtroStato === 'offerta' && !searchQuery ? 'Tutte le offerte hanno ricevuto risposta.' : 'Prova a cambiare anno o filtro.'}</div>
+          {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ ...pillPrimary, marginTop:4 }}>+ Nuova offerta</button>}
+        </div>
+      ) : (
+        <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
+          {gruppiMese.map(g => (
+            <div key={g.key}>
+              <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', margin:'0 4px 8px' }}>
+                <div style={{ fontSize:15, fontWeight:650, color:T.ink, textTransform:'capitalize' }}>{g.label}</div>
+                <div style={{ fontSize:13, color:T.muted }}>{currency(g.totale)}</div>
+              </div>
+              <div className="glass-card" style={{ padding:'4px 0', overflow:'visible' }}>
+                {g.items.map((o, i) => {
+                  const valore = Number(o.importo_totale||o.importo_offerta_base||0);
+                  const col = o.stato === 'accettata' ? T.green : o.stato === 'rifiutata' ? T.borderHeavy : '#e0a030';
+                  const gg = o.stato === 'offerta' && o.data_offerta ? Math.floor((Date.now() - new Date(o.data_offerta)) / 86400000) : 0;
+                  const azione = !canManage && o.stato !== 'accettata' ? null
+                    : o.stato === 'offerta' ? (
+                      <div style={{ display:'flex', gap:6 }}>
+                        <button onClick={()=>openAccetta(o)} style={{ ...pillAzione, background:T.green, color:'#fff', border:'none' }}>Accetta</button>
+                        <button onClick={()=>handleRifiuta(o)} style={{ ...pillAzione, color:T.red }}>Rifiuta</button>
+                      </div>
+                    ) : o.stato === 'accettata' && o.commessa_id ? (
+                      <button onClick={()=>navigate(`/commesse/${o.commessa_id}`)} style={{ ...pillAzione, color:T.navy }}>Commessa →</button>
+                    ) : o.stato === 'rifiutata' ? (
+                      <button onClick={()=>handleRipristina(o)} style={{ ...pillAzione, color:T.muted }}>Ripristina</button>
+                    ) : null;
+                  return (
+                    <div key={o.id} className="glass-row" role="button" tabIndex={0}
+                      onClick={() => navigate(`/offerte/${o.id}`)}
+                      onKeyDown={e => { if (e.key === 'Enter') navigate(`/offerte/${o.id}`); }}
+                      style={{ display:'flex', alignItems: isMobile ? 'flex-start' : 'center', gap:14, padding: isMobile ? '14px 16px' : '14px 20px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+                      <span style={{ width:10, height:10, borderRadius:99, background:col, flexShrink:0, marginTop: isMobile ? 6 : 0 }} title={STATI[o.stato]?.label} />
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
+                          <span style={{ fontSize:15, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.nome_offerta}</span>
+                          {gg >= 30 && <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>da {gg} gg</span>}
+                        </div>
+                        <div style={{ fontSize:13, color:T.muted, marginTop:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                          <span style={{ fontFamily:"var(--font-label)", fontSize:11 }}>{o.numero_offerta}</span>
+                          {o.cliente && ` · ${o.cliente}`}
+                          {o.data_offerta && ` · ${new Date(o.data_offerta).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}`}
+                        </div>
+                      </div>
+                      <div style={{ fontSize:16, fontWeight:650, letterSpacing:'-0.01em', color: o.stato === 'rifiutata' ? T.muted : T.ink, whiteSpace:'nowrap', textDecoration: o.stato === 'rifiutata' ? 'line-through' : 'none' }}>{currency(valore)}</div>
+                      <div onClick={e => e.stopPropagation()} style={{ display:'flex', alignItems:'center', gap:6, flexShrink:0, width: isMobile ? '100%' : 'auto', paddingLeft: isMobile ? 24 : 0, justifyContent: isMobile ? 'space-between' : 'flex-end' }}>
+                        <div style={{ minWidth: isMobile ? 0 : 168, display:'flex', justifyContent:'flex-end' }}>{azione}</div>
+                        <div style={{ position:'relative' }}>
+                          <button aria-label="Altre azioni" onClick={() => setMenuId(menuId === o.id ? null : o.id)}
+                            style={{ width:32, height:32, borderRadius:99, border:'none', background: menuId === o.id ? T.navyLight : 'transparent', color:T.muted, cursor:'pointer', fontSize:16, lineHeight:1 }}>···</button>
+                          {menuId === o.id && (<>
+                            <div onClick={() => setMenuId(null)} style={{ position:'fixed', inset:0, zIndex:29 }} />
+                            <div className="asm-menu" style={{ position:'absolute', right:0, top:'calc(100% + 4px)', width:190, zIndex:30, background:T.glassBg, border:`1px solid ${T.glassBorder}`, borderRadius:14, boxShadow:T.shadowMd, overflow:'hidden', padding:4 }}>
+                              {[
+                                { l:'Documento PDF/Word', f:() => setDocOfferta(o) },
+                                canManage && { l: duplicandoId === o.id ? 'Duplico…' : 'Duplica', f:() => handleDuplica(o) },
+                                canManage && { l:'Elimina', f:() => handleElimina(o), red:true },
+                              ].filter(Boolean).map(it => (
+                                <button key={it.l} onClick={() => { setMenuId(null); it.f(); }}
+                                  style={{ display:'block', width:'100%', textAlign:'left', padding:'9px 12px', border:'none', background:'none', borderRadius:10, cursor:'pointer', fontSize:14, color: it.red ? T.red : T.ink }}>{it.l}</button>
+                              ))}
+                            </div>
+                          </>)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Pannello documento offerta */}
       {docOfferta && (
