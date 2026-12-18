@@ -603,53 +603,52 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
     <div style={{ display:'flex', flexDirection:'column', gap:0, minHeight:'calc(100vh - 120px)' }}>
 
       {/* Toolbar */}
-      <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius: T.radiusSm, padding:'10px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-          <button onClick={onBack} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.muted, padding:'5px 12px', ...mono, fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase' }}>← Gantt</button>
-          <div style={{ fontSize:16, fontWeight:600, color:T.ink, letterSpacing:'-0.02em' }}>{project.name}</div>
-          {project.client && <div style={{ ...mono, fontSize:10, color:T.muted }}>{project.client}</div>}
+      <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', gap:12, flexWrap:'wrap', flexShrink:0 }}>
+        <div style={{ minWidth:0 }}>
+          <button onClick={onBack} style={{ background:'none', border:'none', cursor:'pointer', color:T.navy, padding:0, fontFamily:'var(--font-ui)', fontSize:14, fontWeight:600, marginBottom:6 }}>‹ Tutti i Gantt</button>
+          <div style={{ fontSize:30, fontWeight:700, color:T.ink, letterSpacing:'-0.025em' }}>{project.name}</div>
+          <div style={{ fontSize:15, color:T.muted, marginTop:4 }}>
+            {[project.client, loading ? null : versions.length === 0 ? 'nessuna versione' : `${versions.length} ${versions.length === 1 ? 'versione' : 'versioni'}`].filter(Boolean).join(' · ')}
+          </div>
         </div>
         <div style={{ display:'flex', gap:8 }}>
           {versions.length > 0 && (
             <button onClick={handleCopyLast} disabled={creating}
-              style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.muted, padding:'5px 14px', ...mono, fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity: creating ? 0.5 : 1 }}>
-              <ProgressLabel busy={creating}>⎘ Copia ultima</ProgressLabel>
+              style={{ height:40, borderRadius:99, background:T.surface, border:`0.5px solid ${T.borderMd}`, cursor:'pointer', color:T.ink, padding:'0 16px', fontFamily:'var(--font-ui)', fontSize:14, fontWeight:600, opacity: creating ? 0.5 : 1 }}>
+              <ProgressLabel busy={creating}>Copia l'ultima</ProgressLabel>
             </button>
           )}
           <button onClick={handleNewVersion} disabled={creating}
-            style={{ background:T.navy, border:'none', cursor:'pointer', color:T.bg, padding:'6px 16px', ...mono, fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', opacity: creating ? 0.5 : 1 }}>
+            style={{ height:40, borderRadius:99, background:T.navy, border:'none', cursor:'pointer', color:'#fff', padding:'0 20px', fontFamily:'var(--font-ui)', fontSize:14, fontWeight:600, opacity: creating ? 0.5 : 1 }}>
             <ProgressLabel busy={creating}>+ Nuova versione</ProgressLabel>
           </button>
         </div>
       </div>
 
       {/* Contenuto */}
-      <div style={{ padding:'28px 0' }}>
+      <div style={{ padding:'20px 0' }}>
         {loading ? (
-          <div style={{ ...mono, fontSize:11, color:T.muted }}>Caricamento...</div>
+          <div style={{ fontSize:14, color:T.muted }}>Caricamento...</div>
         ) : versions.length === 0 ? (
-          <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius: T.radiusSm, padding:'56px 0', textAlign:'center' }}>
-            <div style={{ fontSize:36, marginBottom:12 }}>📊</div>
-            <div style={{ ...mono, fontSize:11, color:T.muted, marginBottom:8 }}>Nessuna versione salvata</div>
-            <div style={{ ...mono, fontSize:10, color:T.muted }}>Crea la prima versione per iniziare</div>
+          <div className="glass-card" style={{ padding:'48px 32px', textAlign:'center' }}>
+            <div style={{ fontSize:17, fontWeight:600, color:T.ink }}>Nessuna versione salvata</div>
+            <div style={{ fontSize:14, color:T.muted, marginTop:8 }}>Crea la prima versione per iniziare a pianificare le lavorazioni.</div>
           </div>
         ) : (
-          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+          <div className="glass-card" style={{ padding:'4px 0', overflow:'hidden' }}>
             {[...versions].reverse().map((v, idx) => {
               const count = v.lavorazioni_gantt?.[0]?.count ?? 0;
               const isLatest = idx === 0;
               const isRenaming = renamingId === v.id;
               return (
-                <div key={v.id}
-                  style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 20px', background:T.surface, border:`1px solid ${isLatest ? T.navy : T.border}`, cursor: isRenaming ? 'default' : 'pointer', transition:'border-color 0.15s', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}
+                <div key={v.id} className="glass-row"
+                  style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, padding:'14px 16px', borderTop: idx ? `0.5px solid ${T.border}` : 'none', cursor: isRenaming ? 'default' : 'pointer' }}
                   onClick={() => { if (!isRenaming) onSelectVersion(v); }}
                   onContextMenu={e => handleContextMenu(e, v)}
-                  onMouseEnter={e => e.currentTarget.style.borderColor = T.navy}
-                  onMouseLeave={e => e.currentTarget.style.borderColor = isLatest ? T.navy : T.border}
                 >
-                  <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-                    <div style={{ width:36, height:36, background: isLatest ? T.navy : T.surface2, border:`1px solid ${T.border}`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>
-                      📊
+                  <div style={{ display:'flex', alignItems:'center', gap:14, minWidth:0 }}>
+                    <div style={{ width:40, height:40, borderRadius:12, background: isLatest ? T.navy : `color-mix(in srgb, ${T.navy} 10%, transparent)`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={isLatest ? '#fff' : T.navy} strokeWidth="2" strokeLinecap="round"><path d="M4 6h9M7 12h11M10 18h7"/></svg>
                     </div>
                     <div>
                       <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:3 }}>
@@ -667,11 +666,11 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
                             style={{ fontSize:14, fontWeight:600, color:T.ink, background:T.surface2, border:`1px solid ${T.navy}`, padding:'2px 8px', outline:'none', fontFamily:"var(--font-ui)", borderRadius:2, minWidth:160 }}
                           />
                         ) : (
-                          <span style={{ fontSize:14, fontWeight:600, color:T.ink }}>{v.name}</span>
+                          <span style={{ fontSize:15, fontWeight:650, color:T.ink }}>{v.name}</span>
                         )}
-                        {isLatest && <span style={{ ...mono, fontSize:10, letterSpacing:'0.12em', textTransform:'uppercase', color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding:'1px 6px' }}>Ultima</span>}
+                        {isLatest && <span style={{ fontSize:12, fontWeight:600, color:T.navy, background:`color-mix(in srgb, ${T.navy} 12%, transparent)`, borderRadius:99, padding:'2px 10px' }}>Ultima</span>}
                       </div>
-                      <div style={{ ...mono, fontSize:10, color:T.muted }}>
+                      <div style={{ fontSize:13, color:T.muted }}>
                         {new Date(v.created_at).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}
                         {' · '}
                         {count} {count === 1 ? 'lavorazione' : 'lavorazioni'}
@@ -680,11 +679,11 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
                   </div>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
                     <button
-                      onClick={e => { e.stopPropagation(); handleDeleteVersion(v); }}
-                      style={{ background:'none', border:`1px solid ${T.border}`, borderRadius: T.radiusSm, cursor:'pointer', color:T.muted, padding:'5px 10px', ...mono, fontSize:10 }}
-                      title="Elimina versione"
-                    >×</button>
-                    <span style={{ ...mono, fontSize:11, color:T.navy }}>Apri →</span>
+                      onClick={e => { e.stopPropagation(); handleContextMenu(e, v); }}
+                      style={{ background:'none', border:'none', borderRadius:99, cursor:'pointer', color:T.muted, width:32, height:32, fontSize:18, lineHeight:1 }}
+                      title="Altre azioni" aria-label="Altre azioni"
+                    >···</button>
+                    <span style={{ color:T.muted, fontSize:18 }}>›</span>
                   </div>
                 </div>
               );
@@ -703,20 +702,20 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
           >
             <button
               onClick={() => handleRenameStart(ver)}
-              style={{ width:'100%', padding:'10px 16px', background:'none', border:'none', cursor:'pointer', textAlign:'left', color:T.ink, ...mono, fontSize:11, display:'flex', alignItems:'center', gap:10 }}
+              style={{ width:'100%', padding:'10px 16px', background:'none', border:'none', cursor:'pointer', textAlign:'left', color:T.ink, fontFamily:'var(--font-ui)', fontSize:14, display:'flex', alignItems:'center', gap:10 }}
               onMouseEnter={e => e.currentTarget.style.background = T.surface2}
               onMouseLeave={e => e.currentTarget.style.background = 'none'}
             >
-              ✏ Rinomina
+              Rinomina
             </button>
             <div style={{ height:'0.5px', background:T.border }}/>
             <button
               onClick={() => { setContextMenu(null); handleDeleteVersion(ver); }}
-              style={{ width:'100%', padding:'10px 16px', background:'none', border:'none', cursor:'pointer', textAlign:'left', color:'#c0392b', ...mono, fontSize:11, display:'flex', alignItems:'center', gap:10 }}
+              style={{ width:'100%', padding:'10px 16px', background:'none', border:'none', cursor:'pointer', textAlign:'left', color:'#c0392b', fontFamily:'var(--font-ui)', fontSize:14, display:'flex', alignItems:'center', gap:10 }}
               onMouseEnter={e => e.currentTarget.style.background = T.surface2}
               onMouseLeave={e => e.currentTarget.style.background = 'none'}
             >
-              × Elimina
+              Elimina
             </button>
           </div>
         );
@@ -1941,6 +1940,8 @@ export default function GanttPage() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [selectedVersion, setSelectedVersion] = useState(null);
   const [loading, setLoading]                 = useState(true);
+  const [riepilogo, setRiepilogo]             = useState({}); // project_id → { inizio, fine, n, versioni }
+  const [cerca, setCerca]                     = useState("");
 
   useEffect(()=>{
     if (!studioId) return;
@@ -1948,7 +1949,36 @@ export default function GanttPage() {
       .select("id,name,client,status,gantt_enabled")
       .eq("studio", studioId).eq("archived", false).eq("gantt_enabled", true)
       .order("name")
-      .then(({data})=>{ setProjects(data??[]); setLoading(false); });
+      .then(async ({data})=>{
+        const list = data ?? [];
+        setProjects(list); setLoading(false);
+        if (!list.length) return;
+        // Riepilogo per la card: date della versione più recente di ogni progetto
+        const ids = list.map(p => p.id);
+        const { data: vers } = await supabase.from("gantt_versions").select("id,project_id,created_at")
+          .eq("studio", studioId).in("project_id", ids).is("deleted_at", null);
+        const ultima = {}; const nVers = {};
+        (vers ?? []).forEach(v => {
+          nVers[v.project_id] = (nVers[v.project_id] || 0) + 1;
+          if (!ultima[v.project_id] || v.created_at > ultima[v.project_id].created_at) ultima[v.project_id] = v;
+        });
+        const vIds = Object.values(ultima).map(v => v.id);
+        const r = {};
+        Object.entries(nVers).forEach(([pid, n]) => { r[pid] = { versioni: n, n: 0, inizio: null, fine: null }; });
+        if (vIds.length) {
+          const { data: lav } = await supabase.from("lavorazioni_gantt").select("version_id,data_inizio,data_fine")
+            .in("version_id", vIds).is("deleted_at", null).range(0, 4999);
+          const perVers = Object.fromEntries(Object.values(ultima).map(v => [v.id, v.project_id]));
+          (lav ?? []).forEach(l => {
+            const pid = perVers[l.version_id]; if (!pid) return;
+            const x = r[pid];
+            x.n += 1;
+            if (l.data_inizio && (!x.inizio || l.data_inizio < x.inizio)) x.inizio = l.data_inizio;
+            if (l.data_fine && (!x.fine || l.data_fine > x.fine)) x.fine = l.data_fine;
+          });
+        }
+        setRiepilogo(r);
+      });
   }, [studioId]);
 
   // Sincronizza la browser history con la navigazione interna del Gantt
@@ -1996,42 +2026,71 @@ export default function GanttPage() {
     </div>
   );
 
+  const oggiISO = toISO(new Date());
+  const statoDi = (r) => {
+    if (!r || !r.n || !r.inizio || !r.fine) return { key:'vuoto', label:'Da pianificare', color:T.muted };
+    if (oggiISO < r.inizio) return { key:'futuro', label:'Da iniziare', color:T.navy };
+    if (oggiISO > r.fine) return { key:'finito', label:'Concluso', color:T.green };
+    return { key:'corso', label:'In corso', color:'#b45309' };
+  };
+  const visibili = projects.filter(p => !cerca.trim() || `${p.name} ${p.client || ''}`.toLowerCase().includes(cerca.trim().toLowerCase()));
+  const ordine = { corso:0, futuro:1, vuoto:2, finito:3 };
+  const ordinati = [...visibili].sort((a, b) => (ordine[statoDi(riepilogo[a.id]).key] - ordine[statoDi(riepilogo[b.id]).key]) || a.name.localeCompare(b.name, 'it'));
+  const nCorso = projects.filter(p => statoDi(riepilogo[p.id]).key === 'corso').length;
+  const fmt = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('it-IT', { day:'numeric', month:'short' }) : '';
+
   return (
-    <div style={{display:'flex',flexDirection:'column',gap:14}}>
-      <div>
-        <div style={{fontSize: 26,fontWeight: 700,letterSpacing: '-0.025em',color:T.ink,marginBottom:4}}>Gantt</div>
-        <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>
-          {projects.length} {projects.length===1?'progetto':'progetti'} con Gantt attivo — clicca per aprire
+    <div style={{display:'flex',flexDirection:'column',gap:20}}>
+      <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{fontSize:30,fontWeight:700,letterSpacing:'-0.025em',color:T.ink}}>Gantt</div>
+          <div style={{fontSize:15,color:T.muted,marginTop:4}}>
+            {projects.length === 0 ? 'Nessun progetto con Gantt attivo.' : `${projects.length} ${projects.length===1?'progetto':'progetti'} con Gantt${nCorso ? `, ${nCorso} in corso adesso` : ''}.`}
+          </div>
         </div>
+        {projects.length > 6 && (
+          <input value={cerca} onChange={e=>setCerca(e.target.value)} placeholder="Cerca progetto o cliente" aria-label="Cerca"
+            style={{ height:40, borderRadius:99, border:`0.5px solid ${T.borderMd}`, background:T.surface, color:T.ink, fontFamily:'var(--font-ui)', fontSize:14, padding:'0 16px', minWidth:240, outline:'none' }} />
+        )}
       </div>
 
       {projects.length===0 ? (
-        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding:'48px 0',textAlign:'center'}}>
-          <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.muted,marginBottom:8}}>
-            Nessun progetto con Gantt attivo.
-          </div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>
-            Abilita il Gantt modificando un progetto.
-          </div>
+        <div className="glass-card" style={{padding:'48px 32px',textAlign:'center'}}>
+          <div style={{fontSize:17,fontWeight:600,color:T.ink}}>Nessun progetto con Gantt attivo</div>
+          <div style={{fontSize:14,color:T.muted,marginTop:8}}>Attiva il Gantt dalla scheda di un progetto (Modifica progetto → Gantt).</div>
         </div>
       ) : (
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:10}}>
-          {projects.map(p=>(
-            <button key={p.id} onClick={()=>setSelectedProject(p)}
-              style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding:'20px 22px',textAlign:'left',cursor:'pointer',transition:'border-color 0.1s'}}
-              onMouseEnter={e=>e.currentTarget.style.borderColor=T.navy}
-              onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}
-            >
-              <div style={{fontSize:15,fontWeight:600,color:T.ink,marginBottom:6}}>{p.name}</div>
-              <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,display:'flex',gap:10}}>
-                {p.client&&<span>{p.client}</span>}
-                {p.status&&<span style={{textTransform:'uppercase',letterSpacing:'0.08em'}}>{p.status}</span>}
-              </div>
-              <div style={{marginTop:14,fontFamily:"var(--font-label)",fontSize:10,color:T.navy,letterSpacing:'0.08em',textTransform:'uppercase',display:'flex',alignItems:'center',gap:6}}>
-                <span>Apri Gantt</span><span>→</span>
-              </div>
-            </button>
-          ))}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}}>
+          {ordinati.map(p=>{
+            const r = riepilogo[p.id];
+            const st = statoDi(r);
+            let pct = 0;
+            if (st.key === 'corso') { const tot = diffDays(parseDate(r.inizio), parseDate(r.fine)) || 1; pct = Math.min(100, Math.max(0, diffDays(parseDate(r.inizio), parseDate(oggiISO)) / tot * 100)); }
+            if (st.key === 'finito') pct = 100;
+            return (
+              <button key={p.id} onClick={()=>setSelectedProject(p)} className="glass-card glass-lift"
+                style={{padding:'18px 20px',textAlign:'left',cursor:'pointer',fontFamily:'var(--font-ui)',display:'flex',flexDirection:'column',gap:12,border:'none'}}>
+                <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:10 }}>
+                  <div style={{ minWidth:0 }}>
+                    <div style={{fontSize:16,fontWeight:650,color:T.ink,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</div>
+                    {p.client && <div style={{fontSize:13,color:T.muted,marginTop:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.client}</div>}
+                  </div>
+                  <span style={{ flexShrink:0, fontSize:12, fontWeight:600, color:st.color, background:`color-mix(in srgb, ${st.color} 12%, transparent)`, borderRadius:99, padding:'3px 10px', whiteSpace:'nowrap' }}>{st.label}</span>
+                </div>
+                {r && r.n > 0 && r.inizio && r.fine ? (<>
+                  <div style={{ position:'relative', height:8, borderRadius:99, background:T.border, overflow:'hidden' }}>
+                    <div style={{ position:'absolute', inset:0, width:`${pct}%`, background: st.key === 'finito' ? T.green : T.navy, borderRadius:99 }} />
+                  </div>
+                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, color:T.muted }}>
+                    <span>{fmt(r.inizio)} → {fmt(r.fine)}</span>
+                    <span>{r.n} {r.n === 1 ? 'lavorazione' : 'lavorazioni'}{r.versioni > 1 ? ` · ${r.versioni} versioni` : ''}</span>
+                  </div>
+                </>) : (
+                  <div style={{ fontSize:13, color:T.muted }}>{r?.versioni ? 'Versione vuota: aggiungi le lavorazioni.' : 'Nessuna versione: aprilo per crearne una.'}</div>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
