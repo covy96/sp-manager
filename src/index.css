@@ -665,3 +665,5 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
   .asm-split-solo-mob { display: none; }
   .asm-split-aside { padding-top: var(--aside-offset, 0px); }
 }
+.asm-no-spin::-webkit-outer-spin-button, .asm-no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.asm-no-spin { -moz-appearance: textfield; appearance: textfield; }

@@ -11,6 +11,9 @@ export const FORM_ICONS = {
   note: "M4 6h16M4 12h16M4 18h10",
   euro: "M17 6.5A6.5 6.5 0 1017 17.5M4 10h9M4 14h9",
   progetto: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z",
+  edificio: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01",
+  impianti: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
+  percento: "M19 5L5 19M7.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM16.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z",
   servizi: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
 };
 export function FormRow({ icon, children, last, alignTop }) {
