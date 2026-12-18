@@ -31,7 +31,7 @@ function KpiCard({ label, value, color }) {
   const { T } = useTheme();
   return (
     <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.radiusSm, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow, padding:'16px 20px' }}>
-      <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.25em', textTransform:'uppercase', color:T.muted, marginBottom:8 }}>{label}</div>
+      <div style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted, marginBottom:8 }}>{label}</div>
       <div style={{ fontSize:24, fontWeight:600, letterSpacing:'-0.03em', color:color||T.ink }}>{value}</div>
     </div>
   );
@@ -42,7 +42,7 @@ function Panel({ title, subtitle, children }) {
   return (
     <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow, padding:'20px 24px', marginBottom:16 }}>
       <div style={{ fontSize:14, fontWeight:600, color:T.ink, marginBottom: subtitle?4:16 }}>{title}</div>
-      {subtitle && <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:20 }}>{subtitle}</div>}
+      {subtitle && <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginBottom:20 }}>{subtitle}</div>}
       {children}
     </div>
   );
@@ -51,7 +51,7 @@ function Panel({ title, subtitle, children }) {
 export default function ProfiloStudioPage() {
   const { T } = useTheme();
   const inputSt = { width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' };
-  const labelSt = { fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6, display:'block' };
+  const labelSt = { fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted, marginBottom:6, display:'block' };
   usePageTitleOnMount("Profilo Studio");
   const { studioId, studio } = useStudio();
   const permissions = usePermissions();
@@ -159,7 +159,7 @@ export default function ProfiloStudioPage() {
   };
 
   if (loading) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento...</div>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,fontFamily:"var(--font-ui)",fontSize: 13,color:T.muted}}>Caricamento...</div>
   );
 
   const tipoAttuale = TIPO_OPTIONS.find(t=>t.id===(studioData?.tipo_fatturazione||'proforma'));
@@ -168,18 +168,18 @@ export default function ProfiloStudioPage() {
   return (
     <div style={{maxWidth:680}}>
       <div style={{marginBottom:24}}>
-        <div style={{fontSize: 26, fontWeight: 700,color:T.ink,letterSpacing: '-0.025em',marginBottom:4}}>Profilo Studio</div>
-        <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Gestisci le informazioni e le impostazioni del tuo studio</div>
+        <div style={{fontSize: 30, fontWeight: 700,color:T.ink,letterSpacing: '-0.025em',marginBottom:4}}>Profilo Studio</div>
+        <div style={{fontFamily:"var(--font-ui)",fontSize: 15,color:T.muted}}>Gestisci le informazioni e le impostazioni del tuo studio</div>
       </div>
 
       {!canEdit && (
-        <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,background:T.bg,border:`0.5px solid ${T.border}`,borderRadius:T.radiusSm,padding:'10px 16px',marginBottom:16,lineHeight:1.6}}>
+        <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,background:T.bg,border:`0.5px solid ${T.border}`,borderRadius:T.radiusSm,padding:'10px 16px',marginBottom:16,lineHeight:1.6}}>
           🔒 Sola lettura — solo il Titolare e i Partner possono modificare il profilo studio.
         </div>
       )}
 
       {message && (
-        <div style={{fontFamily:"var(--font-label)",fontSize:11,color:message.includes('Errore')?T.red:T.green,marginBottom:16}}>{message}</div>
+        <div style={{fontFamily:"var(--font-ui)",fontSize: 13,color:message.includes('Errore')?T.red:T.green,marginBottom:16}}>{message}</div>
       )}
 
       {/* KPI */}
@@ -223,7 +223,7 @@ export default function ProfiloStudioPage() {
           </fieldset>
           {canEdit && (
             <div style={{display:'flex',justifyContent:'flex-end'}}>
-              <button type="submit" disabled={saving} style={{background:T.navy,color:T.bg,border:'none',fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
+              <button type="submit" disabled={saving} style={{background:T.navy,color:T.bg,border:'none',fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
                 <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva</ProgressLabel>
               </button>
             </div>
@@ -239,12 +239,12 @@ export default function ProfiloStudioPage() {
               <span style={{fontSize:20}}>{tipoAttuale?.emoji}</span>
               <div style={{fontSize:13,fontWeight:600,color:T.ink}}>{tipoAttuale?.titolo}</div>
             </div>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.navy,marginBottom:4}}>{tipoAttuale?.flusso}</div>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{tipoAttuale?.desc}</div>
+            <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.navy,marginBottom:4}}>{tipoAttuale?.flusso}</div>
+            <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>{tipoAttuale?.desc}</div>
           </div>
           {canEdit && (
             <button onClick={()=>{ setNuovoTipo(studioData?.tipo_fatturazione||'proforma'); setTipoModal(true); }}
-              style={{background:'transparent',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 16px',cursor:'pointer',flexShrink:0}}>
+              style={{background:'transparent',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,color:T.ink,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 16px',cursor:'pointer',flexShrink:0}}>
               Modifica
             </button>
           )}
@@ -252,7 +252,7 @@ export default function ProfiloStudioPage() {
 
         {/* Avviso cambio tipo */}
         <div style={{marginTop:16,padding:'10px 16px',background:T.yellowLight,border:`0.5px solid ${T.yellow}22`}}>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.yellow,lineHeight:1.6}}>
+          <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.yellow,lineHeight:1.6}}>
             ⚠️ Cambiare il tipo di fatturazione influenza il flusso in CommessaDetail — da Proforma a Fattura diretta o viceversa. Le commesse e proforma già create non vengono modificate.
           </div>
         </div>
@@ -279,15 +279,15 @@ export default function ProfiloStudioPage() {
                     <div style={{fontSize:13,fontWeight:600,color:T.ink}}>{t.titolo}</div>
                     {nuovoTipo===t.id&&<span style={{marginLeft:'auto',color:T.navy,fontSize:12}}>✓</span>}
                   </div>
-                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.navy,marginLeft:28}}>{t.flusso}</div>
-                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginLeft:28}}>{t.desc}</div>
+                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.navy,marginLeft:28}}>{t.flusso}</div>
+                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginLeft:28}}>{t.desc}</div>
                 </button>
               ))}
             </GlidePills>
 
             <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
-              <button onClick={()=>setTipoModal(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
-              <button onClick={handleCambiaTipo} disabled={saving||nuovoTipo===(studioData?.tipo_fatturazione||'proforma')} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer',opacity:saving||nuovoTipo===(studioData?.tipo_fatturazione||'proforma')?0.6:1}}>
+              <button onClick={()=>setTipoModal(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
+              <button onClick={handleCambiaTipo} disabled={saving||nuovoTipo===(studioData?.tipo_fatturazione||'proforma')} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:'pointer',opacity:saving||nuovoTipo===(studioData?.tipo_fatturazione||'proforma')?0.6:1}}>
                 <ProgressLabel busy={saving} busyLabel="Salvataggio">Conferma cambio</ProgressLabel>
               </button>
             </div>
@@ -298,10 +298,10 @@ export default function ProfiloStudioPage() {
       {/* Codice invito */}
       <Panel title="Codice invito studio">
         <div style={{display:'flex',alignItems:'center',gap:16}}>
-          <div style={{fontFamily:"var(--font-label)",fontSize:24,letterSpacing:'0.3em',color:T.navy,fontWeight:600,background:T.bg,padding:'10px 20px',border:`0.5px solid ${T.border}`}}>
+          <div style={{fontFamily:"var(--font-ui)",fontSize: 24, color:T.navy,fontWeight:600,background:T.bg,padding:'10px 20px',border:`0.5px solid ${T.border}`}}>
             {studioData?.invite_code||'——'}
           </div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,lineHeight:1.6}}>
+          <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,lineHeight:1.6}}>
             Condividi questo codice con i tuoi collaboratori<br/>per invitarli allo studio.
           </div>
         </div>
@@ -311,14 +311,14 @@ export default function ProfiloStudioPage() {
       {permissions?.isOwner && (
         <div style={{ background:T.surface, border:`1px solid ${T.red}55`, borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow, padding:'20px 24px', marginBottom:16 }}>
           <div style={{ fontSize:14, fontWeight:600, color:T.red, marginBottom:4 }}>Zona pericolosa</div>
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:20 }}>Azioni irreversibili sullo studio</div>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginBottom:20 }}>Azioni irreversibili sullo studio</div>
           <div style={{ display:'flex', alignItems:isMobile?'flex-start':'center', justifyContent:'space-between', gap:16, flexDirection:isMobile?'column':'row' }}>
-            <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, lineHeight:1.7 }}>
+            <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, lineHeight:1.7 }}>
               Cancellare lo studio rimuove l'accesso a tutti i membri, annulla l'abbonamento Stripe<br/>
               ed elimina tutti i dati. I dati restano recuperabili per 30 giorni, poi vengono cancellati definitivamente.
             </div>
             <button onClick={()=>{ setDeleteConfirm(""); setDeleteError(""); setDeleteModal(true); }}
-              style={{ background:T.red, color:'#fff', border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer', flexShrink:0, whiteSpace:'nowrap' }}>
+              style={{ background:T.red, color:'#fff', border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-ui)", fontSize: 13,  padding:'8px 20px', cursor:'pointer', flexShrink:0, whiteSpace:'nowrap' }}>
               Cancella studio
             </button>
           </div>
@@ -338,7 +338,7 @@ export default function ProfiloStudioPage() {
               Sei sicuro di voler cancellare <strong>{studioData?.name}</strong>?
             </div>
             <div style={{ background:T.redLight, border:`0.5px solid ${T.red}33`, borderRadius:T.radiusSm, padding:'12px 16px', marginBottom:20 }}>
-              <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.red, lineHeight:1.7 }}>
+              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.red, lineHeight:1.7 }}>
                 ⚠️ Tutti i membri verranno disconnessi dallo studio.<br/>
                 ⚠️ L'abbonamento Stripe verrà annullato.<br/>
                 ⚠️ I dati resteranno recuperabili per 30 giorni, poi eliminati definitivamente.
@@ -356,11 +356,11 @@ export default function ProfiloStudioPage() {
               style={{...inputSt, marginBottom: deleteError?8:20}}
             />
             {deleteError && (
-              <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.red, marginBottom:16 }}>{deleteError}</div>
+              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.red, marginBottom:16 }}>{deleteError}</div>
             )}
 
             <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
-              <button onClick={()=>setDeleteModal(false)} disabled={deleting} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:deleting?'not-allowed':'pointer',opacity:deleting?0.6:1}}>Annulla</button>
+              <button onClick={()=>setDeleteModal(false)} disabled={deleting} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:deleting?'not-allowed':'pointer',opacity:deleting?0.6:1}}>Annulla</button>
               <HoldButton busy={deleting} disabled={deleting||deleteConfirm.trim().toUpperCase()!==CONFIRM_PHRASE} onConfirm={handleDeleteStudio} style={{ fontSize: 10 }}>Cancella definitivamente</HoldButton>
             </div>
           </div>

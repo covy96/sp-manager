@@ -71,7 +71,7 @@ export default function CestinoPage() {
   const [restoring, setRestoring]   = useState(null);
   const [collapsed, setCollapsed]   = useState({});
 
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
 
   const loadAll = async () => {
     setLoading(true);
@@ -130,16 +130,16 @@ export default function CestinoPage() {
   return (
     <div style={{ maxWidth: 700 }}>
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 26, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Cestino</div>
-        <div style={{ ...mono, fontSize: 10, color: T.muted }}>Elementi eliminati di recente — puoi ripristinarli entro 30 giorni</div>
+        <div style={{ fontSize: 30, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Cestino</div>
+        <div style={{ ...mono, fontSize: 15, color: T.muted }}>Elementi eliminati di recente — puoi ripristinarli entro 30 giorni</div>
       </div>
 
       {loading ? (
-        <div style={{ ...mono, fontSize: 11, color: T.muted }}>Caricamento...</div>
+        <div style={{ ...mono, fontSize: 13, color: T.muted }}>Caricamento...</div>
       ) : totalItems === 0 ? (
         <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '48px 0', textAlign: 'center' }}>
           <div style={{ fontSize: 32, marginBottom: 12 }}>🗑</div>
-          <div style={{ ...mono, fontSize: 11, color: T.muted }}>Il cestino è vuoto</div>
+          <div style={{ ...mono, fontSize: 13, color: T.muted }}>Il cestino è vuoto</div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -155,11 +155,11 @@ export default function CestinoPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ fontSize: 16 }}>{cat.icon}</span>
                     <span style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{cat.label}</span>
-                    <span style={{ ...mono, fontSize: 10, color: T.muted, background: T.surface2, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '2px 8px' }}>
+                    <span style={{ ...mono, fontSize: 12, color: T.muted, background: T.surface2, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '2px 8px' }}>
                       {items.length}
                     </span>
                   </div>
-                  <span style={{ ...mono, fontSize: 11, color: T.muted }}>{isOpen ? '▲' : '▼'}</span>
+                  <span style={{ ...mono, fontSize: 13, color: T.muted }}>{isOpen ? '▲' : '▼'}</span>
                 </button>
 
                 {isOpen && (
@@ -169,19 +169,19 @@ export default function CestinoPage() {
                         <div>
                           <div style={{ fontSize: 13, fontWeight: 600, color: T.ink, marginBottom: 2 }}>{item._nome}</div>
                           {item._context && (
-                            <div style={{ ...mono, fontSize: 10, color: T.ink60, marginBottom: 2, letterSpacing: '0.04em' }}>{item._context}</div>
+                            <div style={{ ...mono, fontSize: 12, color: T.ink60, marginBottom: 2, letterSpacing: '0.04em' }}>{item._context}</div>
                           )}
-                          <div style={{ ...mono, fontSize: 10, color: T.muted }}>
+                          <div style={{ ...mono, fontSize: 12, color: T.muted }}>
                             Eliminato il {new Date(item.deleted_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                           <button onClick={() => handleRestore(item)} disabled={restoring === item.id}
-                            style={{ border: `1px solid ${T.green}`, borderRadius: T.radiusSm, background: 'transparent', color: T.green, ...mono, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '6px 16px', cursor: 'pointer', opacity: restoring === item.id ? 0.5 : 1 }}>
+                            style={{ border: `1px solid ${T.green}`, borderRadius: T.radiusSm, background: 'transparent', color: T.green, ...mono, fontSize: 12, padding: '6px 16px', cursor: 'pointer', opacity: restoring === item.id ? 0.5 : 1 }}>
                             Ripristina
                           </button>
                           <button onClick={() => handleDeleteForever(item)} disabled={restoring === item.id}
-                            style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '6px 16px', cursor: 'pointer', opacity: restoring === item.id ? 0.5 : 1 }}>
+                            style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 12, padding: '6px 16px', cursor: 'pointer', opacity: restoring === item.id ? 0.5 : 1 }}>
                             Elimina
                           </button>
                         </div>

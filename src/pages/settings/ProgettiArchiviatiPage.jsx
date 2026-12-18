@@ -67,7 +67,7 @@ export default function ProgettiArchiviatiPage() {
   };
 
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
   );
 
   return (
@@ -75,8 +75,8 @@ export default function ProgettiArchiviatiPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Progetti Archiviati</div>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+          <div style={{ fontSize: 30, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Progetti Archiviati</div>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 15, color: T.muted }}>
             {projects.length} {projects.length === 1 ? 'progetto archiviato' : 'progetti archiviati'}
           </div>
         </div>
@@ -87,20 +87,20 @@ export default function ProgettiArchiviatiPage() {
             placeholder="Cerca per nome o cliente..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            style={{ padding: '6px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none', width: 220, boxSizing: 'border-box' }}
+            style={{ padding: '6px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-ui)", fontSize: 13, outline: 'none', width: 220, boxSizing: 'border-box' }}
           />
         )}
       </div>
 
-      {error && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginBottom: 16 }}>{error}</div>}
+      {error && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginBottom: 16 }}>{error}</div>}
 
       {projects.length === 0 ? (
         <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '48px 0', textAlign: 'center' }}>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, marginBottom: 16 }}>Nessun progetto archiviato.</div>
-          <button onClick={() => navigate("/progetti")} style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: 'pointer' }}>Vai ai Progetti</button>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, marginBottom: 16 }}>Nessun progetto archiviato.</div>
+          <button onClick={() => navigate("/progetti")} style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-ui)", fontSize: 13,  padding: '8px 20px', cursor: 'pointer' }}>Vai ai Progetti</button>
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '32px 0', textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '32px 0', textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
           Nessun risultato per "{search}"
         </div>
       ) : (
@@ -113,10 +113,10 @@ export default function ProgettiArchiviatiPage() {
                   <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em', marginBottom: 4, minHeight: 36, display: 'flex', alignItems: 'flex-start' }}>
                     {project.name || "Progetto senza nome"}
                   </div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginBottom: 4, minHeight: 16 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginBottom: 4, minHeight: 16 }}>
                     {project.client || "—"}
                   </div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginBottom: 8, minHeight: 14 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginBottom: 8, minHeight: 14 }}>
                     {project.address || ""}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', minHeight: 28, marginBottom: 16 }}>
@@ -130,8 +130,8 @@ export default function ProgettiArchiviatiPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => navigate(`/impostazioni/progetti-archiviati/${project.id}`)} style={{ flex: 1, padding: '8px 0', background: T.bg, border: `1px solid ${T.borderMd}`, fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: 'pointer' }}>Visualizza</button>
-                  <button onClick={() => handleUnarchive(project.id)} disabled={restoring === project.id} style={{ padding: '8px 16px', background: 'transparent', border: `1px solid ${T.navy}`, fontFamily: "var(--font-label)", fontSize: 10, color: T.navy, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: restoring === project.id ? 'not-allowed' : 'pointer', opacity: restoring === project.id ? 0.6 : 1 }}>
+                  <button onClick={() => navigate(`/impostazioni/progetti-archiviati/${project.id}`)} style={{ flex: 1, padding: '8px 0', background: T.bg, border: `1px solid ${T.borderMd}`, fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,  cursor: 'pointer' }}>Visualizza</button>
+                  <button onClick={() => handleUnarchive(project.id)} disabled={restoring === project.id} style={{ padding: '8px 16px', background: 'transparent', border: `1px solid ${T.navy}`, fontFamily: "var(--font-ui)", fontSize: 12, color: T.navy,  cursor: restoring === project.id ? 'not-allowed' : 'pointer', opacity: restoring === project.id ? 0.6 : 1 }}>
                     <ProgressLabel busy={restoring === project.id}>Ripristina</ProgressLabel>
                   </button>
                 </div>

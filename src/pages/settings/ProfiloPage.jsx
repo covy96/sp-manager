@@ -8,7 +8,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 
 function FieldLabel({ children }) {
   const { T } = useTheme();
-  return <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>{children}</div>;
+  return <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 6 }}>{children}</div>;
 }
 function Input({ value, onChange, type = "text", placeholder, disabled }) {
   const { T } = useTheme();
@@ -22,7 +22,7 @@ function Input({ value, onChange, type = "text", placeholder, disabled }) {
 function BtnPrimary({ children, type = "button", onClick, disabled }) {
   const { T } = useTheme();
   return (
-    <button type={type} onClick={onClick} disabled={disabled} style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}>
+    <button type={type} onClick={onClick} disabled={disabled} style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-ui)", fontSize: 13,  padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}>
       {children}
     </button>
   );
@@ -32,7 +32,7 @@ function Panel({ title, subtitle, children }) {
   return (
     <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '20px 24px', marginBottom: 16 }}>
       <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em', marginBottom: 4 }}>{title}</div>
-      {subtitle && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginBottom: 20 }}>{subtitle}</div>}
+      {subtitle && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginBottom: 20 }}>{subtitle}</div>}
       {children}
     </div>
   );
@@ -95,8 +95,8 @@ export default function ProfiloPage() {
   return (
     <div style={{ maxWidth: 560 }}>
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 26, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Profilo</div>
-        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>Gestisci le informazioni del tuo account</div>
+        <div style={{ fontSize: 30, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Profilo</div>
+        <div style={{ fontFamily: "var(--font-ui)", fontSize: 15, color: T.muted }}>Gestisci le informazioni del tuo account</div>
       </div>
 
       {/* Info personali */}
@@ -105,7 +105,7 @@ export default function ProfiloPage() {
           <div>
             <FieldLabel>Email</FieldLabel>
             <Input type="email" value={formData.email} disabled />
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 4 }}>L'email non può essere modificata</div>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 4 }}>L'email non può essere modificata</div>
           </div>
           <div>
             <FieldLabel>Nome visualizzato</FieldLabel>
@@ -130,7 +130,7 @@ export default function ProfiloPage() {
               </div>
             )}
           </div>
-          {message && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: msgColor }}>{message}</div>}
+          {message && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: msgColor }}>{message}</div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <BtnPrimary type="submit" disabled={loading}><ProgressLabel busy={loading} busyLabel="Salvataggio">Salva modifiche</ProgressLabel></BtnPrimary>
           </div>
@@ -155,13 +155,13 @@ export default function ProfiloPage() {
               style={{
                 background: notifEnabled ? T.greenLight : T.navy, color: notifEnabled ? T.green : T.bg,
                 border: `1px solid ${notifEnabled ? T.green : T.navy}`, borderRadius: T.radiusSm,
-                fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
+                fontFamily: "var(--font-ui)", fontSize: 13, 
                 padding: '8px 16px', cursor: notifEnabled ? 'default' : 'pointer', opacity: notifLoading ? 0.6 : 1,
               }}>
               <ProgressLabel busy={notifLoading} busyLabel="Attivazione">{notifEnabled ? "Attive ✓" : "Abilita"}</ProgressLabel>
             </button>
           </div>
-          {notifError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginTop: 10 }}>{notifError}</div>}
+          {notifError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginTop: 10 }}>{notifError}</div>}
         </Panel>
       )}
 
@@ -176,8 +176,8 @@ export default function ProfiloPage() {
             <FieldLabel>Conferma password</FieldLabel>
             <Input type="password" value={pwData.confirmPassword} onChange={e => setPwData({ ...pwData, confirmPassword: e.target.value })} placeholder="••••••••" />
           </div>
-          {pwError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{pwError}</div>}
-          {pwSuccess && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.green }}>{pwSuccess}</div>}
+          {pwError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{pwError}</div>}
+          {pwSuccess && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.green }}>{pwSuccess}</div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <BtnPrimary type="submit" disabled={pwLoading}><ProgressLabel busy={pwLoading} busyLabel="Aggiornamento">Cambia password</ProgressLabel></BtnPrimary>
           </div>

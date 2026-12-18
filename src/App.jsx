@@ -1,3 +1,4 @@
+import SettingsShell from "./components/SettingsShell";
 import { useEffect, useState, Component, lazy, Suspense } from "react";
 import { Sentry } from "./lib/sentry";
 
@@ -417,7 +418,7 @@ export default function App({ session }) {
         path="/impostazioni/profilo"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><ProfiloPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><ProfiloPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -425,7 +426,7 @@ export default function App({ session }) {
         path="/impostazioni/piano"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><PianoPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><PianoPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -433,7 +434,7 @@ export default function App({ session }) {
         path="/impostazioni/aspetto"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><AspettoPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><AspettoPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -442,7 +443,7 @@ export default function App({ session }) {
         path="/impostazioni/servizi"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><GestioneServiziPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><GestioneServiziPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -450,7 +451,7 @@ export default function App({ session }) {
         path="/impostazioni/regolazione-offerta"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><RegolazioneOffertaPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><RegolazioneOffertaPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -460,7 +461,7 @@ export default function App({ session }) {
         path="/impostazioni/regolazione-capitolato"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><RegolazioneCapitolatoPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><RegolazioneCapitolatoPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -468,7 +469,7 @@ export default function App({ session }) {
         path="/impostazioni/clienti"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><SettingsClientiPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><SettingsClientiPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -476,7 +477,7 @@ export default function App({ session }) {
         path="/impostazioni/progetti-archiviati"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><SettingsProgettiArchiviatiPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><SettingsProgettiArchiviatiPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -484,7 +485,7 @@ export default function App({ session }) {
         path="/impostazioni/commesse-archiviate"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><SettingsCommesseArchiviatePage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><SettingsCommesseArchiviatePage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -492,7 +493,7 @@ export default function App({ session }) {
         path="/impostazioni/notifiche"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><NotifichePage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><NotifichePage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -500,7 +501,7 @@ export default function App({ session }) {
         path="/impostazioni/report"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><ReportImpostazioniPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><ReportImpostazioniPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -508,7 +509,7 @@ export default function App({ session }) {
         path="/impostazioni/profilo-studio"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><ProfiloStudioPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><ProfiloStudioPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -516,7 +517,7 @@ export default function App({ session }) {
         path="/impostazioni/esporta"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><EsportaDatiPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><EsportaDatiPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -524,7 +525,7 @@ export default function App({ session }) {
         path="/impostazioni/cestino"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><CestinoPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><CestinoPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -532,7 +533,7 @@ export default function App({ session }) {
         path="/impostazioni/progetti-archiviati/:id"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><ProgettoArchiviotoRecapPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><ProgettoArchiviotoRecapPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />
@@ -540,7 +541,7 @@ export default function App({ session }) {
         path="/impostazioni/commesse-archiviate/:id"
         element={
           <ProtectedLayout session={session}>
-            <OnboardingGuard session={session}><CommessaArchiviataRecapPage /></OnboardingGuard>
+            <OnboardingGuard session={session}><SettingsShell><CommessaArchiviataRecapPage /></SettingsShell></OnboardingGuard>
           </ProtectedLayout>
         }
       />

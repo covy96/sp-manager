@@ -11,7 +11,7 @@ import { CAPITOLATO_CATEGORIE, codiceVisibile, codiceInterno } from "../../lib/c
 import { loadLibreria, saveVoceLibreria, deleteVoceLibreria, defaultSommanoLabels, spostaVoce, saveLayout, scambiaCodici, prossimoCodice, ordinaLibreria, codiceDuplicato } from "../../lib/capitolatoModel";
 import { conferma } from "../../lib/conferma";
 
-const mono = "var(--font-label)";
+const mono = "var(--font-ui)";
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const UNITA = ["", "a corpo", "mq", "cad", "ml", "mc", "kg"];
 
@@ -101,15 +101,15 @@ export default function RegolazioneCapitolatoPage() {
   const inputSt = { padding: "8px 10px", boxSizing: "border-box", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 13, fontFamily: "var(--font-ui)", outline: "none" };
 
   return (
-    <div style={{ maxWidth: 1000, margin: "0 auto", padding: "24px 20px 80px" }}>
-      <div style={{ marginBottom: 4, fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Regolazione capitolato</div>
-      <div style={{ fontFamily: mono, fontSize: 11, color: T.muted, marginBottom: 20 }}>
+    <div style={{ maxWidth: 1000, paddingBottom: 80 }}>
+      <div style={{ marginBottom: 4, fontSize: 30, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Regolazione capitolato</div>
+      <div style={{ fontFamily: mono, fontSize: 15, color: T.muted, marginBottom: 20 }}>
         Libreria voci del computo metrico. Le voci del template sono condivise; modificandone il testo crei una versione dello studio. Le voci sono in ordine di codice: puoi aggiungerne di nuove, riordinarle con ↑↓ (scambiano il codice) e spostarle in un'altra sezione.
       </div>
 
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
         <input placeholder="Cerca voci…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...inputSt, flex: 1, minWidth: 220 }} />
-        <button onClick={() => setAdding(true)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", padding: "10px 16px", cursor: "pointer" }}>+ Nuova voce</button>
+        <button onClick={() => setAdding(true)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 13, padding: "10px 16px", cursor: "pointer" }}>+ Nuova voce</button>
       </div>
       <GlidePills style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 20 }} pillStyle={{ background: T.navy, borderRadius: T.radiusSm }}>
         <Chip T={T} active={catFilter === ""} onClick={() => setCatFilter("")}>Tutte</Chip>
@@ -119,10 +119,10 @@ export default function RegolazioneCapitolatoPage() {
       </GlidePills>
 
       {(inModifica.size > 0 || nEliminate > 0) && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14, fontFamily: mono, fontSize: 11 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14, fontFamily: mono, fontSize: 13 }}>
           <span style={{ color: T.red }}>{inModifica.size > 0 ? `Modifiche non salvate su ${inModifica.size} ${inModifica.size === 1 ? "voce" : "voci"}: premi Salva su ognuna` : ""}</span>
           {nEliminate > 0 && (
-            <button onClick={() => setMostraEliminate((x) => !x)} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.muted, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 10, padding: "4px 10px", cursor: "pointer" }}>
+            <button onClick={() => setMostraEliminate((x) => !x)} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.muted, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 12, padding: "4px 10px", cursor: "pointer" }}>
               {mostraEliminate ? "Torna alle voci" : `Voci eliminate (${nEliminate})`}
             </button>
           )}
@@ -154,7 +154,7 @@ export default function RegolazioneCapitolatoPage() {
 
 function Chip({ T, active, children, ...rest }) {
   return (
-    <button {...rest} data-glide-active={!!active} style={{ fontFamily: mono, fontSize: 10, padding: "4px 10px", cursor: "pointer",
+    <button {...rest} data-glide-active={!!active} style={{ fontFamily: mono, fontSize: 12, padding: "4px 10px", cursor: "pointer",
       border: `0.5px solid ${active ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
       background: "transparent", color: active ? T.bg : T.muted, transition: "color 200ms ease, border-color 200ms ease" }}>{children}</button>
   );
@@ -232,7 +232,7 @@ function VoceEditor({ voce, nuova, studioId, T, showToast, onSaved, onDeleted, o
   };
 
   const inp = { padding: "6px 10px", boxSizing: "border-box", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12.5, fontFamily: "var(--font-ui)", outline: "none" };
-  const lbl = { fontFamily: mono, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: T.muted, marginBottom: 4 };
+  const lbl = { fontFamily: mono, fontSize: 12, color: T.muted, marginBottom: 4 };
 
   return (
     <div style={{ border: `1px solid ${dirty ? T.navy : T.border}`, borderRadius: T.radiusSm, padding: 12, marginBottom: 8, background: T.surface }}>
@@ -278,7 +278,7 @@ function VoceEditor({ voce, nuova, studioId, T, showToast, onSaved, onDeleted, o
           style={{ ...inp, width: "100%", lineHeight: 1.4 }} />
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
-        <div style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>
+        <div style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>
           {nuova ? "nuova voce" : eliminata ? "voce eliminata" : isGlobale ? "template globale — modificando crei la versione dello studio" : "voce dello studio"}
           {" · SOMMANO: " + (d.sommano_labels && d.sommano_labels.length ? d.sommano_labels.join(" / ") : defaultSommanoLabels(d.unita, d.tipo).join(" / "))}
         </div>
@@ -291,16 +291,16 @@ function VoceEditor({ voce, nuova, studioId, T, showToast, onSaved, onDeleted, o
                 style={{ ...moveBtn(T), opacity: dirty || spostamento.ultimo ? 0.35 : 1 }}>↓</button>
               <select value="" disabled={dirty} title={dirty ? "Salva prima di spostare" : "Sposta in un'altra sezione"}
                 onChange={(e) => e.target.value && spostamento.onMoveCat(e.target.value)}
-                style={{ ...inp, fontFamily: mono, fontSize: 10, padding: "6px 6px", cursor: dirty ? "default" : "pointer", opacity: dirty ? 0.35 : 1 }}>
+                style={{ ...inp, fontFamily: mono, fontSize: 12, padding: "6px 6px", cursor: dirty ? "default" : "pointer", opacity: dirty ? 0.35 : 1 }}>
                 <option value="">Sposta in…</option>
                 {CAPITOLATO_CATEGORIE.filter((c) => c.code !== voce.categoria_code).map((c) => <option key={c.code} value={c.code}>{c.lettera}) {c.nome}</option>)}
               </select>
             </>
           )}
-          {nuova && <button onClick={onCancel} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.ink, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, padding: "8px 16px", cursor: "pointer" }}>Annulla</button>}
-          {eliminata && <button onClick={ripristina} disabled={busy} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.ink, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, padding: "8px 12px", cursor: "pointer" }}>Ripristina</button>}
-          {!nuova && !eliminata && <button onClick={elimina} disabled={busy} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.red, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, padding: "8px 12px", cursor: "pointer" }}>Elimina</button>}
-          <button onClick={salva} disabled={saving || (!dirty && !nuova)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", padding: "8px 16px", cursor: "pointer", opacity: saving || (!dirty && !nuova) ? 0.5 : 1 }}><ProgressLabel busy={saving} busyLabel="Salvo">{nuova ? "Aggiungi" : "Salva"}</ProgressLabel></button>
+          {nuova && <button onClick={onCancel} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.ink, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 13, padding: "8px 16px", cursor: "pointer" }}>Annulla</button>}
+          {eliminata && <button onClick={ripristina} disabled={busy} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.ink, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 13, padding: "8px 12px", cursor: "pointer" }}>Ripristina</button>}
+          {!nuova && !eliminata && <button onClick={elimina} disabled={busy} style={{ border: `0.5px solid ${T.borderMd}`, background: "transparent", color: T.red, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 13, padding: "8px 12px", cursor: "pointer" }}>Elimina</button>}
+          <button onClick={salva} disabled={saving || (!dirty && !nuova)} style={{ border: "none", background: T.navy, color: T.bg, borderRadius: T.radiusSm, fontFamily: mono, fontSize: 13, padding: "8px 16px", cursor: "pointer", opacity: saving || (!dirty && !nuova) ? 0.5 : 1 }}><ProgressLabel busy={saving} busyLabel="Salvo">{nuova ? "Aggiungi" : "Salva"}</ProgressLabel></button>
         </div>
       </div>
     </div>

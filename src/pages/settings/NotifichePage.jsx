@@ -57,7 +57,7 @@ function TaskOrarioInput({ value, label, onCommit }) {
       onChange={e => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
-      style={{ border: 'none', background: 'transparent', color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', padding: '3px 0' }} />
+      style={{ border: 'none', background: 'transparent', color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none', padding: '3px 0' }} />
   );
 }
 
@@ -172,13 +172,13 @@ export default function NotifichePage() {
   return (
     <div style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
-        <div style={{ fontSize: 26, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Notifiche</div>
-        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>Gestisci le notifiche push per questo dispositivo</div>
+        <div style={{ fontSize: 30, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', marginBottom: 4 }}>Notifiche</div>
+        <div style={{ fontFamily: "var(--font-ui)", fontSize: 15, color: T.muted }}>Gestisci le notifiche push per questo dispositivo</div>
       </div>
 
       {!supportsNotifications && (
         <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding: '20px 24px' }}>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7 }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7 }}>
             Le notifiche push non sono supportate su questo browser.<br/>
             Su iPhone, aggiungi l'app alla schermata home e aprila da lì.
           </div>
@@ -192,17 +192,17 @@ export default function NotifichePage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, color: T.ink, marginBottom: 4 }}>Notifiche push</div>
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
               {pushEnabled ? "Attive su questo dispositivo" : "Disattivate su questo dispositivo"}
             </div>
           </div>
           <Toggle checked={pushEnabled} disabled={pushLoading} onChange={v => v ? handleEnablePush() : handleDisablePush()} />
         </div>
-        {pushLoading && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 10 }}>{pushEnabled ? "Disattivazione..." : "Attivazione..."}</div>}
-        {pushError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginTop: 10 }}>{pushError}</div>}
+        {pushLoading && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 10 }}>{pushEnabled ? "Disattivazione..." : "Attivazione..."}</div>}
+        {pushError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginTop: 10 }}>{pushError}</div>}
         {pushEnabled && (
           <button type="button" onClick={handleTestPush} disabled={testSending}
-            style={{ marginTop: 14, background: 'transparent', color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 14px', cursor: testSending ? 'default' : 'pointer', opacity: testSending ? 0.6 : 1 }}>
+            style={{ marginTop: 14, background: 'transparent', color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, fontFamily: "var(--font-ui)", fontSize: 13,  padding: '8px 14px', cursor: testSending ? 'default' : 'pointer', opacity: testSending ? 0.6 : 1 }}>
             <ProgressLabel busy={testSending} busyLabel="Invio">Invia notifica di prova</ProgressLabel>
           </button>
         )}
@@ -210,16 +210,16 @@ export default function NotifichePage() {
 
       {/* Lista preferenze */}
       <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow,  opacity: pushEnabled ? 1 : 0.4, pointerEvents: pushEnabled ? 'auto' : 'none' }}>
-        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, padding: '10px 20px', borderBottom: `0.5px solid ${T.border}` }}>Tipo di notifica</div>
+        <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, padding: '10px 20px', borderBottom: `0.5px solid ${T.border}` }}>Tipo di notifica</div>
         {prefsLoading ? (
-          <div style={{ padding: '24px 0', textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+          <div style={{ padding: '24px 0', textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
         ) : NOTIF_ITEMS.filter(item => !item.soloAlertOfferte || teamMember?.alert_offerte === true).map(item => item.isOrari ? (
           (prefs.task_scadenza_oggi || prefs.task_scaduta) && (
           <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, padding: '16px 20px', borderBottom: `0.5px solid ${T.border}` }}>
             <span style={{ fontSize: 18, flexShrink: 0 }}>{item.emoji}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, color: T.ink, marginBottom: 4 }}>{item.label}</div>
-              <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginBottom: 10, lineHeight: 1.5 }}>
+              <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginBottom: 10, lineHeight: 1.5 }}>
                 Quando ricevere il riepilogo delle task in scadenza oggi e scadute. Puoi aggiungere più orari.
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -235,7 +235,7 @@ export default function NotifichePage() {
                 ))}
                 {taskOrari.length < MAX_TASK_ORARI && (
                   <button type="button" onClick={aggiungiTaskOrario}
-                    style={{ background: 'transparent', color: T.navy, border: `1px dashed ${T.navy}`, borderRadius: 999, fontFamily: "var(--font-label)", fontSize: 11, padding: '6px 12px', cursor: 'pointer' }}>
+                    style={{ background: 'transparent', color: T.navy, border: `1px dashed ${T.navy}`, borderRadius: 999, fontFamily: "var(--font-ui)", fontSize: 13, padding: '6px 12px', cursor: 'pointer' }}>
                     + Aggiungi orario
                   </button>
                 )}
@@ -250,24 +250,24 @@ export default function NotifichePage() {
               <div style={{ fontSize: 13, color: T.ink, marginBottom: (item.hasDays || item.hasTime) && prefs[item.key] ? 8 : 0 }}>{item.label}</div>
               {item.hasTime && prefs[item.key] && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>Alle</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>Alle</span>
                   <input type="time" value={prefs.ore_orario || ORE_ORARIO_DEFAULT} onChange={e => e.target.value && handleOreOrario(e.target.value)}
-                    style={{ padding: '4px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none' }} />
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>se oggi non hai ancora inserito ore</span>
+                    style={{ padding: '4px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none' }} />
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>se oggi non hai ancora inserito ore</span>
                 </div>
               )}
               {item.hasDays && prefs[item.key] && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>Avvisami</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>Avvisami</span>
                   <input type="number" min={1} max={30} value={proformaDays} onChange={e => handleProformaDays(e.target.value)}
-                    style={{ width: 48, padding: '4px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', textAlign: 'center' }} />
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>giorni prima</span>
+                    style={{ width: 48, padding: '4px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none', textAlign: 'center' }} />
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>giorni prima</span>
                 </div>
               )}
             </div>
             <div style={{ flexShrink: 0 }}>
               {savingKey === item.key
-                ? <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>...</span>
+                ? <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>...</span>
                 : <Toggle checked={!!prefs[item.key]} disabled={!pushEnabled} onChange={v => handleTogglePref(item.key, v)} />
               }
             </div>
@@ -280,7 +280,7 @@ export default function NotifichePage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, color: T.ink, marginBottom: 4 }}>🌙 Silenzio programmato</div>
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, lineHeight: 1.5 }}>
               Silenzia in automatico ogni settimana in una fascia ricorrente.<br/>Le notifiche restano nello storico, non arriva la push.
             </div>
           </div>
@@ -294,16 +294,16 @@ export default function NotifichePage() {
               { label: 'Al',  day: quiet.endDay,   time: quiet.endTime,   dayKey: 'endDay',   timeKey: 'endTime'   },
             ].map(row => (
               <div key={row.label} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ width: 28, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>{row.label}</span>
+                <span style={{ width: 28, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>{row.label}</span>
                 <select value={row.day} onChange={e => saveQuiet({ [row.dayKey]: Number(e.target.value) })}
-                  style={{ flex: 1, padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', cursor: 'pointer' }}>
+                  style={{ flex: 1, padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none', cursor: 'pointer' }}>
                   {DAYS.map((d, i) => <option key={i} value={i}>{d}</option>)}
                 </select>
                 <input type="time" value={row.time} onChange={e => saveQuiet({ [row.timeKey]: e.target.value })}
-                  style={{ padding: '6px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none' }} />
+                  style={{ padding: '6px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none' }} />
               </div>
             ))}
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, lineHeight: 1.5 }}>
               Es. da <b>Ven 19:00</b> a <b>Lun 09:00</b> = silenzio per tutto il weekend. Orari riferiti all'Italia (Europe/Rome).
             </div>
           </div>

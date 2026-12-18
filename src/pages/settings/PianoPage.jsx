@@ -147,14 +147,14 @@ export default function PianoPage() {
   return (
     <div style={{ maxWidth:820 }}>
       <div style={{ marginBottom:24 }}>
-        <div style={{ fontSize: 26, fontWeight: 700, color:T.ink, letterSpacing: '-0.025em', marginBottom:4 }}>Piano</div>
-        <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+        <div style={{ fontSize: 30, fontWeight: 700, color:T.ink, letterSpacing: '-0.025em', marginBottom:4 }}>Piano</div>
+        <div style={{ fontFamily:"var(--font-ui)", fontSize: 15, color:T.muted }}>
           Piano attuale: <strong style={{ color:T.navy }}>{currentPlanData.name}</strong>
         </div>
       </div>
 
       {successMessage && (
-        <div style={{ background:T.greenLight, border:`0.5px solid ${T.green}`, borderRadius: T.radiusSm, padding:'12px 16px', marginBottom:16, fontFamily:"var(--font-label)", fontSize:11, color:T.green }}>
+        <div style={{ background:T.greenLight, border:`0.5px solid ${T.green}`, borderRadius: T.radiusSm, padding:'12px 16px', marginBottom:16, fontFamily:"var(--font-ui)", fontSize: 13, color:T.green }}>
           ✓ {successMessage}
         </div>
       )}
@@ -171,22 +171,22 @@ export default function PianoPage() {
           return (
             <div key={pid} style={{ background:T.surface, border:`0.5px solid ${isCurrent?T.navy:T.border}`, borderRadius: T.radiusSm, padding:'24px 20px', position:'relative', display:'flex', flexDirection:'column' }}>
               {isCurrent && (
-                <div style={{ position:'absolute', top:12, right:12, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.15em', textTransform:'uppercase', color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding:'2px 6px' }}>
+                <div style={{ position:'absolute', top:12, right:12, fontFamily:"var(--font-ui)", fontSize: 12,  color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding:'2px 6px' }}>
                   Attuale
                 </div>
               )}
 
-              <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.25em', textTransform:'uppercase', color:isCurrent?T.navy:T.muted, marginBottom:8 }}>
+              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:isCurrent?T.navy:T.muted, marginBottom:8 }}>
                 {p.name}
               </div>
-              <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:16 }}>
+              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginBottom:16 }}>
                 {p.description}
               </div>
 
               {/* Prezzo */}
               <div style={{ marginBottom:20 }}>
                 <span style={{ fontSize:28, fontWeight:600, color:T.ink, letterSpacing:'-0.04em', fontFamily:"var(--font-ui)" }}>{p.price}</span>
-                <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>{p.period}</span>
+                <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>{p.period}</span>
               </div>
 
               {/* Limiti chiave */}
@@ -198,8 +198,8 @@ export default function PianoPage() {
                     { label:'Commesse', value: p.maxCommesse === Infinity ? 'Illimitate' : `${p.maxCommesse}` },
                   ].map(({ label, value }) => (
                     <div key={label} style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                      <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, letterSpacing:'0.1em' }}>{label}</span>
-                      <span style={{ fontFamily:"var(--font-label)", fontSize:10, fontWeight:600, color:T.ink }}>{value}</span>
+                      <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, }}>{label}</span>
+                      <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, fontWeight:600, color:T.ink }}>{value}</span>
                     </div>
                   ))}
                 </div>
@@ -210,7 +210,7 @@ export default function PianoPage() {
                 {p.features.map((f,i) => (
                   <div key={i} style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
                     <span style={{ color:T.green, fontSize:12, flexShrink:0, marginTop:1 }}>✓</span>
-                    <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.ink, lineHeight:1.5 }}>{f}</span>
+                    <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.ink, lineHeight:1.5 }}>{f}</span>
                   </div>
                 ))}
               </div>
@@ -218,16 +218,16 @@ export default function PianoPage() {
               {/* CTA */}
               {isCurrent ? (
                 pid !== "free" && stripeCustomerId ? (
-                  <button onClick={handleManageSubscription} disabled={loading} style={{ width:'100%', padding:'10px 0', background:'transparent', border:`0.5px solid ${T.navy}`, color:T.navy, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', cursor:'pointer', opacity:loading?0.6:1 }}>
+                  <button onClick={handleManageSubscription} disabled={loading} style={{ width:'100%', padding:'10px 0', background:'transparent', border:`0.5px solid ${T.navy}`, color:T.navy, fontFamily:"var(--font-ui)", fontSize: 13,  cursor:'pointer', opacity:loading?0.6:1 }}>
                     <ProgressLabel busy={loading} busyLabel="Caricamento">Gestisci abbonamento</ProgressLabel>
                   </button>
                 ) : (
-                  <div style={{ width:'100%', padding:'10px 0', background:T.bg, border:`1px solid ${T.border}`, color:T.muted, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', textAlign:'center' }}>
+                  <div style={{ width:'100%', padding:'10px 0', background:T.bg, border:`1px solid ${T.border}`, color:T.muted, fontFamily:"var(--font-ui)", fontSize: 13,  textAlign:'center' }}>
                     Piano attuale
                   </div>
                 )
               ) : isDowngrade && blockers.length ? (
-                <div title={`Riduci: ${blockers.join(", ")}`} style={{ width:'100%', padding:'10px 0', background:T.bg, border:`1px dashed ${T.border}`, color:T.muted, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.04em', textTransform:'uppercase', textAlign:'center', lineHeight:1.4 }}>
+                <div title={`Riduci: ${blockers.join(", ")}`} style={{ width:'100%', padding:'10px 0', background:T.bg, border:`1px dashed ${T.border}`, color:T.muted, fontFamily:"var(--font-ui)", fontSize: 12,  textAlign:'center', lineHeight:1.4 }}>
                   Limiti superati<br/>{blockers.join(", ")}
                 </div>
               ) : (
@@ -235,7 +235,7 @@ export default function PianoPage() {
                 // passano tutti da handleSwitchPlan: cancella l'abbonamento corrente (se
                 // esiste) e, se il target non è free, apre un nuovo checkout senza un
                 // secondo periodo di prova gratuito.
-                <button onClick={() => handleSwitchPlan(pid)} disabled={loading} style={{ width:'100%', padding:'10px 0', background:isUpgrade?T.navy:'transparent', border:isUpgrade?'none':`0.5px solid ${T.navy}`, color:isUpgrade?T.bg:T.navy, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', cursor:loading?'not-allowed':'pointer', opacity:loading?0.6:1 }}>
+                <button onClick={() => handleSwitchPlan(pid)} disabled={loading} style={{ width:'100%', padding:'10px 0', background:isUpgrade?T.navy:'transparent', border:isUpgrade?'none':`0.5px solid ${T.navy}`, color:isUpgrade?T.bg:T.navy, fontFamily:"var(--font-ui)", fontSize: 13,  cursor:loading?'not-allowed':'pointer', opacity:loading?0.6:1 }}>
                   <ProgressLabel busy={loading} busyLabel="Caricamento">{pid === "free" ? "Annulla abbonamento" : `Passa a ${p.name}`}</ProgressLabel>
                 </button>
               )}
@@ -247,7 +247,7 @@ export default function PianoPage() {
       {/* Info box */}
       <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius: T.radiusSm, padding:'16px 20px' }}>
         <div style={{ fontSize:13, fontWeight:600, color:T.ink, marginBottom:6 }}>Hai bisogno di aiuto?</div>
-        <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, lineHeight:1.7 }}>
+        <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, lineHeight:1.7 }}>
           Contattaci per assistenza con il tuo abbonamento, richieste personalizzate o codici sconto.
         </div>
       </div>
