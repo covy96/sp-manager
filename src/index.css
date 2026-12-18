@@ -646,3 +646,8 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
   to   { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pd-tool-sheet { animation: none; } }
+
+/* ── SmartStack: box a slide (Dashboard) ── */
+.smart-stack { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.smart-stack::-webkit-scrollbar { display: none; }
+@keyframes dash-done { 0% { transform: scale(1); } 40% { transform: scale(0.96); } 100% { transform: scale(1); } }
