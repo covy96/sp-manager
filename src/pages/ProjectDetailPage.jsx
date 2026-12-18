@@ -255,7 +255,7 @@ function DueChip({ task, T }) {
   const isToday = task.data_pianificata === today;
   const color = overdue ? '#ff3b30' : isToday ? '#ff9500' : T.muted;
   return (
-    <span title={task.data_pianificata} style={{ fontFamily: "var(--font-label)", fontSize: 10, color, flexShrink: 0, whiteSpace: 'nowrap' }}>
+    <span title={task.data_pianificata} style={{ fontSize: 12, fontWeight: 600, color, flexShrink: 0, whiteSpace: 'nowrap' }}>
       {isToday ? "Oggi" : formatShortDate(task.data_pianificata)}{task.ora_pianificata ? ` · ${String(task.ora_pianificata).slice(0,5)}` : ""}
     </span>
   );
@@ -884,8 +884,8 @@ export default function ProjectDetailPage() {
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     cursor: 'pointer', position: 'relative', overflow: 'hidden',
   };
-  const kicker = { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted };
-  const statValue = { marginTop: 6, fontFamily: "var(--font-label)", fontSize: 15, fontWeight: 600, color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  const kicker = { fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted };
+  const statValue = { marginTop: 4, fontFamily: "var(--font-ui)", fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const menuItem = (color) => ({ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color });
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
@@ -901,20 +901,20 @@ export default function ProjectDetailPage() {
   return (
     <div style={fixedTop ? { height: 'calc(100dvh - 112px)', display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}>
       {/* PROJECT HEADER — titolo, team e indicatori chiave (stile schermata commessa) */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, padding: isMobile ? '16px' : '20px 24px', marginBottom: 16, flexShrink: 0 }}>
+      <div className="glass-card" style={{ padding: isMobile ? '16px' : '20px 24px', marginBottom: 16, flexShrink: 0, overflow: 'visible' }}>
         <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
           <div style={{ minWidth: 0 }}>
             <div style={kicker}>
               {[project.client, project.address].filter(Boolean).join(" · ") || "Progetto"}
             </div>
-            <div style={{ marginTop: 6, fontSize: isMobile ? 22 : 26, fontWeight: 700, letterSpacing:'-0.02em', color: T.ink, lineHeight: 1.15 }}>
+            <div style={{ marginTop: 2, fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing:'-0.025em', color: T.ink, lineHeight: 1.15 }}>
               {project.name ?? "Progetto"}
             </div>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:12, flexShrink: 0 }}>
             {/* Chi sta guardando ora (presenza realtime) */}
             {othersPresent.length > 0 && !isMobile && (
-              <span style={{ display:'flex', alignItems:'center', gap:6, fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+              <span style={{ display:'flex', alignItems:'center', gap:6, fontSize:13, color:T.muted }}>
                 <span style={{ width:6, height:6, borderRadius:'50%', background:'#34c759' }}/>
                 {othersPresent.length === 1 ? `${othersPresent[0].name?.split(" ")[0]} sta guardando` : `${othersPresent.length} persone qui`}
               </span>
@@ -990,7 +990,7 @@ export default function ProjectDetailPage() {
                   Ore
                   {over && <span style={{ color:'#ff3b30', border:'0.5px solid #ff3b30', borderRadius:4, padding:'0 4px', letterSpacing:'0.08em' }}>Sforato</span>}
                   <button onClick={() => { setBudgetInput(String(budget||"")); setBudgetEditOpen(v=>!v); }}
-                    style={{ marginLeft:'auto', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, color:T.navy, letterSpacing:'0.04em', textTransform:'none' }}>
+                    style={{ marginLeft:'auto', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, color:T.navy }}>
                     {budget > 0 ? "Modifica" : "Imposta budget"}
                   </button>
                 </div>
@@ -1165,7 +1165,7 @@ export default function ProjectDetailPage() {
         <button onClick={() => setAddColOpen(true)} style={{
           marginLeft: 'auto', height: 32, padding: '0 14px', borderRadius: 999,
           border: `0.5px solid ${T.borderMd}`, background: 'transparent', color: T.navy, cursor: 'pointer',
-          fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.04em',
+          fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, height: 40, padding: '0 16px', background: T.surface,
         }}>+ Colonna</button>
       </div>
 
@@ -1279,14 +1279,14 @@ export default function ProjectDetailPage() {
                       style={{ fontSize: 13, color: T.muted, cursor: 'grab', userSelect: 'none', flexShrink: 0, lineHeight: 1, touchAction: 'none', opacity: 0.6 }}>
                       ⠿
                     </span>
-                    <span style={{ fontFamily: "var(--font-label)", fontSize: 11, fontWeight: 600, color: T.ink, letterSpacing: '0.08em', textTransform: 'uppercase', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 650, color: T.ink, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {group.category === "__uncategorized__" ? "Generali" : group.category}
                     </span>
-                    <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
-                      {group.completedCount}/{group.totalCount}
+                    <span style={{ fontSize: 13, color: T.muted }}>
+                      {group.completedCount} di {group.totalCount}
                     </span>
                     <button onClick={() => handleToggleCategory(group.category)} title="Segna il servizio come completato (lo nasconde dalla board)"
-                      style={{ height: 24, padding: '0 8px', borderRadius: 999, border: `0.5px solid ${T.borderMd}`, background: 'transparent', color: T.muted, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 10, flexShrink: 0 }}>
+                      style={{ height: 28, padding: '0 12px', borderRadius: 999, border: `0.5px solid ${T.borderMd}`, background: 'transparent', color: T.muted, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 500, flexShrink: 0 }}>
                       ✓ Chiudi
                     </button>
                   </div>
@@ -1379,10 +1379,10 @@ export default function ProjectDetailPage() {
               <div style={{ flexShrink: 0, padding: 12, borderBottom: `0.5px solid ${T.border}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 13, color: T.muted }}>📥</span>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 11, fontWeight: 500, color: T.muted, letterSpacing: '0.05em', flex: 1 }}>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 650, color: T.ink, flex: 1 }}>
                     Backlog
                   </span>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>
+                  <span style={{ fontSize: 12, color: T.muted }}>
                     {backlogTasks.filter(t=>t.status!=="completed").length} senza data
                   </span>
                 </div>
