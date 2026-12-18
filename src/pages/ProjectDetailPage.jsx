@@ -326,8 +326,8 @@ function TaskRow({ task, teamMembers, categories, subtasks, subtaskInput, subtas
           {(task.data_pianificata || task.is_recurring || subtasks.length > 0) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, marginLeft: priorityColor ? 12 : 0 }}>
               <DueChip task={task} T={T} />
-              {task.is_recurring && <span title={`Ricorrente: ${task.recurrence_rule}`} style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.navy }}>↻ ricorrente</span>}
-              {subtasks.length > 0 && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>☰ {subDone}/{subtasks.length}</span>}
+              {task.is_recurring && <span title={`Ricorrente: ${task.recurrence_rule}`} style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.navy }}>↻ ricorrente</span>}
+              {subtasks.length > 0 && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>☰ {subDone}/{subtasks.length}</span>}
             </div>
           )}
         </div>
@@ -867,12 +867,12 @@ export default function ProjectDetailPage() {
   const statValue = { marginTop: 4, fontFamily: "var(--font-ui)", fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const menuItem = (color) => ({ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color });
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
       Caricamento progetto...
     </div>
   );
   if (error && !project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, color: T.red, fontSize: 13 }}>Errore: {error}</div>;
-  if (!project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Progetto non trovato.</div>;
+  if (!project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Progetto non trovato.</div>;
 
   // Desktop: riquadro del progetto + barra strumenti restano fermi in alto,
   // scorre solo la sezione scelta (altezza = area visibile del layout).
@@ -913,7 +913,7 @@ export default function ProjectDetailPage() {
                   </span>
                 ))}
                 {teamAvatars.length > 5 && (
-                  <span style={{ marginLeft:-8, width:28, height:28, borderRadius:'50%', background:T.borderMd, display:'inline-flex', alignItems:'center', justifyContent:'center', fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+                  <span style={{ marginLeft:-8, width:28, height:28, borderRadius:'50%', background:T.borderMd, display:'inline-flex', alignItems:'center', justifyContent:'center', fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>
                     +{teamAvatars.length - 5}
                   </span>
                 )}
@@ -977,11 +977,11 @@ export default function ProjectDetailPage() {
                   <div style={{ display:'flex', gap:6, marginTop:6, alignItems:'center', minWidth:0 }}>
                     <input type="number" min="0" value={budgetInput} onChange={e=>setBudgetInput(e.target.value)}
                       placeholder="Es. 120" autoFocus
-                      style={{ flex:'1 1 auto', minWidth:0, width:80, boxSizing:'border-box', padding:'4px 8px', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.inputBg, color:T.ink, fontFamily:"var(--font-label)", fontSize:12, outline:'none' }}
+                      style={{ flex:'1 1 auto', minWidth:0, width:80, boxSizing:'border-box', padding:'4px 8px', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.inputBg, color:T.ink, fontFamily:"var(--font-ui)", fontSize: 14, outline:'none' }}
                       onKeyDown={e=>{ if(e.key==='Enter') handleSaveBudgetOre(); if(e.key==='Escape') setBudgetEditOpen(false); }}/>
-                    {!isMobile && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>ore</span>}
-                    <button onClick={handleSaveBudgetOre} style={{ flexShrink:0, padding:'4px 10px', background:T.navy, color:'#fff', border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, cursor:'pointer' }}>Salva</button>
-                    <button onClick={()=>setBudgetEditOpen(false)} aria-label="Annulla" style={{ flexShrink:0, padding:'4px 6px', background:'transparent', color:T.muted, border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:12 }}>×</button>
+                    {!isMobile && <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>ore</span>}
+                    <button onClick={handleSaveBudgetOre} style={{ flexShrink:0, padding:'4px 10px', background:T.navy, color:'#fff', border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-ui)", fontSize: 12, cursor:'pointer' }}>Salva</button>
+                    <button onClick={()=>setBudgetEditOpen(false)} aria-label="Annulla" style={{ flexShrink:0, padding:'4px 6px', background:'transparent', color:T.muted, border:'none', cursor:'pointer', fontFamily:"var(--font-ui)", fontSize: 14 }}>×</button>
                   </div>
                 ) : (
                   <>
@@ -1068,7 +1068,7 @@ export default function ProjectDetailPage() {
         <ProjectNotes projectId={id} studioId={studioId} currentMemberId={teamMember.id} currentMemberName={teamMember.user_name || teamMember.user_email} teamMembers={teamMembers} />
       )}
 
-      {error && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginBottom: 12 }}>{error}</div>}
+      {error && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginBottom: 12 }}>{error}</div>}
 
       {/* EDIT MODAL */}
       {editOpen && (
@@ -1095,37 +1095,37 @@ export default function ProjectDetailPage() {
               />
               {selectedServices.filter(s => completedCategories[s]).length > 0 && (
                 <div style={{ marginTop: 16 }}>
-                  <label style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted, display: 'block', marginBottom: 6 }}>Servizi completati</label>
+                  <label style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, display: 'block', marginBottom: 6 }}>Servizi completati</label>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {selectedServices.filter(s => completedCategories[s]).map(cat => (
                       <button key={cat} type="button" onClick={() => handleToggleCategory(cat)}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 12px', border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: 'transparent', cursor: 'pointer' }}
                         onMouseEnter={e => e.currentTarget.style.background = T.border}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <span style={{ fontFamily: "var(--font-label)", fontSize: 12, color: T.muted, textDecoration: 'line-through' }}>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 14, color: T.muted, textDecoration: 'line-through' }}>
                           {cat === "__uncategorized__" ? "Generali" : cat}
                         </span>
-                        <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.navy, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Riattiva</span>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.navy, }}>Riattiva</span>
                       </button>
                     ))}
                   </div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 6 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 6 }}>
                     Nascosti dalla board. Clicca per riattivarli.
                   </div>
                 </div>
               )}
               <div style={{ marginTop: 16 }}>
-                <label style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted, display: 'block', marginBottom: 4 }}>Commesse collegate</label>
+                <label style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, display: 'block', marginBottom: 4 }}>Commesse collegate</label>
                 <LinkedCommesseField
                   selectedIds={editForm.selectedCommessaIds}
                   commesseList={commesseList}
                   onChange={ids => setEditForm(p => ({ ...p, selectedCommessaIds: ids }))}
                 />
               </div>
-              {editError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{editError}</div>}
+              {editError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{editError}</div>}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 8, borderTop: `0.5px solid ${T.border}` }}>
-                <button type="button" onClick={() => setEditOpen(false)} disabled={editSaving} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, padding: '8px 20px', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer' }}>Annulla</button>
-                <button type="submit" disabled={editSaving} style={{ border: 'none', background: T.navy, color: T.bg, padding: '8px 20px', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer' }}><ProgressLabel busy={editSaving} busyLabel="Salvataggio">Salva</ProgressLabel></button>
+                <button type="button" onClick={() => setEditOpen(false)} disabled={editSaving} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, padding: '8px 20px', fontFamily: "var(--font-ui)", fontSize: 13,  cursor: 'pointer' }}>Annulla</button>
+                <button type="submit" disabled={editSaving} style={{ border: 'none', background: T.navy, color: T.bg, padding: '8px 20px', fontFamily: "var(--font-ui)", fontSize: 13,  cursor: 'pointer' }}><ProgressLabel busy={editSaving} busyLabel="Salvataggio">Salva</ProgressLabel></button>
               </div>
             </form>
           </div>
@@ -1150,7 +1150,7 @@ export default function ProjectDetailPage() {
 
       {/* KANBAN COLUMNS */}
       {selectedServices.filter(s => !completedCategories[s]).length === 0 && !addColOpen ? (
-        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
           {selectedServices.length === 0
             ? "Nessun servizio selezionato per questo progetto."
             : "Tutti i servizi sono completati. Riattivali da “Modifica progetto”."}
@@ -1304,7 +1304,7 @@ export default function ProjectDetailPage() {
                         title="Ora (facoltativa): ti avviso a quest'ora"
                         style={{ width: 84, height: 32, flexShrink: 0, boxSizing: 'border-box', padding: '0 6px',
                           border: `0.5px solid ${newTaskTimes[group.category] ? T.navy : T.borderMd}`, borderRadius: 999,
-                          background: T.inputBg, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none' }} />
+                          background: T.inputBg, color: T.ink, fontFamily: "var(--font-ui)", fontSize: 13, outline: 'none' }} />
                     )}
                     <button onClick={() => createTaskForCategory(group.category)} disabled={creatingCategory === group.category} aria-label="Aggiungi task"
                       style={{ width: 32, height: 32, borderRadius: '50%', background: T.navy, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 18, fontWeight: 500, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1406,7 +1406,7 @@ export default function ProjectDetailPage() {
               height: isMobile ? 'auto' : 'fit-content',
               padding: 16, gap: 8, alignSelf: 'flex-start',
             }}>
-              <span style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Nome nuova colonna</span>
+              <span style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Nome nuova colonna</span>
               <input autoFocus type="text" value={addColInput}
                 onChange={e => setAddColInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddColumn(); } if (e.key === 'Escape') { setAddColOpen(false); setAddColInput(""); } }}
@@ -1414,11 +1414,11 @@ export default function ProjectDetailPage() {
                 style={{ padding:'8px 10px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.bg, color:T.ink, fontSize:12, fontFamily:"var(--font-ui)", outline:'none' }} />
               <div style={{ display:'flex', gap:6 }}>
                 <button onClick={handleAddColumn}
-                  style={{ flex:1, padding:'8px 0', background:T.navy, color:T.bg, border:'none', cursor:'pointer', fontSize:11, fontFamily:"var(--font-label)" }}>
+                  style={{ flex:1, padding:'8px 0', background:T.navy, color:T.bg, border:'none', cursor:'pointer', fontSize: 13, fontFamily:"var(--font-ui)" }}>
                   Crea
                 </button>
                 <button onClick={() => { setAddColOpen(false); setAddColInput(""); }}
-                  style={{ flex:1, padding:'8px 0', background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, cursor:'pointer', fontSize:11, fontFamily:"var(--font-label)" }}>
+                  style={{ flex:1, padding:'8px 0', background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, cursor:'pointer', fontSize: 13, fontFamily:"var(--font-ui)" }}>
                   Annulla
                 </button>
               </div>

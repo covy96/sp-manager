@@ -228,17 +228,17 @@ export default function ReportPage() {
   };
 
   if (!studioLoading && !permissions.canViewReport) return (
-    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
+    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
   );
 
   if (plan.id !== 'pro') return (
     <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:300, gap:16 }}>
       <div style={{ fontSize:32 }}>🔒</div>
       <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Funzionalità Pro</div>
-      <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted, textAlign:'center', maxWidth:360 }}>
+      <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted, textAlign:'center', maxWidth:360 }}>
         Il Report è disponibile solo per il piano Pro.<br/>Fai l'upgrade per accedere ai report avanzati.
       </div>
-      <button onClick={()=>navigate('/impostazioni/piano')} style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 24px', cursor:'pointer' }}>
+      <button onClick={()=>navigate('/impostazioni/piano')} style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-ui)", fontSize: 13,  padding:'10px 24px', cursor:'pointer' }}>
         Vedi piani →
       </button>
     </div>
@@ -395,7 +395,7 @@ export default function ReportPage() {
       )}
 
       {error && (
-        <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:16, color:T.red, fontFamily:"var(--font-label)", fontSize:11 }}>
+        <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:16, color:T.red, fontFamily:"var(--font-ui)", fontSize: 13 }}>
           {error}
         </div>
       )}
@@ -441,7 +441,7 @@ export default function ReportPage() {
             </div>
             {/* Righe utenti */}
             {barPopup.users.length === 0 ? (
-              <div style={{ padding:'16px 16px', fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Nessun dato</div>
+              <div style={{ padding:'16px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Nessun dato</div>
             ) : (
               <div>
                 {barPopup.users.map((u, i) => (

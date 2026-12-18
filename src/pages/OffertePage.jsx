@@ -463,7 +463,7 @@ export default function OffertePage() {
   const valTotale    = offerteAnno.reduce((s,o)=>s+Number(o.importo_totale||o.importo_offerta_base||0),0);
   const totaleAnno   = offerteAnno.length;
 
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = { width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.inputBg, color:T.inputText, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' };
   const labelSt = { ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6, display:'block' };
 
@@ -565,7 +565,7 @@ export default function OffertePage() {
       {isMobile && (
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           {campoCerca}
-          <div className="smart-stack" style={{ display:'flex', gap:8, overflowX:'auto' }}>{selAnno}{selMese}{selOrdine}</div>
+          <div className="asm-sel-grid" style={{ display:'grid', gridTemplateColumns:'repeat(3, minmax(0,1fr))', gap:8 }}>{selAnno}{selMese}{selOrdine}</div>
         </div>
       )}
 
@@ -717,7 +717,7 @@ export default function OffertePage() {
                           {gg >= 30 && <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>da {gg} gg</span>}
                         </div>
                         <div style={{ fontSize:13, color:T.muted, marginTop:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                          <span style={{ fontFamily:"var(--font-label)", fontSize:11 }}>{o.numero_offerta}</span>
+                          <span style={{ fontFamily:"var(--font-ui)", fontSize: 13 }}>{o.numero_offerta}</span>
                           {o.cliente && ` · ${o.cliente}`}
                           {o.data_offerta && ` · ${new Date(o.data_offerta).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}`}
                         </div>
@@ -949,7 +949,7 @@ export default function OffertePage() {
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
                       <span style={{ fontSize:15, color:T.ink }}>N° offerta</span>
                       <input type="text" value={form.numero_offerta} onChange={e=>setForm(p=>({...p,numero_offerta:e.target.value}))} placeholder="OFF.001" aria-label="Numero offerta"
-                        style={inputPiatto(T, { width:160, textAlign:'right', fontFamily:'var(--font-label)', fontSize:14 })}/>
+                        style={inputPiatto(T, { width:160, textAlign:'right', fontFamily:'var(--font-ui)', fontSize: 14 })}/>
                     </div>
                   </FormRow>
                   <FormRow icon="data">
@@ -1036,7 +1036,7 @@ export default function OffertePage() {
                       </div>
                     ))}
                     {(form.voci||[]).length===0 && (
-                      <div style={{padding:'16px',textAlign:'center',fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Nessuna voce — aggiungi dal preset o crea una riga</div>
+                      <div style={{padding:'16px',textAlign:'center',fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>Nessuna voce — aggiungi dal preset o crea una riga</div>
                     )}
                   </div>
                   {/* Preset template */}
@@ -1044,14 +1044,14 @@ export default function OffertePage() {
                     <div style={{marginBottom:8,display:'flex',flexWrap:'wrap',gap:4}}>
                       {vociTemplates.filter(t=>!(form.voci||[]).some(v=>v.templateId===t.id)).map(t=>(
                         <button type="button" key={t.id} onClick={()=>setForm(p=>({...p,voci:[...(p.voci||[]),{id:`t${t.id}${Date.now()}`,templateId:t.id,nome:t.nome,prezzo:Number(t.prezzo_default)||0,attiva:true}]}))}
-                          style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:T.bg,color:T.ink,fontFamily:"var(--font-label)",fontSize:10,padding:'4px 10px',cursor:'pointer'}}>
+                          style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:T.bg,color:T.ink,fontFamily:"var(--font-ui)",fontSize: 12,padding:'4px 10px',cursor:'pointer'}}>
                           + {t.nome}
                         </button>
                       ))}
                     </div>
                   )}
                   <button type="button" onClick={()=>setForm(p=>({...p,voci:[...(p.voci||[]),{id:`c${Date.now()}`,nome:'',prezzo:'',attiva:true}]}))}
-                    style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:'transparent',color:T.muted,fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.06em',padding:'6px 12px',cursor:'pointer'}}>
+                    style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:'transparent',color:T.muted,fontFamily:"var(--font-ui)",fontSize: 12, padding:'6px 12px',cursor:'pointer'}}>
                     + Aggiungi riga
                   </button>
                   {/* Sconto + Totale */}
@@ -1066,32 +1066,32 @@ export default function OffertePage() {
                       <div style={{marginTop:10,paddingTop:8,borderTop:`0.5px solid ${T.border}`}}>
                         {/* Riga sconto % */}
                         <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:6}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO %</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO %</span>
                           <div style={{display:'flex',alignItems:'center',gap:4}}>
                             <input type="number" min={0} max={100} step={0.1} value={form.sconto} onChange={e=>setForm(p=>({...p,sconto:e.target.value}))}
                               placeholder="0" style={{...inputSt,width:70,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>%</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>%</span>
                           </div>
                         </div>
                         {/* Riga sconto fisso € */}
                         <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:8}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO €</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO €</span>
                           <div style={{display:'flex',alignItems:'center',gap:4}}>
                             <input type="number" min={0} step={0.01} value={form.sconto_fisso} onChange={e=>setForm(p=>({...p,sconto_fisso:e.target.value}))}
                               placeholder="0" style={{...inputSt,width:90,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>€</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>€</span>
                           </div>
                         </div>
                         {totaleSc > 0 && (
                           <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12,marginBottom:6}}>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE SCONTI</span>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.red}}>−{currency(totaleSc)}</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE SCONTI</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.red}}>−{currency(totaleSc)}</span>
                           </div>
                         )}
                         {/* Totale */}
                         <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE OFFERTA</span>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE OFFERTA</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
                         </div>
                       </div>
                     );
@@ -1258,30 +1258,30 @@ export default function OffertePage() {
                   return (
                     <div style={{paddingTop:8}}>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:6}}>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO %</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO %</span>
                         <div style={{display:'flex',alignItems:'center',gap:4}}>
                           <input type="number" min={0} max={100} step={0.1} value={accettaForm.sconto||''} onChange={e=>setAccettaForm(p=>({...p,sconto:e.target.value}))}
                             placeholder="0" style={{...inputSt,width:70,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>%</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>%</span>
                         </div>
                       </div>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:8}}>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO €</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO €</span>
                         <div style={{display:'flex',alignItems:'center',gap:4}}>
                           <input type="number" min={0} step={0.01} value={accettaForm.sconto_fisso||''} onChange={e=>setAccettaForm(p=>({...p,sconto_fisso:e.target.value}))}
                             placeholder="0" style={{...inputSt,width:90,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>€</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>€</span>
                         </div>
                       </div>
                       {totaleSc > 0 && (
                         <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12,marginBottom:6}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE SCONTI</span>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.red}}>−{currency(totaleSc)}</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE SCONTI</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.red}}>−{currency(totaleSc)}</span>
                         </div>
                       )}
                       <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12}}>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE COMMESSA</span>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE COMMESSA</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
                       </div>
                     </div>
                   );

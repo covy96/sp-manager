@@ -11,6 +11,41 @@ export default function SmartStack({ items, renderItem, empty, auto = 0, keyOf =
   const ref = useRef(null);
   const [idx, setIdx] = useState(0);
   const pausa = useRef(false);
+  // Trascinamento col mouse (sul telefono basta lo scroll nativo col dito)
+  const drag = useRef(null);
+  const appenaTrascinato = useRef(false);
+  const onPointerDown = (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || n < 2) return;
+    const el = ref.current; if (!el) return;
+    drag.current = { x: e.clientX, left: el.scrollLeft, mosso: false };
+  };
+  const onPointerMove = (e) => {
+    const d = drag.current; const el = ref.current;
+    if (!d || !el) return;
+    const dx = e.clientX - d.x;
+    if (!d.mosso && Math.abs(dx) > 5) {
+      d.mosso = true;
+      el.style.scrollSnapType = "none";
+      el.style.cursor = "grabbing";
+      try { el.setPointerCapture(e.pointerId); } catch { /* ignora */ }
+    }
+    if (d.mosso) el.scrollLeft = d.left - dx;
+  };
+  const onPointerUp = () => {
+    const d = drag.current; const el = ref.current;
+    drag.current = null;
+    if (!d || !el || !d.mosso) return;
+    appenaTrascinato.current = true;
+    setTimeout(() => { appenaTrascinato.current = false; }, 0);
+    const w = el.clientWidth || 1;
+    const dx = d.left - el.scrollLeft;
+    const base = Math.round(d.left / w);
+    // basta un piccolo trascinamento (oltre 1/6 della larghezza) per cambiare slide
+    const k = Math.abs(dx) > w / 6 ? base + (dx < 0 ? 1 : -1) : base;
+    el.style.cursor = "";
+    vai(Math.min(n - 1, Math.max(0, k)));
+    setTimeout(() => { if (ref.current) ref.current.style.scrollSnapType = "x mandatory"; }, 450);
+  };
   const n = items.length;
 
   // Se un elemento sparisce (es. task completato) resta su un indice valido
@@ -60,8 +95,11 @@ export default function SmartStack({ items, renderItem, empty, auto = 0, keyOf =
       onTouchStart={() => { pausa.current = true; }}
       style={{ minWidth: 0 }}>
       <div ref={ref} className="smart-stack"
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+        onClickCapture={e => { if (appenaTrascinato.current) { e.stopPropagation(); e.preventDefault(); } }}
+        onDragStart={e => e.preventDefault()}
         onScroll={e => { const el = e.currentTarget; const k = Math.round(el.scrollLeft / el.clientWidth); if (k !== idx) setIdx(k); }}
-        style={{ display: "flex", overflowX: n > 1 ? "auto" : "hidden", scrollSnapType: "x mandatory", minHeight }}>
+        style={{ display: "flex", overflowX: n > 1 ? "auto" : "hidden", scrollSnapType: "x mandatory", minHeight, cursor: n > 1 ? "grab" : undefined, userSelect: n > 1 ? "none" : undefined }}>
         {items.map((it, i) => (
           <div key={keyOf(it, i)} style={{ flex: "0 0 100%", minWidth: 0, scrollSnapAlign: "start", scrollSnapStop: "always" }}>
             {renderItem(it, i)}

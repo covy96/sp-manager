@@ -333,10 +333,10 @@ export default function TeamPage() {
   const statSt  = { background:T.bg, border:`0.5px solid ${T.border}`, padding:'12px 14px', borderRadius:14 };
   const statLbl = { fontSize:12, color:T.muted, marginBottom:4 };
   const statVal = { fontSize:20, fontWeight:700, color:T.ink, letterSpacing:'-0.02em', fontFamily:"var(--font-ui)" };
-  const tabBtn  = (active) => ({ padding:'8px 16px', border:'none', background:'transparent', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.15em', textTransform:'uppercase', color:active ? T.navy : T.muted, borderBottom:`1.5px solid ${active ? T.navy : 'transparent'}`, marginBottom:-0.5 });
+  const tabBtn  = (active) => ({ padding:'8px 16px', border:'none', background:'transparent', cursor:'pointer', fontFamily:"var(--font-ui)", fontSize: 12,  color:active ? T.navy : T.muted, borderBottom:`1.5px solid ${active ? T.navy : 'transparent'}`, marginBottom:-0.5 });
 
   if (studioLoading || !studioId || loading) return (
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:240, fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Caricamento team...</div>
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:240, fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Caricamento team...</div>
   );
   if (error) return (
     <div style={{ border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, color:T.red, fontSize:13 }}>Errore: {error}</div>
@@ -493,7 +493,7 @@ export default function TeamPage() {
                   <div style={{ flex:1, minWidth:0 }}>
                     <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                       {m.user_name || "Utente"}
-                      {m.id === currentMember?.id && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginLeft:6 }}>(tu)</span>}
+                      {m.id === currentMember?.id && <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginLeft:6 }}>(tu)</span>}
                     </div>
                     <div style={{ marginTop:4 }}><RoleBadge role={m.role_internal} /></div>
                   </div>
@@ -623,10 +623,10 @@ export default function TeamPage() {
                             </button>
                           ) : (
                             <div style={{ background:'rgba(255,69,58,0.08)', border:'0.5px solid rgba(255,69,58,0.4)', padding:'10px 16px', flex:1 }}>
-                              <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:'#ff453a', marginBottom:8, fontWeight:600 }}>
+                              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:'#ff453a', marginBottom:8, fontWeight:600 }}>
                                 Eliminare {selectedMember.user_name || selectedMember.user_email}?
                               </div>
-                              <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:10, lineHeight:1.6 }}>
+                              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginBottom:10, lineHeight:1.6 }}>
                                 Le ore, task e dati inseriti rimarranno. L'account verrà disattivato.
                               </div>
                               <div style={{ display:'flex', gap:6 }}>
@@ -676,7 +676,7 @@ export default function TeamPage() {
                                 <div key={perm.key} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', borderTop:i > 0 ? `0.5px solid ${T.border}` : 'none', background:isOverride ? (val ? 'rgba(16,185,129,0.04)' : 'rgba(255,69,58,0.04)') : 'transparent' }}>
                                   <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                                     <span style={{ fontSize:14, color:T.ink }}>{perm.label}</span>
-                                    {isOverride && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:'#b45309', letterSpacing:'0.1em', textTransform:'uppercase' }}>modificato</span>}
+                                    {isOverride && <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:'#b45309', }}>modificato</span>}
                                   </div>
                                   <button onClick={() => { if (!canEdit) return; setEditPerms(prev => ({ ...prev, [perm.key]:!effective[perm.key] })); }}
                                     disabled={!canEdit}
@@ -730,7 +730,7 @@ export default function TeamPage() {
                           <div style={{ marginTop:10, display:'flex', alignItems:'center', gap:12 }}>
                             <img src={editAvatarUrl} alt="avatar" onError={e => e.target.style.display='none'}
                               style={{ width:44, height:44, borderRadius:'50%', objectFit:'cover', border:`0.5px solid ${T.borderMd}` }}/>
-                            <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>Anteprima</span>
+                            <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>Anteprima</span>
                           </div>
                         )}
                       </div>
@@ -752,14 +752,14 @@ export default function TeamPage() {
                         ))}
                       </div>
                       <div style={{ marginBottom:16 }}>
-                        <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:8 }}>Personalizzato</div>
+                        <div style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted, marginBottom:8 }}>Personalizzato</div>
                         <div style={{ display:'flex', gap:8 }}>
                           <input type="color" value={editColor} onChange={e => setEditColor(e.target.value)} style={{ width:38, height:34, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor:'pointer', padding:2 }}/>
-                          <input type="text" value={editColor} onChange={e => setEditColor(e.target.value)} style={{ flex:1, padding:'6px 10px', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontSize:12, fontFamily:"var(--font-label)", outline:'none' }}/>
+                          <input type="text" value={editColor} onChange={e => setEditColor(e.target.value)} style={{ flex:1, padding:'6px 10px', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontSize: 14, fontFamily:"var(--font-ui)", outline:'none' }}/>
                         </div>
                       </div>
                       <div style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 12px', background:T.bg, border:`0.5px solid ${T.border}`, marginBottom:16 }}>
-                        <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>Anteprima</span>
+                        <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>Anteprima</span>
                         <div style={{ width:38, height:38, borderRadius:'50%', background:editColor, display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:600, color:'#fff' }}>
                           {getInitials(selectedMember.user_name || selectedMember.user_email)}
                         </div>
@@ -802,13 +802,13 @@ export default function TeamPage() {
               {/* Come accede il nuovo membro */}
               <div style={{ padding:'10px 12px', background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:T.radiusSm }}>
                 <div style={{ fontSize:12, fontWeight:600, color:T.ink }}>Come accede</div>
-                <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:4, lineHeight:1.5 }}>
+                <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginTop:4, lineHeight:1.5 }}>
                   Dalla home → "Unisciti", con questo codice studio e la stessa email inserita sopra:
                 </div>
-                <div style={{ fontFamily:"var(--font-label)", fontSize:16, fontWeight:700, letterSpacing:'0.2em', color:T.navy, marginTop:6 }}>{studioInviteCode || "…"}</div>
-                <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:4 }}>{window.location.origin}/unisciti</div>
+                <div style={{ fontFamily:"var(--font-ui)", fontSize: 16, fontWeight:700,  color:T.navy, marginTop:6 }}>{studioInviteCode || "…"}</div>
+                <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginTop:4 }}>{window.location.origin}/unisciti</div>
               </div>
-              {formError && <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.red }}>{formError}</div>}
+              {formError && <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.red }}>{formError}</div>}
               <div style={{ height:'0.5px', background:T.border, margin:'4px 0' }}/>
               <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
                 <BtnGhost onClick={() => setModalOpen(false)} disabled={saving}>Annulla</BtnGhost>

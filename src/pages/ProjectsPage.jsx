@@ -39,8 +39,7 @@ function BtnPrimary({ children, onClick, disabled, type = "button", style = {} }
   return (
     <button type={type} onClick={onClick} disabled={disabled} style={{
       background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm,
-      fontFamily: "var(--font-label)", fontSize: 11,
-      letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+      fontFamily: "var(--font-ui)", fontSize: 13,  whiteSpace: 'nowrap',
       padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer',
       opacity: disabled ? 0.6 : 1, ...style,
     }}>{children}</button>
@@ -52,8 +51,7 @@ function BtnGhost({ children, onClick, disabled, danger, style = {} }) {
     <button type="button" onClick={onClick} disabled={disabled} style={{
       background: 'transparent', border: `1px solid ${danger ? T.red : T.borderMd}`, borderRadius: T.radiusSm,
       color: danger ? T.red : T.ink,
-      fontFamily: "var(--font-label)", fontSize: 11,
-      letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+      fontFamily: "var(--font-ui)", fontSize: 13,  whiteSpace: 'nowrap',
       padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer',
       opacity: disabled ? 0.5 : 1, ...style,
     }}>{children}</button>
@@ -64,8 +62,7 @@ function FieldLabel({ children }) {
   const { T } = useTheme();
   return (
     <div style={{
-      fontFamily: "var(--font-label)", fontSize: 10,
-      letterSpacing: '0.2em', textTransform: 'uppercase',
+      fontFamily: "var(--font-ui)", fontSize: 12, 
       color: T.muted, marginBottom: 6,
     }}>{children}</div>
   );
@@ -129,7 +126,7 @@ function Modal({ open, onClose, title, subtitle, children, width = 520 }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>{title}</div>
-            {subtitle && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 4, letterSpacing: '0.05em' }}>{subtitle}</div>}
+            {subtitle && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 4, }}>{subtitle}</div>}
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 18, lineHeight: 1, padding: 0 }}>×</button>
         </div>
@@ -213,20 +210,17 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
             <button onClick={e => { e.stopPropagation(); setMenuOpen(false); onEdit(project); }} style={{
               display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
               background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-label)", fontSize: 11, color: T.ink,
-              letterSpacing: '0.05em',
+              fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, 
             }}>Modifica</button>
             <button onClick={e => { e.stopPropagation(); onArchive(project, e); }} style={{
               display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
               background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-label)", fontSize: 11, color: '#b45309',
-              letterSpacing: '0.05em',
+              fontFamily: "var(--font-ui)", fontSize: 13, color: '#b45309', 
             }}>Archivia</button>
             <button onClick={e => { e.stopPropagation(); setMenuOpen(false); onDelete(project); }} style={{
               display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
               background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-label)", fontSize: 11, color: T.red,
-              letterSpacing: '0.05em',
+              fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, 
             }}>Elimina</button>
           </div>
         )}
@@ -240,11 +234,11 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
           <div style={{ fontSize: 16, fontWeight: 650, color: T.ink, letterSpacing: '-0.015em', paddingRight: 24, marginBottom: 4 }}>
             {project.name || "Progetto senza nome"}
           </div>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.05em', marginBottom: 4 }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,  marginBottom: 4 }}>
             {project.client || "—"}
           </div>
           {project.address && (
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.02em' }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, }}>
               {project.address}
             </div>
           )}
@@ -254,10 +248,10 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
         <div style={{ marginTop: 16 }}>
           {/* Ore e task */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
               {formatOre(hours)} h
             </span>
-            <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
               Task {tasks.completed}/{tasks.total}
             </span>
           </div>
@@ -267,7 +261,7 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
             <div style={{ flex: 1, height: 6, background: T.border, borderRadius: 99, overflow: 'hidden' }}>
               <div style={{ height: '100%', background: progress === 100 ? T.green : T.navy, width: `${progress}%`, borderRadius: 99, transition: 'width 0.3s' }} />
             </div>
-            <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{progress}%</span>
+            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{progress}%</span>
           </div>
         </div>
 
@@ -293,7 +287,7 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
             )}
           </div>
         ) : (
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
             Nessun membro assegnato
           </div>
         )}
@@ -799,7 +793,7 @@ export default function ProjectsPage() {
   };
 
   if (studioLoading || !studioId) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
       Caricamento...
     </div>
   );
@@ -893,7 +887,7 @@ export default function ProjectsPage() {
         )}
         {/* Filtri (mobile): pillole che scorrono */}
         {isMobile && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, overflowX: 'auto' }} className="smart-stack">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
           {!isMobile && (
           <div style={{ position: 'relative', flex: '0 1 240px', minWidth: 120 }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
@@ -948,25 +942,25 @@ export default function ProjectsPage() {
           </div>
         )}
         {permissions.canCreateProjects && !canAddProject(projects.length) && (
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, color: T.red, marginTop:8 }}>
-            Limite {plan.maxProjects} progetti attivi raggiunto — archivia i completati o <button onClick={() => navigate('/impostazioni/piano')} style={{ background:'none', border:'none', cursor:'pointer', color: T.navy, fontFamily:"var(--font-label)", fontSize:10, textDecoration:'underline' }}>fai l'upgrade</button>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color: T.red, marginTop:8 }}>
+            Limite {plan.maxProjects} progetti attivi raggiunto — archivia i completati o <button onClick={() => navigate('/impostazioni/piano')} style={{ background:'none', border:'none', cursor:'pointer', color: T.navy, fontFamily:"var(--font-ui)", fontSize: 12, textDecoration:'underline' }}>fai l'upgrade</button>
           </div>
         )}
       </div>
 
       {/* Grid */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 64, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+        <div style={{ textAlign: 'center', padding: 64, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
       ) : error ? (
         <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', color: T.red, fontSize: 13 }}>Errore: {error}</div>
       ) : filteredProjectsOrdered.length === 0 ? (
-        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
           {searchQuery ? `Nessun progetto trovato per "${searchQuery}".` : selectedUserIds.length > 0 ? "Nessun progetto per gli utenti selezionati." : "Nessun progetto disponibile."}
         </div>
       ) : (
         <>
           {sortBy === "recenti" && !isMobile && (
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,  marginBottom: 8 }}>
               ↕ Trascina per riordinare
             </div>
           )}
@@ -995,7 +989,7 @@ export default function ProjectsPage() {
         <div style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
           background: T.navy, color: T.bg, padding: '10px 20px',
-          fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.05em', zIndex: 100,
+          fontFamily: "var(--font-ui)", fontSize: 13,  zIndex: 100,
         }}>✓ {toast}</div>
       )}
 
@@ -1022,7 +1016,7 @@ export default function ProjectsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 16px', border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.bg }}>
                 <Toggle size="sm" checked={formData.createInlineCommessa} onChange={v => setFormData(p => ({ ...p, createInlineCommessa: v }))} />
-                <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, letterSpacing: '0.05em' }}>Crea anche la commessa per questo progetto</span>
+                <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, }}>Crea anche la commessa per questo progetto</span>
               </label>
 
               {formData.createInlineCommessa && (
@@ -1040,7 +1034,7 @@ export default function ProjectsPage() {
             </div>
           )}
 
-          {formError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginTop: 12 }}>{formError}</div>}
+          {formError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginTop: 12 }}>{formError}</div>}
 
           <Divider />
           <div style={{ display: 'flex', justifyContent: modalStep === 2 ? 'space-between' : 'flex-end', gap: 10 }}>
@@ -1085,7 +1079,7 @@ export default function ProjectsPage() {
 
       {/* MODAL: ARCHIVIA PROGETTO */}
       <Modal open={archiveModalOpen && !!projectToArchive} onClose={() => { if (!archiveLoading) setArchiveModalOpen(false); }} title="Archivia progetto?" width={420}>
-        <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+        <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
           Il progetto <strong style={{ color: T.ink }}>{projectToArchive?.name}</strong> non sarà più visibile nella lista principale.
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
@@ -1099,10 +1093,10 @@ export default function ProjectsPage() {
         <Modal open={true} onClose={() => setCommessaArchiveModal(null)} title={commessaArchiveModal.canArchive ? "Archiviare anche la commessa?" : "Commessa con saldo in sospeso"} width={440}>
           {commessaArchiveModal.canArchive ? (
             <>
-              <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 8 }}>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 8 }}>
                 La commessa collegata <strong style={{ color: T.ink }}>{commessaArchiveModal.commessa.nome_commessa}</strong> ha saldo a zero.
               </p>
-              <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
                 Vuoi archiviarla insieme al progetto?
               </p>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
@@ -1113,13 +1107,13 @@ export default function ProjectsPage() {
           ) : (
             <>
               <div style={{ background: '#fefce8', border: '0.5px solid #fbbf24', padding: '12px 16px', marginBottom: 20 }}>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: '#92400e', lineHeight: 1.7 }}>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: '#92400e', lineHeight: 1.7 }}>
                   La commessa <strong>{commessaArchiveModal.commessa.nome_commessa}</strong> ha ancora{' '}
                   <strong>{new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(Math.abs(commessaArchiveModal.residuo))}</strong>{' '}
                   di residuo non incassato e non verrà archiviata.
                 </div>
               </div>
-              <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
                 Il progetto è stato archiviato. Puoi archiviare la commessa manualmente una volta saldato il pagamento.
               </p>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

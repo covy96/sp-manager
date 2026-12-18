@@ -214,13 +214,13 @@ function NoteCard({ note, currentMemberId, teamMembers, studioId, onDelete, onUp
             </button>
           )}
           {!isOwn && (
-            <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+            <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>
               {authorName}
             </span>
           )}
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-          {saving && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>•</span>}
+          {saving && <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>•</span>}
           {isOwn && (
             <div style={{ position:'relative' }}>
               <button onClick={() => setShowMenu(!showMenu)} aria-label="Altre azioni" style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:18, lineHeight:1, padding:'0 4px' }}>···</button>
@@ -245,8 +245,7 @@ function NoteCard({ note, currentMemberId, teamMembers, studioId, onDelete, onUp
       {sharedWith.length > 0 && (
         <div style={{
           padding:'6px 12px', borderBottom:`0.5px solid ${T.border}`,
-          fontFamily:"var(--font-label)", fontSize:10,
-          letterSpacing:'0.18em', textTransform:'uppercase',
+          fontFamily:"var(--font-ui)", fontSize: 12, 
           color: isDark ? T.navy : '#1a3a5c',
           background: isDark ? 'transparent' : 'rgba(0,0,0,0.04)',
         }}>
@@ -260,7 +259,7 @@ function NoteCard({ note, currentMemberId, teamMembers, studioId, onDelete, onUp
       {/* Pannello condivisione */}
       {showShare && isOwn && (
         <div style={{ padding:'8px 12px', borderBottom:`0.5px solid ${T.border}`, background: isDark ? T.surface2 : 'rgba(255,255,255,0.4)' }}>
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:6, letterSpacing:'0.1em', textTransform:'uppercase' }}>Condividi con:</div>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginBottom:6, }}>Condividi con:</div>
           {teamMembers.filter(m => m.id !== currentMemberId).map(m => (
             <label key={m.id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', padding:'2px 0' }}>
               <Toggle size="sm" checked={sharedWith.includes(m.id)} onChange={() => handleSharedWith(m.id)} />
@@ -376,7 +375,8 @@ export default function ScrivaniaPage() {
   const [updatingTaskId, setUpdatingTaskId]   = useState(null);
   const [taskTab, setTaskTab]                 = useState("active");
   const [creatingNote, setCreatingNote]       = useState(false);
-  const [collapsedProjects, setCollapsedProjects] = useState(new Set());
+  const [collapsedProjects, setCollapsedProjectsRaw] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem('asm_scrivania_chiusi') || '[]')); } catch { return new Set(); } });
+  const setCollapsedProjects = (fn) => setCollapsedProjectsRaw(prev => { const n = typeof fn === 'function' ? fn(prev) : fn; try { localStorage.setItem('asm_scrivania_chiusi', JSON.stringify([...n])); } catch { /* ignore */ } return n; });
   const [expandedNoteId, setExpandedNoteId]   = useState(null);
   const [raggruppa, setRaggruppa] = useState(() => { try { return localStorage.getItem('asm_scrivania_raggruppa') || 'data'; } catch { return 'data'; } });
   const cambiaRaggruppa = (v) => { setRaggruppa(v); try { localStorage.setItem('asm_scrivania_raggruppa', v); } catch { /* ignore */ } };

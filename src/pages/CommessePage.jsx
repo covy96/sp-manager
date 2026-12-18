@@ -28,7 +28,7 @@ function BtnPrimary({ children, onClick, disabled, type="button", style={} }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled} className="asm-btn" style={{
       background:T.navy,color:T.bg,border:'none',
-      fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',
+      fontFamily:"var(--font-ui)",fontSize: 13, 
       padding:'8px 20px',cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.6:1,borderRadius:T.radiusSm,...style,
     }}>{children}</button>
   );
@@ -38,14 +38,14 @@ function BtnGhost({ children, onClick, disabled, danger, style={} }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} style={{
       background:'transparent',border:`0.5px solid ${danger?T.red:T.borderMd}`, borderRadius: T.radiusSm,color:danger?T.red:T.ink,
-      fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',
+      fontFamily:"var(--font-ui)",fontSize: 13, 
       padding:'8px 20px',cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.5:1,...style,
     }}>{children}</button>
   );
 }
 function FieldLabel({ children }) {
   const { T } = useTheme();
-  return <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,marginBottom:6}}>{children}</div>;
+  return <div style={{fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,marginBottom:6}}>{children}</div>;
 }
 function Input({ value, onChange, type="text", placeholder, required, style={} }) {
   const { T } = useTheme();
@@ -116,7 +116,7 @@ function CommessaRiga({ commessa, incassato, onClick, onArchive, onDelete, first
     <div style={{minWidth:0}}>
       <div style={{fontSize:15,fontWeight:600,color:T.ink,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{commessa.nome_commessa||"Commessa senza nome"}</div>
       <div style={{fontSize:13,color:T.muted,marginTop:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
-        {commessa.numero_offerta && <span style={{fontFamily:"var(--font-label)",fontSize:11}}>{commessa.numero_offerta}</span>}
+        {commessa.numero_offerta && <span style={{fontFamily:"var(--font-ui)",fontSize: 13}}>{commessa.numero_offerta}</span>}
         {commessa.cliente && `${commessa.numero_offerta?' · ':''}${commessa.cliente}`}
         {data && ` · ${data}`}
       </div>
@@ -351,7 +351,7 @@ export default function CommessePage() {
   });
 
   if (studioLoading||!studioId) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento...</div>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-ui)",fontSize: 13,color:T.muted}}>Caricamento...</div>
   );
 
   return (
@@ -553,7 +553,7 @@ export default function CommessePage() {
                   <FormRow icon="numero">
                     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
                       <span style={{fontSize:15,color:T.ink}}>N° offerta</span>
-                      <input value={formData.numero_offerta} onChange={handleChange('numero_offerta')} placeholder="Es. 01-26" aria-label="Numero offerta" style={inputPiatto(T,{width:160,textAlign:'right',fontFamily:'var(--font-label)',fontSize:14})}/>
+                      <input value={formData.numero_offerta} onChange={handleChange('numero_offerta')} placeholder="Es. 01-26" aria-label="Numero offerta" style={inputPiatto(T,{width:160,textAlign:'right',fontFamily:'var(--font-ui)',fontSize: 14})}/>
                     </div>
                   </FormRow>
                   <FormRow icon="data">
@@ -568,7 +568,7 @@ export default function CommessePage() {
                   </FormRow>
                 </FormGroup>
 
-                {formError && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red}}>{formError}</div>}
+                {formError && <div style={{fontFamily:"var(--font-ui)",fontSize: 13,color:T.red}}>{formError}</div>}
                 <Divider/>
                 <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
                   <BtnGhost onClick={resetModal} disabled={saving}>Annulla</BtnGhost>
@@ -583,9 +583,9 @@ export default function CommessePage() {
 
                 {/* Riepilogo commessa */}
                 <div style={{background:T.bg,border:`1px solid ${T.border}`, borderRadius: T.radiusSm,padding:'10px 16px'}}>
-                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,letterSpacing:'0.15em',marginBottom:4}}>COMMESSA</div>
+                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted, marginBottom:4}}>COMMESSA</div>
                   <div style={{fontSize:13,fontWeight:600,color:T.ink}}>{formData.nome_commessa}</div>
-                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{clientInput} · {currency(Number(formData.importo_offerta_base)||0)}</div>
+                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>{clientInput} · {currency(Number(formData.importo_offerta_base)||0)}</div>
                 </div>
 
                 {/* Scelta modalità progetto */}
@@ -603,7 +603,7 @@ export default function CommessePage() {
                         </div>
                         <div>
                           <div style={{fontSize:13,fontWeight:600,color:projectMode===opt.val?T.navy:T.ink}}>{opt.label}</div>
-                          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:2}}>{opt.desc}</div>
+                          <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:2}}>{opt.desc}</div>
                         </div>
                       </button>
                     ))}
@@ -615,7 +615,7 @@ export default function CommessePage() {
                   <div>
                     <FieldLabel>Seleziona progetto</FieldLabel>
                     {freeProjects.length===0 ? (
-                      <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,padding:'8px 0'}}>
+                      <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,padding:'8px 0'}}>
                         Nessun progetto disponibile — tutti i progetti hanno già una commessa.
                       </div>
                     ) : (
@@ -632,7 +632,7 @@ export default function CommessePage() {
                 {/* Crea nuovo progetto */}
                 {projectMode==="new" && (
                   <div style={{background:T.bg,border:`1px solid ${T.border}`, borderRadius: T.radiusSm,padding:'16px 16px',display:'flex',flexDirection:'column',gap:12}}>
-                    <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted}}>Dati del nuovo progetto</div>
+                    <div style={{fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted}}>Dati del nuovo progetto</div>
                     <div>
                       <FieldLabel>Nome progetto *</FieldLabel>
                       <Input value={newProjectData.name} onChange={e=>setNewProjectData(p=>({...p,name:e.target.value}))} placeholder={formData.nome_commessa||"Nome progetto"}/>
@@ -654,7 +654,7 @@ export default function CommessePage() {
                           ))}
                         </ScrollBox>
                         {newProjectData.selectedServices.length>0 && (
-                          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:6}}>
+                          <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:6}}>
                             {newProjectData.selectedServices.reduce((tot,sn)=>{const s=serviceTemplates.find(x=>x.service_name===sn);return tot+(s?.task_templates?.length||0);},0)} task predefinite verranno create
                           </div>
                         )}
@@ -680,7 +680,7 @@ export default function CommessePage() {
                   </div>
                 )}
 
-                {formError && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red}}>{formError}</div>}
+                {formError && <div style={{fontFamily:"var(--font-ui)",fontSize: 13,color:T.red}}>{formError}</div>}
                 <Divider/>
                 <div style={{display:'flex',justifyContent:'space-between',gap:10}}>
                   <BtnGhost onClick={()=>{setStep(1);setFormError("");}}>← Indietro</BtnGhost>
@@ -703,16 +703,16 @@ export default function CommessePage() {
           <div onClick={e=>e.stopPropagation()} style={{ background:T.surface, border:`1px solid ${T.border}`, width:'100%', maxWidth:420, padding:28, display:'flex', flexDirection:'column', gap:16 }}>
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-              <div style={{ fontFamily:"var(--font-label)", fontSize:13, fontWeight:600, color:T.ink }}>Elimina commessa</div>
+              <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, fontWeight:600, color:T.ink }}>Elimina commessa</div>
               <button onClick={()=>setDeleteModal(null)} disabled={deletingSaving} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20, lineHeight:1 }}>×</button>
             </div>
-            <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.ink, lineHeight:1.6 }}>
+            <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.ink, lineHeight:1.6 }}>
               Sei sicuro di voler eliminare la commessa <strong>{deleteModal.nome}</strong>?
             </div>
             {deleteModal.numero_offerta && (
               <div style={{ background:T.surface2, border:`1px solid ${T.border}`, padding:'12px 16px' }}>
-                <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:4 }}>Offerta collegata — N° {deleteModal.numero_offerta}</div>
-                <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Vuoi eliminare anche l'offerta collegata?</div>
+                <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted,   marginBottom:4 }}>Offerta collegata — N° {deleteModal.numero_offerta}</div>
+                <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Vuoi eliminare anche l'offerta collegata?</div>
               </div>
             )}
             {deleteModal.numero_offerta ? (

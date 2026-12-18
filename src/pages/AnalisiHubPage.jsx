@@ -260,12 +260,12 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
           {/* Elenco offerte */}
           <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 20px", borderBottom: `0.5px solid ${T.border}` }}>
-              <SlidingTabs tabs={[
+              <div className="smart-stack" style={{ maxWidth: "100%", overflowX: "auto" }}><SlidingTabs tabs={[
                 { key: "tutte", label: `Tutte ${nTot}` },
                 { key: "accettata", label: `Accettate ${nAcc}` },
                 { key: "offerta", label: `In attesa ${nCorso}` },
                 { key: "rifiutata", label: `Rifiutate ${nRif}` },
-              ]} active={ofTab} onChange={setOfTab} />
+              ]} active={ofTab} onChange={setOfTab} /></div>
               <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
                 <PillSelect T={T} value={sortBy} onChange={v => { setSortBy(v); setSortDir(v === "cliente" ? "asc" : "desc"); }} options={ORDINI_OFF} />
                 <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")} title={sortDir === "asc" ? "Crescente" : "Decrescente"}

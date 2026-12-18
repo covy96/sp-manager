@@ -454,7 +454,7 @@ export default function TimesheetPage() {
   const selectSt = { width: '100%', padding: '8px 12px', border: `1px solid ${T.ink20}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-ui)", outline: 'none', appearance: 'none' };
 
   if (!studioId) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
   );
 
   const isMobile = window.innerWidth < 768;

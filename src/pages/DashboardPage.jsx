@@ -124,8 +124,8 @@ function TaskRow({ task, onToggle, overdue }) {
           fontFamily: "var(--font-ui)",
         }}>{task.title}</div>
         <div style={{
-          fontFamily: "var(--font-label)",
-          fontSize: 10, color: T.muted, marginTop: 2,
+          fontFamily: "var(--font-ui)",
+          fontSize: 12, color: T.muted, marginTop: 2,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
           {task.projects?.name}{task.category ? ` · ${task.category}` : ''}
@@ -135,8 +135,8 @@ function TaskRow({ task, onToggle, overdue }) {
       {/* Date (overdue only) */}
       {overdue && (
         <span style={{
-          fontFamily: "var(--font-label)",
-          fontSize: 10, color: T.red, flexShrink: 0,
+          fontFamily: "var(--font-ui)",
+          fontSize: 12, color: T.red, flexShrink: 0,
         }}>
           {new Date(task.data_pianificata).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}
         </span>
@@ -177,24 +177,12 @@ export default function DashboardPage() {
   const riceveAlertOfferte = studioMember?.alert_offerte === true;
   // Filtro della card: tutte / solo 60+ / solo 30–59 / nessuna (ricordato sul dispositivo)
   const [filtroAttesa, setFiltroAttesa] = useState(() => {
-    try { return localStorage.getItem("asm_dash_offerte_attesa") || "tutte"; } catch { return "tutte"; }
+    try { const v = localStorage.getItem("asm_dash_offerte_attesa"); return v === "60" || v === "30" ? v : "tutte"; } catch { return "tutte"; }
   });
   const cambiaFiltroAttesa = (v) => {
     setFiltroAttesa(v);
     try { localStorage.setItem("asm_dash_offerte_attesa", v); } catch { /* storage non disponibile */ }
   };
-  // Card aperta/chiusa (ricordato sul dispositivo)
-  const [attesaChiusa, setAttesaChiusa] = useState(() => {
-    try { return localStorage.getItem("asm_dash_offerte_attesa_chiusa") === "1"; } catch { return false; }
-  });
-  const toggleAttesa = () => {
-    setAttesaChiusa(prev => {
-      const v = !prev;
-      try { localStorage.setItem("asm_dash_offerte_attesa_chiusa", v ? "1" : "0"); } catch { /* storage non disponibile */ }
-      return v;
-    });
-  };
-
   const greeting    = useMemo(() => {
     const h = new Date().getHours();
     if (h < 12) return "Buongiorno";
@@ -378,8 +366,8 @@ export default function DashboardPage() {
     return (
       <div className="glass-dash" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        height: 240, fontFamily: "var(--font-label)",
-        fontSize: 11, color: T.muted, letterSpacing: '0.1em',
+        height: 240, fontFamily: "var(--font-ui)",
+        fontSize: 13, color: T.muted, 
       }}>
         Caricamento dashboard...
       </div>
@@ -394,6 +382,7 @@ export default function DashboardPage() {
   ];
   const scadenzeVicine = scadenzePratiche.filter(ev => ev.expired || (new Date(ev.eventDate) - new Date(todayStr)) / 86400000 <= 30);
   const offerteOrdinate = [...offerteAttesa].sort((a, b) => (b.giorni || 0) - (a.giorni || 0));
+  const offerteFiltrate = offerteOrdinate.filter(o => filtroAttesa === "60" ? o.soglia >= 60 : filtroAttesa === "30" ? o.soglia === 30 : true);
   const nome = teamMember?.user_name ? teamMember.user_name.trim().split(/\s+/)[0] : "";
 
   // Frase riassuntiva in alto: cosa c'è oggi, in parole semplici
@@ -418,7 +407,7 @@ export default function DashboardPage() {
       {/* Header: saluto + frase che riassume la giornata */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ minWidth: 0, flex: '1 1 320px' }}>
-          <p style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
+          <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,  marginBottom: 6 }}>
             {formatDateIt(new Date())}
           </p>
           <h1 style={{ fontSize: isMobile ? 24 : 30, fontWeight: 700, letterSpacing: '-0.03em', color: T.ink, fontFamily: "var(--font-ui)", margin: 0, lineHeight: 1.1 }}>
@@ -480,12 +469,12 @@ export default function DashboardPage() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                       <span style={{
-                        fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 600, letterSpacing: '0.06em',
+                        fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600, 
                         color: t._overdue ? T.red : T.navy,
                         background: `color-mix(in srgb, ${t._overdue ? T.red : T.navy} 12%, transparent)`,
-                        borderRadius: 99, padding: '3px 9px', textTransform: 'uppercase',
+                        borderRadius: 99, padding: '3px 9px', 
                       }}>{t._overdue ? `In ritardo di ${giorniFa(t.data_pianificata)} gg` : "Da fare oggi"}</span>
-                      {oggiItems.length > 1 && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{i + 1} di {oggiItems.length}</span>}
+                      {oggiItems.length > 1 && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{i + 1} di {oggiItems.length}</span>}
                     </div>
                     <div style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere' }}>{t.title}</div>
                     {t.projects?.name && (
@@ -533,7 +522,7 @@ export default function DashboardPage() {
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(260px, 1fr))', gap }}>
 
         {/* Prossimo giorno lavorativo */}
-        <StackCard title={nextWorkdayLabel.charAt(0).toUpperCase() + nextWorkdayLabel.slice(1)} icon="calendar" accent={T.navy} count={tomorrowTasks.length} isMobile={isMobile}>
+        <StackCard title={nextWorkdayLabel.charAt(0).toUpperCase() + nextWorkdayLabel.slice(1)} icon="calendar" accent={T.navy} count={tomorrowTasks.length} isMobile={isMobile} storeKey="domani">
           <SmartStack items={tomorrowTasks} auto={5000} minHeight={92}
             empty={<VuotoBox testo={`Niente in programma per ${nextWorkdayLabel.toLowerCase()}`} />}
             renderItem={t => (
@@ -542,7 +531,7 @@ export default function DashboardPage() {
         </StackCard>
 
         {/* Scadenze pratiche */}
-        <StackCard title="Scadenze pratiche" icon="alert" accent={scadenzeVicine.some(e => e.expired) ? T.red : AMBER} count={scadenzeVicine.length} isMobile={isMobile}>
+        <StackCard title="Scadenze pratiche" icon="alert" accent={scadenzeVicine.some(e => e.expired) ? T.red : AMBER} count={scadenzeVicine.length} isMobile={isMobile} storeKey="scadenze">
           <SmartStack items={scadenzeVicine} auto={6000} minHeight={92} keyOf={(ev) => `${ev.id}-${ev.eventLabel}`}
             empty={<VuotoBox testo="Nessuna scadenza nei prossimi 30 giorni" ok />}
             renderItem={ev => {
@@ -559,9 +548,17 @@ export default function DashboardPage() {
 
         {/* Offerte in attesa di risposta */}
         {riceveAlertOfferte && (
-          <StackCard title="Offerte senza risposta" icon="euro" accent={AMBER} count={offerteOrdinate.length} isMobile={isMobile}>
-            <SmartStack items={offerteOrdinate} auto={7000} minHeight={92}
-              empty={<VuotoBox testo="Nessuna offerta in attesa da più di 30 giorni" ok />}
+          <StackCard title="Offerte senza risposta" icon="euro" accent={AMBER} count={offerteFiltrate.length} isMobile={isMobile} storeKey="offerte"
+            action={offerteAttesa.length > 0 && (
+              <div role="group" aria-label="Filtra offerte in attesa" style={{ display: 'flex', gap: 6 }}>
+                {[["tutte", `Tutte ${offerteAttesa.length}`], ["60", `60+ gg ${offerteAttesa.filter(o => o.soglia >= 60).length}`], ["30", `30–59 gg ${offerteAttesa.filter(o => o.soglia === 30).length}`]].map(([v, l]) => (
+                  <button key={v} type="button" onClick={() => cambiaFiltroAttesa(v)} aria-pressed={filtroAttesa === v}
+                    style={{ height: 28, padding: '0 10px', border: `0.5px solid ${filtroAttesa === v ? T.navy : T.borderMd}`, background: filtroAttesa === v ? T.navy : 'transparent', color: filtroAttesa === v ? '#fff' : T.ink, fontSize: 12.5, fontWeight: 600, fontFamily: 'var(--font-ui)', cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
+                ))}
+              </div>
+            )}>
+            <SmartStack items={offerteFiltrate} auto={7000} minHeight={92}
+              empty={<VuotoBox testo={offerteAttesa.length ? "Nessuna offerta con questo filtro" : "Nessuna offerta in attesa da più di 30 giorni"} ok />}
               renderItem={o => {
                 const imp = Number(o.importo_totale || o.importo_offerta_base || 0);
                 return (
@@ -594,22 +591,43 @@ function MiniWidget({ label, value, note, noteColor, valueColor, onClick, bar, b
             <div style={{ height: '100%', width: `${Math.max(2, Math.min(100, bar))}%`, background: barColor || T.navy, borderRadius: 99, transition: 'width .8s var(--ease-spring)' }} />
           </div>
         )}
-        {note && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: noteColor || T.muted, marginTop: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</div>}
+        {note && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: noteColor || T.muted, marginTop: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</div>}
       </div>
     </div>
   );
 }
 
-function StackCard({ title, icon, accent, count, children, isMobile }) {
+function StackCard({ title, icon, accent, count, children, isMobile, action, storeKey }) {
   const { T } = useTheme();
+  const k = storeKey ? `asm_dash_box_chiuso_${storeKey}` : null;
+  const [chiuso, setChiuso] = useState(() => {
+    if (!k) return false;
+    try { return localStorage.getItem(k) === "1"; } catch { return false; }
+  });
+  const toggle = () => setChiuso(prev => {
+    const v = !prev;
+    if (k) { try { localStorage.setItem(k, v ? "1" : "0"); } catch { /* storage non disponibile */ } }
+    return v;
+  });
   return (
-    <div className="glass-card" style={{ padding: isMobile ? 16 : 20, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <IconChip name={icon} color={accent} />
-        <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
-        {count > 0 && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '3px 9px' }}>{count}</span>}
+    <div className="glass-card" style={{ padding: isMobile ? 16 : 20, minWidth: 0, alignSelf: chiuso ? 'start' : 'stretch' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: chiuso ? 0 : 12 }}>
+        <div role="button" tabIndex={0} aria-expanded={!chiuso} onClick={toggle}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
+          title={chiuso ? 'Apri' : 'Chiudi'}
+          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+          <IconChip name={icon} color={accent} />
+          <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+          {count > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: T.muted, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '2px 9px' }}>{count}</span>}
+        </div>
+        <button type="button" onClick={toggle} aria-label={chiuso ? 'Apri' : 'Chiudi'}
+          style={{ width: 28, height: 28, padding: 0, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', color: T.muted, cursor: 'pointer' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+            style={{ transform: chiuso ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }}><path d="M6 9l6 6 6-6" /></svg>
+        </button>
       </div>
-      {children}
+      {!chiuso && action && <div style={{ marginBottom: 6 }}>{action}</div>}
+      {!chiuso && children}
     </div>
   );
 }
@@ -621,7 +639,7 @@ function SlideRiga({ badge, badgeColor, titolo, sotto, onClick }) {
       onKeyDown={e => { if (e.key === "Enter") onClick?.(); }}
       style={{ minHeight: 92, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6, cursor: onClick ? 'pointer' : 'default', paddingRight: 4 }}>
       {badge && (
-        <span style={{ alignSelf: 'flex-start', fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 600, color: badgeColor, background: `color-mix(in srgb, ${badgeColor} 13%, transparent)`, borderRadius: 99, padding: '2px 8px' }}>{badge}</span>
+        <span style={{ alignSelf: 'flex-start', fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600, color: badgeColor, background: `color-mix(in srgb, ${badgeColor} 13%, transparent)`, borderRadius: 99, padding: '2px 8px' }}>{badge}</span>
       )}
       <div style={{ fontSize: 17, fontWeight: 650, color: T.ink, letterSpacing: '-0.015em', lineHeight: 1.2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{titolo}</div>
       {sotto && <div style={{ fontSize: 13, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sotto}</div>}

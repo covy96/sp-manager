@@ -1936,6 +1936,7 @@ export default function GanttPage() {
   const { T } = useTheme();
   usePageTitleOnMount("Gantt");
   const { studioId } = useStudio();
+  const isMobile = useIsMobile();
   const [projects, setProjects]               = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [selectedVersion, setSelectedVersion] = useState(null);
@@ -2050,7 +2051,7 @@ export default function GanttPage() {
         </div>
         {projects.length > 6 && (
           <input value={cerca} onChange={e=>setCerca(e.target.value)} placeholder="Cerca progetto o cliente" aria-label="Cerca"
-            style={{ height:40, borderRadius:99, border:`0.5px solid ${T.borderMd}`, background:T.surface, color:T.ink, fontFamily:'var(--font-ui)', fontSize:14, padding:'0 16px', minWidth:240, outline:'none' }} />
+            style={{ height:40, borderRadius:99, border:`0.5px solid ${T.borderMd}`, background:T.surface, color:T.ink, fontFamily:'var(--font-ui)', fontSize:14, padding:'0 16px', minWidth: isMobile ? 0 : 240, width: isMobile ? '100%' : undefined, boxSizing:'border-box', outline:'none' }} />
         )}
       </div>
 

@@ -252,8 +252,8 @@ export default function ProjectNotes({ projectId, studioId, currentMemberId, cur
           </span>
         )}
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-          {saving && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>salvo…</span>}
-          <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{collapsed ? "▸" : "▾"}</span>
+          {saving && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>salvo…</span>}
+          <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{collapsed ? "▸" : "▾"}</span>
         </span>
       </div>
 
@@ -261,7 +261,7 @@ export default function ProjectNotes({ projectId, studioId, currentMemberId, cur
       {!collapsed && (
         <div style={{ padding: "8px 10px 10px" }}>
           {loading ? (
-            <div style={{ padding: "16px 6px", fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+            <div style={{ padding: "16px 6px", fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
               Caricamento…
             </div>
           ) : (
@@ -279,7 +279,7 @@ export default function ProjectNotes({ projectId, studioId, currentMemberId, cur
                       style={{
                         position: "absolute", left: 24, top: -22, zIndex: 20,
                         background: isDark ? "#1c1c1e" : "#0e0e0d", color: "#fff",
-                        fontFamily: "var(--font-label)", fontSize: 9.5, letterSpacing: "0.02em",
+                        fontFamily: "var(--font-ui)", fontSize: 11.5, 
                         padding: "4px 8px", borderRadius: 6, whiteSpace: "nowrap",
                         boxShadow: "0 2px 8px rgba(0,0,0,0.35)", pointerEvents: "none",
                         opacity: 0, transition: "opacity 0.12s",
@@ -352,7 +352,7 @@ export default function ProjectNotes({ projectId, studioId, currentMemberId, cur
                 }}
                 style={{
                   marginTop: 4, alignSelf: "flex-start", background: "none", border: "none", cursor: "pointer",
-                  fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, padding: "4px",
+                  fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, padding: "4px",
                 }}
               >
                 + aggiungi riga

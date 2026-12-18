@@ -232,10 +232,10 @@ export default function FatturePage() {
     setForm(p=>({...p,data_scadenza:d.toISOString().slice(0,10)}));
   };
 
-  const thSt = {fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,padding:'8px 16px',borderBottom:`0.5px solid ${T.border}`,textAlign:'left'};
+  const thSt = {fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,padding:'8px 16px',borderBottom:`0.5px solid ${T.border}`,textAlign:'left'};
   const tdSt = {padding:'10px 16px',borderBottom:`0.5px solid ${T.border}`,fontSize:12,color:T.ink};
   const inputSt = {width:'100%',padding:'8px 12px',boxSizing:'border-box',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:T.surface,color:T.ink,fontSize:13,fontFamily:"var(--font-ui)",outline:'none'};
-  const lbSt = {fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,marginBottom:6,display:'block'};
+  const lbSt = {fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,marginBottom:6,display:'block'};
 
 
 
@@ -334,9 +334,9 @@ export default function FatturePage() {
   );
   const nome = modo === 'proforma' ? 'fatture emesse' : 'fatture';
 
-  if (loading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento fatture...</div>;
+  if (loading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-ui)",fontSize: 13,color:T.muted}}>Caricamento fatture...</div>;
   if (!permissions.canViewFinancials) return (
-    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
+    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
   );
 
   return (
@@ -428,7 +428,7 @@ export default function FatturePage() {
                     {g.items.map((r, i) => {
                       const azioni = azioniRiga(r);
                       const dot = r.pagato ? T.green : isOverdue(r.scadenza, r.pagato) ? T.red : '#e0a030';
-                      const meta = [r.numero && <span key="n" style={{ fontFamily:'var(--font-label)', fontSize:11 }}>{r.numero}</span>, commessaCliente(r.commessa_id) !== '—' && commessaCliente(r.commessa_id), r.fiscale && `fatt. ${r.fiscale}`].filter(Boolean);
+                      const meta = [r.numero && <span key="n" style={{ fontFamily:'var(--font-ui)', fontSize: 13 }}>{r.numero}</span>, commessaCliente(r.commessa_id) !== '—' && commessaCliente(r.commessa_id), r.fiscale && `fatt. ${r.fiscale}`].filter(Boolean);
                       return (
                         <div key={r.id} className="glass-row" role="button" tabIndex={0} onClick={() => r.commessa_id && navigate(`/commesse/${r.commessa_id}`)}
                           style={{ display:'grid', gridTemplateColumns: isMobile ? '10px minmax(0,1fr) auto' : `10px minmax(0,1fr) ${conStato ? '170px ' : ''}130px 32px`, alignItems:'center', columnGap: isMobile ? 12 : 16, rowGap:8, padding: isMobile ? '14px 16px' : '11px 16px', cursor: r.commessa_id ? 'pointer' : 'default', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative' }}>
@@ -503,7 +503,7 @@ export default function FatturePage() {
                 <div>
                   <label style={lbSt}>Data scadenza</label>
                   <input type="date" value={form.data_scadenza} onChange={e=>setForm(p=>({...p,data_scadenza:e.target.value}))} style={inputSt}/>
-                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:4}}>Calcolata automaticamente da emissione + termini</div>
+                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:4}}>Calcolata automaticamente da emissione + termini</div>
                 </div>
                 <div>
                   <label style={lbSt}>Importo totale (€)</label>
@@ -515,11 +515,11 @@ export default function FatturePage() {
                 </div>
               </div>
 
-              {formError && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red}}>{formError}</div>}
+              {formError && <div style={{fontFamily:"var(--font-ui)",fontSize: 13,color:T.red}}>{formError}</div>}
 
               <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
-                <button type="button" onClick={()=>setModalOpen(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
-                <button type="submit" disabled={saving} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
+                <button type="button" onClick={()=>setModalOpen(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
+                <button type="submit" disabled={saving} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
                   <ProgressLabel busy={saving} busyLabel="Salvataggio">{editFattura?'Aggiorna':'Crea fattura'}</ProgressLabel>
                 </button>
               </div>

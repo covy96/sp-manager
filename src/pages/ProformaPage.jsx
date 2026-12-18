@@ -158,7 +158,7 @@ export default function ProformaPage() {
   );
 
   if (!permissions.canViewFinancials) return (
-    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
+    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
   );
 
   return (
@@ -172,7 +172,7 @@ export default function ProformaPage() {
         </div>
         {!isMobile && <div style={{ display:'flex', alignItems:'center', gap:8, justifyContent:'flex-end', flex:1, minWidth:0 }}>{campoCerca}{selAnno}{selOrdine}</div>}
       </div>
-      {isMobile && <div style={{ display:'flex', flexDirection:'column', gap:10 }}>{campoCerca}<div className="smart-stack" style={{ display:'flex', gap:8, overflowX:'auto' }}>{selAnno}{selOrdine}</div></div>}
+      {isMobile && <div style={{ display:'flex', flexDirection:'column', gap:10 }}>{campoCerca}<div className="asm-sel-grid" style={{ display:'grid', gridTemplateColumns:'repeat(2, minmax(0,1fr))', gap:8 }}>{selAnno}{selOrdine}</div></div>}
 
       {tabs('asm-split-solo-desk')}
 
@@ -247,7 +247,7 @@ export default function ProformaPage() {
                       <div style={{ minWidth:0 }}>
                         <div style={{ fontSize:15, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{commessa?.nome_commessa || 'Commessa'}</div>
                         <div style={{ fontSize:13, color:T.muted, marginTop:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                          <span style={{ fontFamily:'var(--font-label)', fontSize:11 }}>{p.numero_proforma}</span>
+                          <span style={{ fontFamily:'var(--font-ui)', fontSize: 13 }}>{p.numero_proforma}</span>
                           {commessa?.cliente && ` · ${commessa.cliente}`}
                           {p.data_creazione && ` · ${new Date(p.data_creazione).toLocaleDateString('it-IT', { day:'numeric', month:'short', year:'numeric' })}`}
                         </div>

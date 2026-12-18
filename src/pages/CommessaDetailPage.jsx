@@ -783,7 +783,7 @@ export default function CommessaDetailPage() {
 
   // ── RENDER ────────────────────────────────────────────────────
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento commessa...</div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento commessa...</div>
   );
   if (error || !commessa) return (
     <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, color: T.red, fontSize: 13 }}>{error || "Commessa non trovata."}</div>
@@ -825,7 +825,7 @@ export default function CommessaDetailPage() {
             style={{ background: T.bg, border:`1px solid ${T.border}`, borderRadius: T.radius, boxShadow: '0 8px 32px rgba(0,0,0,0.18)', padding:'20px 24px', width:'100%', maxWidth:420 }}>
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16 }}>
-              <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted }}>
+              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted }}>
                 Dettaglio importo base
               </div>
               <button onClick={() => setShowVociPopup(false)}
@@ -847,9 +847,9 @@ export default function CommessaDetailPage() {
                         <div key={v.id || i} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 16px', borderBottom: i < arr.length-1 ? `0.5px solid ${T.border}` : 'none', background: i % 2 === 0 ? 'transparent' : T.surface }}>
                           <div style={{ flex:1, minWidth:0 }}>
                             <div style={{ fontSize:12, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{v.nome}</div>
-                            <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:2 }}>{perc}% del lordo</div>
+                            <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginTop:2 }}>{perc}% del lordo</div>
                           </div>
-                          <div style={{ fontFamily:"var(--font-label)", fontSize:12, fontWeight:600, color:T.navy, flexShrink:0, marginLeft:12 }}>{currency(v.prezzo)}</div>
+                          <div style={{ fontFamily:"var(--font-ui)", fontSize: 14, fontWeight:600, color:T.navy, flexShrink:0, marginLeft:12 }}>{currency(v.prezzo)}</div>
                         </div>
                       );
                     })}
@@ -857,18 +857,18 @@ export default function CommessaDetailPage() {
                   <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                     {hasSconti && (
                       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                        <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+                        <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>
                           {Number(vociOfferta.sconto) > 0 && `Sconto ${vociOfferta.sconto}%`}
                           {Number(vociOfferta.sconto) > 0 && Number(vociOfferta.sconto_fisso) > 0 && ' + '}
                           {Number(vociOfferta.sconto_fisso) > 0 && `−${currency(vociOfferta.sconto_fisso)}`}
                           {!Number(vociOfferta.sconto) && !Number(vociOfferta.sconto_fisso) && 'Sconto applicato'}
                         </span>
-                        <span style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.red }}>−{currency(scontoTotale)}</span>
+                        <span style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.red }}>−{currency(scontoTotale)}</span>
                       </div>
                     )}
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', paddingTop: hasSconti ? 8 : 0, borderTop: hasSconti ? `0.5px solid ${T.border}` : 'none' }}>
-                      <span style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.15em', textTransform:'uppercase', color:T.muted }}>Totale netto</span>
-                      <span style={{ fontFamily:"var(--font-label)", fontSize:16, fontWeight:700, color:T.navy }}>{currency(netto)}</span>
+                      <span style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted }}>Totale netto</span>
+                      <span style={{ fontFamily:"var(--font-ui)", fontSize: 16, fontWeight:700, color:T.navy }}>{currency(netto)}</span>
                     </div>
                   </div>
                 </>
@@ -946,7 +946,7 @@ export default function CommessaDetailPage() {
                 <ProgressLabel busy={quickSaving}>+ Aggiungi</ProgressLabel>
               </BtnPrimary>
             </div>
-            {quickError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{quickError}</div>}
+            {quickError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{quickError}</div>}
           </form>
 
           {costiExtra.length === 0
@@ -995,7 +995,7 @@ export default function CommessaDetailPage() {
               <div onClick={() => { setRataStep("config"); setRataModal(true); }}
                 style={{ margin: '10px 16px', padding: '10px 12px', cursor: 'pointer', background: T.redLight, border: `0.5px solid ${T.red}`, borderRadius: T.radiusSm }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>Suddivisione pagamenti mancante</div>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>Senza rate non puoi emettere {isFattura ? "fatture" : "proforma"}. Tocca per crearla →</div>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 2 }}>Senza rate non puoi emettere {isFattura ? "fatture" : "proforma"}. Tocca per crearla →</div>
               </div>
             )}
             {suddivisione.map((r, i) => {
@@ -1033,7 +1033,7 @@ export default function CommessaDetailPage() {
             action={hasAnyRates
               ? <BtnPrimary onClick={() => { setProformaRateIds([]); setProformaCostiIds([]); setProformaForm({ numero_proforma: "", data_creazione: "", note: "" }); setProformaModal(true); proponiNumeroProforma(); }} style={{ fontSize: 13, padding: '8px 14px' }}>{isFattura ? "+ Nuova fattura" : "+ Nuova proforma"}</BtnPrimary>
               : null}>
-            {proforma.length === 0 && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, padding: '12px 16px', textAlign: 'center' }}>{hasAnyRates ? (isFattura ? "Nessuna fattura" : "Nessuna proforma") : "Crea prima la suddivisione pagamenti"}</div>}
+            {proforma.length === 0 && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, padding: '12px 16px', textAlign: 'center' }}>{hasAnyRates ? (isFattura ? "Nessuna fattura" : "Nessuna proforma") : "Crea prima la suddivisione pagamenti"}</div>}
             {[...proformaDaPagare, ...proforma.filter(p => p.pagato)].map(p => (
               <div key={p.id} className="glass-row" onClick={() => setPreviewProforma(p)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 18px', borderBottom: `0.5px solid ${T.border}`, cursor: 'pointer' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -1066,9 +1066,9 @@ export default function CommessaDetailPage() {
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', borderBottom: `0.5px solid ${T.border}` }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>{c.nome_cognome}</div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{c.ruolo || '—'}</div>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{c.ruolo || '—'}</div>
                 </div>
-                <span style={{ fontFamily: "var(--font-label)", fontSize: 12, fontWeight: 600, color: T.ink }}>{currency(c.importo)}</span>
+                <span style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, color: T.ink }}>{currency(c.importo)}</span>
                 <RowMenu open={openMenuId === `collab-${c.id}`} onOpen={() => setOpenMenuId(`collab-${c.id}`)} onClose={() => setOpenMenuId(null)} items={[{ label: 'Modifica', onClick: () => openEditCollab(c) }, { label: 'Elimina', danger: true, onClick: () => handleDeleteCollab(c.id) }]} />
               </div>
             ))}
@@ -1091,19 +1091,19 @@ export default function CommessaDetailPage() {
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', borderBottom: `0.5px solid ${T.border}` }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, color: T.ink, fontWeight: 500 }}>{c.descrizione}</div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
                     {c.nome_membro && <span>{c.nome_membro} · </span>}
                     {c.data && new Date(c.data).toLocaleDateString('it-IT')}
                   </div>
                 </div>
-                <span style={{ fontFamily: "var(--font-label)", fontSize: 12, fontWeight: 600, color: T.red }}>{currency(c.importo)}</span>
+                <span style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, color: T.red }}>{currency(c.importo)}</span>
                 <button onClick={() => handleDeleteCostoInterno(c.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 16 }}>×</button>
               </div>
             ))}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 16px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 <select value={newCostoInterno.team_member_id} onChange={e => setNewCostoInterno(p => ({ ...p, team_member_id: e.target.value }))}
-                  style={{ padding: '8px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 11, fontFamily: "var(--font-label)", outline: 'none', minWidth: 0 }}>
+                  style={{ padding: '8px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 13, fontFamily: "var(--font-ui)", outline: 'none', minWidth: 0 }}>
                   <option value=''>— Membro —</option>
                   {teamMembers.map(m => <option key={m.id} value={m.id}>{m.user_name || m.user_email}</option>)}
                 </select>
@@ -1117,7 +1117,7 @@ export default function CommessaDetailPage() {
                 <input type='number' min={0} step={0.01} value={newCostoInterno.importo} onChange={e => setNewCostoInterno(p => ({ ...p, importo: e.target.value }))}
                   onKeyDown={e => { if (e.key === 'Enter') handleAddCostoInterno(); }}
                   placeholder='€'
-                  style={{ flex: '1 1 0', minWidth: 0, padding: '8px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none' }} />
+                  style={{ flex: '1 1 0', minWidth: 0, padding: '8px 8px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none' }} />
                 <BtnPrimary onClick={handleAddCostoInterno} disabled={savingCostoInt || !newCostoInterno.descrizione.trim() || !newCostoInterno.importo} style={{ flexShrink: 0, borderRadius: T.radiusSm, padding: '8px 12px' }}><ProgressLabel busy={savingCostoInt}>+</ProgressLabel></BtnPrimary>
               </div>
             </div>
@@ -1145,7 +1145,7 @@ export default function CommessaDetailPage() {
               </span>
             </label>
           )}
-          {editError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{editError}</div>}
+          {editError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{editError}</div>}
           <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditOpen(false)} disabled={editSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editSaving}><ProgressLabel busy={editSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
@@ -1161,7 +1161,7 @@ export default function CommessaDetailPage() {
           <div><FieldLabel>Descrizione</FieldLabel><Input value={costoForm.description ?? ""} onChange={e => setCostoForm(p => ({ ...p, description: e.target.value }))} /></div>
           <div><FieldLabel>Importo *</FieldLabel><Input type="number" value={costoForm.importo ?? ""} onChange={e => setCostoForm(p => ({ ...p, importo: e.target.value }))} required /></div>
           <div><FieldLabel>Data</FieldLabel><Input type="date" value={costoForm.data_costo ?? new Date().toISOString().slice(0,10)} onChange={e => setCostoForm(p => ({ ...p, data_costo: e.target.value }))} /></div>
-          {costoError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{costoError}</div>}
+          {costoError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{costoError}</div>}
           <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setCostoModal(false)} disabled={costoSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={costoSaving}><ProgressLabel busy={costoSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
         </form>
       </Modal>
@@ -1198,7 +1198,7 @@ export default function CommessaDetailPage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: `0.5px solid ${T.border}` }}>
                 <div>
                   <div style={{ fontSize: 15, fontWeight: 600, color: T.ink }}>{p.numero_proforma}</div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 2 }}>
                     {p.data_creazione ? new Date(p.data_creazione).toLocaleDateString('it-IT') : ''}
                     {p.pagato && <span style={{ marginLeft: 8, color: T.green }}>· Pagata</span>}
                   </div>
@@ -1211,11 +1211,11 @@ export default function CommessaDetailPage() {
               <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
                 {/* Rate */}
                 <div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 10 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 10 }}>
                     Rate incluse {tutteLeRate.length > 0 && `(${tutteLeRate.length})`}
                   </div>
                   {tutteLeRate.length === 0 ? (
-                    <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Nessuna rata</div>
+                    <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Nessuna rata</div>
                   ) : tutteLeRate.map(r => (
                     <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', background: T.bg, border: `1px solid ${T.border}`, marginBottom: 4 }}>
                       <div>
@@ -1223,13 +1223,13 @@ export default function CommessaDetailPage() {
                           Rata {r.numero_rata}{r.descrizione ? ` — ${r.descrizione}` : ''}
                         </div>
                         {r._commessaNome && (
-                          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 1 }}>{r._commessaNome}</div>
+                          <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 1 }}>{r._commessaNome}</div>
                         )}
                         {r.percentuale != null && (
-                          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 1 }}>{r.percentuale}%</div>
+                          <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 1 }}>{r.percentuale}%</div>
                         )}
                       </div>
-                      <div style={{ fontFamily: "var(--font-label)", fontSize: 12, fontWeight: 600, color: T.ink }}>
+                      <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, color: T.ink }}>
                         {currency(r.importo_fisso || (importoBase * (Number(r.percentuale) || 0) / 100))}
                       </div>
                     </div>
@@ -1237,31 +1237,31 @@ export default function CommessaDetailPage() {
                 </div>
                 {/* Costi */}
                 <div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 10 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 10 }}>
                     Costi extra inclusi {costiInclusi.length > 0 && `(${costiInclusi.length})`}
                   </div>
                   {costiInclusi.length === 0 ? (
-                    <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Nessun costo extra</div>
+                    <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Nessun costo extra</div>
                   ) : costiInclusi.map(c => (
                     <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', background: T.bg, border: `1px solid ${T.border}`, marginBottom: 4 }}>
                       <div>
                         <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>{c.tipo_costo}</div>
-                        {c.description && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 1 }}>{c.description}</div>}
+                        {c.description && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 1 }}>{c.description}</div>}
                       </div>
-                      <div style={{ fontFamily: "var(--font-label)", fontSize: 12, fontWeight: 600, color: T.ink }}>{currency(c.importo)}</div>
+                      <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, color: T.ink }}>{currency(c.importo)}</div>
                     </div>
                   ))}
                 </div>
                 {/* Note */}
                 {p.note && (
                   <div>
-                    <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Note</div>
+                    <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 6 }}>Note</div>
                     <div style={{ fontSize: 12, color: T.ink, lineHeight: 1.6 }}>{p.note}</div>
                   </div>
                 )}
                 {/* Totale */}
                 <div style={{ borderTop: `0.5px solid ${T.border}`, paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Totale proforma</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Totale proforma</span>
                   <span style={{ fontSize: 18, fontWeight: 700, color: T.ink }}>{currency(p.importo_totale)}</span>
                 </div>
               </div>
@@ -1386,7 +1386,7 @@ export default function CommessaDetailPage() {
       </Modal>
 
       <Modal open={rimuoviModal} onClose={() => setRimuoviModal(false)} title="Annulla pagamento?" width={380}>
-        <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+        <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
           La proforma <strong style={{ color: T.ink }}>{selectedProforma?.numero_proforma}</strong> tornerà allo stato "Da pagare".
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setRimuoviModal(false)} disabled={rimuoviSaving}>Annulla</BtnGhost><BtnGhost danger onClick={handleRimuoviPagamento} disabled={rimuoviSaving}><ProgressLabel busy={rimuoviSaving}>Conferma</ProgressLabel></BtnGhost></div>
@@ -1409,12 +1409,12 @@ export default function CommessaDetailPage() {
           <form onSubmit={handleSaveRate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginBottom: 4 }}>
               {['Rata', rataMode === 'percentuale' ? '%' : '€'].map(h => (
-                <div key={h} style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted }}>{h}</div>
+                <div key={h} style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted }}>{h}</div>
               ))}
             </div>
             {rateRows.map((r, i) => (
               <div key={i} style={{ display:'grid', gridTemplateColumns:'2fr 1fr', gap:8 }}>
-                <div style={{ padding:'8px 12px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface2, fontFamily:"var(--font-label)", fontSize:12, color:T.muted, display:'flex', alignItems:'center' }}>
+                <div style={{ padding:'8px 12px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface2, fontFamily:"var(--font-ui)", fontSize: 14, color:T.muted, display:'flex', alignItems:'center' }}>
                   {r.label}
                 </div>
                 <Input
@@ -1432,15 +1432,15 @@ export default function CommessaDetailPage() {
               const ok = Math.abs(somma - totale) < 0.1;
               return (
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 0', borderTop:`0.5px solid ${T.border}` }}>
-                  <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>Totale</span>
-                  <span style={{ fontFamily:"var(--font-label)", fontSize:12, fontWeight:600, color: ok ? T.green : T.red }}>
+                  <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>Totale</span>
+                  <span style={{ fontFamily:"var(--font-ui)", fontSize: 14, fontWeight:600, color: ok ? T.green : T.red }}>
                     {rataMode === "percentuale" ? `${somma.toFixed(1)}%` : currency(somma)}
                     {!ok && ` ≠ ${rataMode === "percentuale" ? "100%" : currency(totale)}`}
                   </span>
                 </div>
               );
             })()}
-            {rataError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{rataError}</div>}
+            {rataError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{rataError}</div>}
             <Divider />
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
               <BtnGhost onClick={() => { setRataStep("config"); setRataError(""); }}>← Indietro</BtnGhost>
@@ -1453,7 +1453,7 @@ export default function CommessaDetailPage() {
       <Modal open={editRataModal} onClose={() => setEditRataModal(false)} title="Modifica Rata" width={420}>
         {editRataData?.pagato ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, background: T.surface2, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: '12px 16px', lineHeight: 1.7 }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, background: T.surface2, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: '12px 16px', lineHeight: 1.7 }}>
               Questa rata è già stata pagata e non può essere modificata.<br />
               Per apportare modifiche, annulla prima il pagamento dalla proforma associata.
             </div>
@@ -1464,7 +1464,7 @@ export default function CommessaDetailPage() {
             <div><FieldLabel>Percentuale</FieldLabel><Input type="number" value={editRataForm.percentuale ?? ""} onChange={e => setEditRataForm(p => ({ ...p, percentuale: e.target.value }))} /></div>
             <div><FieldLabel>Importo fisso</FieldLabel><Input type="number" value={editRataForm.importo_fisso ?? ""} onChange={e => setEditRataForm(p => ({ ...p, importo_fisso: e.target.value }))} /></div>
             <div><FieldLabel>Data pagamento</FieldLabel><Input type="date" value={editRataForm.data_pagamento ?? ""} onChange={e => setEditRataForm(p => ({ ...p, data_pagamento: e.target.value }))} /></div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink }}>
               <Toggle size="sm" checked={editRataForm.pagato ?? false} onChange={v => setEditRataForm(p => ({ ...p, pagato: v }))} />Segna come pagata
             </label>
             <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setEditRataModal(false)} disabled={editRataSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={editRataSaving}><ProgressLabel busy={editRataSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
@@ -1512,14 +1512,14 @@ export default function CommessaDetailPage() {
       {/* ── MODAL ELIMINA COMMESSA ───────────────────────────────── */}
       <Modal open={deleteCommessaModal} onClose={() => !deletingSaving && setDeleteCommessaModal(false)} title="Elimina commessa" width={420}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, lineHeight: 1.6 }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, lineHeight: 1.6 }}>
             Sei sicuro di voler eliminare la commessa <strong>{commessa?.nome_commessa}</strong>?
           </div>
           {commessa?.numero_offerta ? (
             <>
               <div style={{ background: T.surface2, border: `1px solid ${T.border}`, padding: '12px 16px' }}>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4 }}>Offerta collegata — N° {commessa.numero_offerta}</div>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Vuoi eliminare anche l'offerta collegata?</div>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,   marginBottom: 4 }}>Offerta collegata — N° {commessa.numero_offerta}</div>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Vuoi eliminare anche l'offerta collegata?</div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <HoldButton busy={deletingSaving} onConfirm={async () => {
