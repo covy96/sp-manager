@@ -58,6 +58,7 @@ export default function OffertePage() {
   const [loading, setLoading]           = useState(true);
   const [filtroStato, setFiltroStato] = useState('tutti');
   const [annoFiltro, setAnnoFiltro]   = useState(new Date().getFullYear());
+  const [meseFiltro, setMeseFiltro]   = useState(0); // 0 = tutti i mesi, 1..12
   const [searchQuery, setSearchQuery] = useState('');
   const [ordine, setOrdine] = useState(leggiOrdine);   // { criterio: 'creazione'|'numero', verso: 'desc'|'asc' }
   useEffect(() => { try { localStorage.setItem(ORDINE_KEY, JSON.stringify(ordine)); } catch { /* ignora */ } }, [ordine]);
@@ -429,31 +430,29 @@ export default function OffertePage() {
     return Array.from(anni).sort((a,b)=>b-a);
   }, [offerte]);
 
+  const nelPeriodo = (o) => {
+    const d = o.data_offerta || o.created_at;
+    if (!d) return annoFiltro === 0 && meseFiltro === 0;
+    const dt = new Date(d);
+    if (annoFiltro !== 0 && dt.getFullYear() !== annoFiltro) return false;
+    if (meseFiltro !== 0 && dt.getMonth() + 1 !== meseFiltro) return false;
+    return true;
+  };
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const visibili = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = norm(searchQuery.trim());
+    let list = filtroStato === 'tutti' ? offerte : offerte.filter(o=>o.stato===filtroStato);
     if (q) {
-      return ordinaOfferte(offerte.filter(o =>
-        (o.nome_offerta || "").toLowerCase().includes(q) ||
-        (o.cliente || "").toLowerCase().includes(q) ||
-        (o.numero_offerta || "").toLowerCase().includes(q) ||
-        (o.project_name || "").toLowerCase().includes(q)
+      // La ricerca guarda in tutti gli anni, ma rispetta il filtro di stato
+      return ordinaOfferte(list.filter(o =>
+        [o.nome_offerta, o.cliente, o.numero_offerta, o.project_name].some(v => norm(v).includes(q))
       ), ordine.criterio, ordine.verso);
     }
-    let list = filtroStato === 'tutti' ? offerte : offerte.filter(o=>o.stato===filtroStato);
-    if (annoFiltro !== 0) {
-      list = list.filter(o => {
-        const d = o.data_offerta || o.created_at;
-        return d && new Date(d).getFullYear() === annoFiltro;
-      });
-    }
-    return ordinaOfferte(list, ordine.criterio, ordine.verso);
-  }, [offerte, filtroStato, annoFiltro, searchQuery, ordine]);
+    return ordinaOfferte(list.filter(nelPeriodo), ordine.criterio, ordine.verso);
+  }, [offerte, filtroStato, annoFiltro, meseFiltro, searchQuery, ordine]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // KPI — filtrati per anno selezionato
-  const offerteAnno = annoFiltro === 0 ? offerte : offerte.filter(o => {
-    const d = o.data_offerta || o.created_at;
-    return d && new Date(d).getFullYear() === annoFiltro;
-  });
+  const offerteAnno = offerte.filter(nelPeriodo);
   const nOfferte    = offerteAnno.filter(o=>o.stato==='offerta').length;
   const nAccettate  = offerteAnno.filter(o=>o.stato==='accettata').length;
   const nRifiutate  = offerteAnno.filter(o=>o.stato==='rifiutata').length;
@@ -493,13 +492,25 @@ export default function OffertePage() {
     <div style={{ position:'relative', flex: isMobile ? 'none' : '0 1 260px', minWidth:120 }}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
       <input type="text" placeholder="Cerca offerta o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-        style={{ ...pillBase, width:'100%', boxSizing:'border-box', cursor:'text', padding:'9px 14px 9px 34px' }} />
+        onKeyDown={e => { if (e.key === 'Escape') setSearchQuery(''); }}
+        style={{ ...pillBase, width:'100%', boxSizing:'border-box', cursor:'text', padding:'9px 34px 9px 34px' }} />
+      {searchQuery && (
+        <button type="button" aria-label="Cancella ricerca" onClick={() => setSearchQuery('')}
+          style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', width:22, height:22, borderRadius:99, border:'none', background:T.borderMd, color:T.surface, cursor:'pointer', fontSize:12, lineHeight:'22px', padding:0 }}>✕</button>
+      )}
     </div>
   );
   const selAnno = (
     <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pillBase, fontWeight:600, opacity:searchQuery?0.4:1 }}>
       <option value={0}>Tutti gli anni</option>
       {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
+    </select>
+  );
+  const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  const selMese = (
+    <select value={meseFiltro} onChange={e=>setMeseFiltro(Number(e.target.value))} aria-label="Mese" style={{ ...pillBase, fontWeight: meseFiltro ? 600 : 400, color: meseFiltro ? T.navy : T.ink, background: meseFiltro ? T.navyLight : pillBase.background, opacity:searchQuery?0.4:1 }}>
+      <option value={0}>Tutti i mesi</option>
+      {MESI.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
     </select>
   );
   const selOrdine = (
@@ -521,7 +532,9 @@ export default function OffertePage() {
       <div style={{ display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'space-between', gap:12, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
         <div style={{ minWidth:0 }}>
           <div style={{ fontSize: isMobile ? 26 : 30, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1.1 }}>Offerte</div>
-          <div style={{ fontSize:14, color:T.muted, marginTop:6 }}>{totaleAnno === 1 ? '1 offerta' : `${totaleAnno} offerte`}{annoFiltro ? ` nel ${annoFiltro}` : ''}</div>
+          <div style={{ fontSize:14, color:T.muted, marginTop:6 }}>{searchQuery.trim()
+            ? `${visibili.length} ${visibili.length === 1 ? 'risultato' : 'risultati'} per "${searchQuery.trim()}" in tutti gli anni`
+            : <>{totaleAnno === 1 ? '1 offerta' : `${totaleAnno} offerte`}{meseFiltro ? ` a ${MESI[meseFiltro - 1].toLowerCase()}` : ''}{annoFiltro ? ` ${meseFiltro ? '' : 'nel '}${annoFiltro}` : ''}</>}</div>
         </div>
         {isMobile && canManage && (
           <button onClick={apriNuovaOfferta} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova offerta</button>
@@ -530,6 +543,7 @@ export default function OffertePage() {
           <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'nowrap', justifyContent:'flex-end', minWidth:0, flex:1 }}>
             {campoCerca}
             {selAnno}
+            {selMese}
             {selOrdine}
             {canManage && <button onClick={apriNuovaOfferta} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova offerta</button>}
           </div>
@@ -538,7 +552,7 @@ export default function OffertePage() {
       {isMobile && (
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           {campoCerca}
-          <div className="smart-stack" style={{ display:'flex', gap:8, overflowX:'auto' }}>{selAnno}{selOrdine}</div>
+          <div className="smart-stack" style={{ display:'flex', gap:8, overflowX:'auto' }}>{selAnno}{selMese}{selOrdine}</div>
         </div>
       )}
 
@@ -553,19 +567,23 @@ export default function OffertePage() {
           </div>
         </div>
         <div>
-          <div style={{ display:'flex', height:12, borderRadius:99, overflow:'hidden', background:T.border, gap:2 }}>
-            {[['accettata', valAccettate, T.green], ['offerta', valOfferte, '#e0a030'], ['rifiutata', valRifiutate, T.borderHeavy]].map(([k, v, c]) => valTotale > 0 && v > 0 && (
-              <div key={k} style={{ width:`${(v/valTotale)*100}%`, background:c, transition:'width .8s var(--ease-spring)' }} />
-            ))}
-          </div>
-          <div style={{ display:'flex', flexWrap:'wrap', gap: isMobile ? 12 : 20, marginTop:12 }}>
-            {[['Accettate', valAccettate, T.green], ['In attesa', valOfferte, '#e0a030'], ['Rifiutate', valRifiutate, T.borderHeavy]].map(([l, v, c]) => (
-              <div key={l} style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:T.muted }}>
-                <span style={{ width:9, height:9, borderRadius:99, background:c }} />
-                {l} <b style={{ color:T.ink, fontWeight:600 }}>{currency(v)}</b>
+          {(() => {
+            const seg = [['Accettate', valAccettate, T.green], ['In attesa', valOfferte, '#e0a030'], ['Rifiutate', valRifiutate, T.borderHeavy]].filter(x => x[1] > 0);
+            if (seg.length === 0) return <div style={{ height:12, borderRadius:99, background:T.border }} />;
+            return (
+              <div style={{ display:'grid', gridTemplateColumns: seg.map(x => `minmax(${isMobile ? 92 : 130}px, ${x[1]}fr)`).join(' '), columnGap:3 }}>
+                {seg.map(([l, v, c], i) => (
+                  <div key={l} style={{ minWidth:0 }}>
+                    <div style={{ height:12, background:c, borderRadius: seg.length === 1 ? 99 : i === 0 ? '99px 4px 4px 99px' : i === seg.length - 1 ? '4px 99px 99px 4px' : 4 }} />
+                    <div style={{ fontSize:12, color:T.muted, marginTop:10, display:'flex', alignItems:'center', gap:6, whiteSpace:'nowrap' }}>
+                      <span style={{ width:8, height:8, borderRadius:99, background:c, flexShrink:0 }} />{l} · {Math.round(v / valTotale * 100)}%
+                    </div>
+                    <div style={{ fontSize: isMobile ? 14 : 16, fontWeight:650, color:T.ink, marginTop:3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{currency(v)}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
         {!isMobile && (
           <div style={{ textAlign:'center', paddingLeft:24, borderLeft:`0.5px solid ${T.border}` }}>
@@ -624,7 +642,9 @@ export default function OffertePage() {
                     <div key={o.id} className="glass-row" role="button" tabIndex={0}
                       onClick={() => navigate(`/offerte/${o.id}`)}
                       onKeyDown={e => { if (e.key === 'Enter') navigate(`/offerte/${o.id}`); }}
-                      style={{ display:'flex', alignItems: isMobile ? 'flex-start' : 'center', gap:14, padding: isMobile ? '14px 16px' : '14px 20px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+                      style={isMobile
+                        ? { display:'flex', alignItems:'flex-start', gap:14, padding:'14px 16px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative', flexWrap:'wrap' }
+                        : { display:'grid', gridTemplateColumns:'10px minmax(0, 560px) 130px 190px 32px', justifyContent:'start', alignItems:'center', columnGap:20, padding:'14px 20px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative' }}>
                       <span style={{ width:10, height:10, borderRadius:99, background:col, flexShrink:0, marginTop: isMobile ? 6 : 0 }} title={STATI[o.stato]?.label} />
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
@@ -637,9 +657,9 @@ export default function OffertePage() {
                           {o.data_offerta && ` · ${new Date(o.data_offerta).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}`}
                         </div>
                       </div>
-                      <div style={{ fontSize:16, fontWeight:650, letterSpacing:'-0.01em', color: o.stato === 'rifiutata' ? T.muted : T.ink, whiteSpace:'nowrap', textDecoration: o.stato === 'rifiutata' ? 'line-through' : 'none' }}>{currency(valore)}</div>
-                      <div onClick={e => e.stopPropagation()} style={{ display:'flex', alignItems:'center', gap:6, flexShrink:0, width: isMobile ? '100%' : 'auto', paddingLeft: isMobile ? 24 : 0, justifyContent: isMobile ? 'space-between' : 'flex-end' }}>
-                        <div style={{ minWidth: isMobile ? 0 : 168, display:'flex', justifyContent:'flex-end' }}>{azione}</div>
+                      <div style={{ fontSize:16, fontWeight:650, letterSpacing:'-0.01em', textAlign:'right', color: o.stato === 'rifiutata' ? T.muted : T.ink, whiteSpace:'nowrap', textDecoration: o.stato === 'rifiutata' ? 'line-through' : 'none' }}>{currency(valore)}</div>
+                      <div onClick={e => e.stopPropagation()} style={{ display: isMobile ? 'flex' : 'contents', alignItems:'center', gap:6, width:'100%', paddingLeft:24, justifyContent:'space-between' }}>
+                        <div style={{ display:'flex', justifyContent:'flex-start' }}>{azione}</div>
                         <div style={{ position:'relative' }}>
                           <button aria-label="Altre azioni" onClick={() => setMenuId(menuId === o.id ? null : o.id)}
                             style={{ width:32, height:32, borderRadius:99, border:'none', background: menuId === o.id ? T.navyLight : 'transparent', color:T.muted, cursor:'pointer', fontSize:16, lineHeight:1 }}>···</button>
