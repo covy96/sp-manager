@@ -62,7 +62,7 @@ function getMondayISODate() {
 // ── UI ATOMS ─────────────────────────────────────────────────────
 function FieldLabel({ children }) {
   const { T } = useTheme();
-  return <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6 }}>{children}</div>;
+  return <div style={{ fontSize:13, fontWeight:600, color:T.muted, marginBottom:6 }}>{children}</div>;
 }
 function Input({ value, onChange, type = "text", required, placeholder }) {
   const { T } = useTheme();
@@ -70,13 +70,13 @@ function Input({ value, onChange, type = "text", required, placeholder }) {
   return (
     <input type={type} value={value} onChange={onChange} required={required} placeholder={placeholder}
       onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-      style={{ width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${focus ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' }} />
+      style={{ width:'100%', padding:'10px 14px', boxSizing:'border-box', border:`0.5px solid ${focus ? T.navy : T.borderMd}`, borderRadius:12, background:T.surface, color:T.ink, fontSize:15, fontFamily:"var(--font-ui)", outline:'none' }} />
   );
 }
 function BtnPrimary({ children, onClick, disabled, type = "button" }) {
   const { T } = useTheme();
   return (
-    <button type={type} onClick={onClick} disabled={disabled} style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:disabled ? 'not-allowed' : 'pointer', opacity:disabled ? 0.6 : 1 }}>
+    <button type={type} onClick={onClick} disabled={disabled} style={{ background:T.navy, color:'#fff', border:'none', borderRadius:99, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, height:40, padding:'0 20px', cursor:disabled ? 'not-allowed' : 'pointer', opacity:disabled ? 0.6 : 1, whiteSpace:'nowrap' }}>
       {children}
     </button>
   );
@@ -84,7 +84,7 @@ function BtnPrimary({ children, onClick, disabled, type = "button" }) {
 function BtnGhost({ children, onClick, disabled }) {
   const { T } = useTheme();
   return (
-    <button type="button" onClick={onClick} disabled={disabled} style={{ background:'transparent', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:disabled ? 'not-allowed' : 'pointer', opacity:disabled ? 0.5 : 1 }}>
+    <button type="button" onClick={onClick} disabled={disabled} style={{ background:'transparent', border:`0.5px solid ${T.borderMd}`, borderRadius:99, color:T.ink, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, height:40, padding:'0 20px', cursor:disabled ? 'not-allowed' : 'pointer', opacity:disabled ? 0.5 : 1 }}>
       {children}
     </button>
   );
@@ -96,7 +96,7 @@ function RoleBadge({ role }) {
   const isPM  = role === "Project Manager";
   const c = isTop ? T.navy : isPM ? '#7c3aed' : T.muted;
   return (
-    <span style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.1em', textTransform:'uppercase', padding:'2px 6px', color:c, border:`0.5px solid ${c}`, display:'inline-block' }}>
+    <span style={{ fontSize:12, fontWeight:600, padding:'2px 10px', borderRadius:99, color:c, background:`color-mix(in srgb, ${c} 12%, transparent)`, display:'inline-block', whiteSpace:'nowrap', flexShrink:0 }}>
       {ROLE_LABELS[role] || role}
     </span>
   );
@@ -199,6 +199,11 @@ export default function TeamPage() {
     const progress = s.totalTasks > 0 ? Math.round((s.completedTasks / s.totalTasks) * 100) : 0;
     return { member:m, stats:s, progress };
   }), [members, statsByMember]);
+
+  // Ore attese a oggi: 8 h per giorno lavorativo già iniziato (lun-ven)
+  const attese = (() => { const g = new Date().getDay(); return (g === 0 || g === 6 ? 5 : g) * 8; })();
+  const oreTeam = useMemo(() => cards.reduce((t, c) => t + (c.stats.weeklyHours || 0), 0), [cards]);
+  const indietro = useMemo(() => cards.filter(c => c.stats.weeklyHours < attese).sort((x, y) => x.stats.weeklyHours - y.stats.weeklyHours), [cards, attese]);
 
   // ── apertura pannello ─────────────────────────────────────────────
   const openMember = (m) => {
@@ -325,9 +330,9 @@ export default function TeamPage() {
   };
 
   // ── stili comuni ──────────────────────────────────────────────────
-  const statSt  = { background:T.bg, border:`1px solid ${T.border}`, padding:'10px 12px', borderRadius:T.radiusSm };
-  const statLbl = { fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6 };
-  const statVal = { fontSize:18, fontWeight:600, color:T.ink, letterSpacing:'-0.03em', fontFamily:"var(--font-ui)" };
+  const statSt  = { background:T.bg, border:`0.5px solid ${T.border}`, padding:'12px 14px', borderRadius:14 };
+  const statLbl = { fontSize:12, color:T.muted, marginBottom:4 };
+  const statVal = { fontSize:20, fontWeight:700, color:T.ink, letterSpacing:'-0.02em', fontFamily:"var(--font-ui)" };
   const tabBtn  = (active) => ({ padding:'8px 16px', border:'none', background:'transparent', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.15em', textTransform:'uppercase', color:active ? T.navy : T.muted, borderBottom:`1.5px solid ${active ? T.navy : 'transparent'}`, marginBottom:-0.5 });
 
   if (studioLoading || !studioId || loading) return (
@@ -341,25 +346,17 @@ export default function TeamPage() {
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
 
       {/* ── HEADER ── */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:10 }}>
-        <div>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color:T.ink }}>Team</div>
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:2 }}>
-            Ore e produttività — {annoFiltro}
-            {" · "}
-            <span>{members.length} / {plan.maxUsers === Infinity ? '∞' : plan.maxUsers} membri</span>
-            {members.length >= plan.maxUsers && plan.maxUsers !== Infinity && (
-              <span style={{ color:T.red, marginLeft:8 }}>· limite raggiunto</span>
-            )}
+      <div style={{ display:'flex', alignItems: isMobile ? 'flex-start' : 'flex-end', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing: '-0.025em', color:T.ink }}>Team</div>
+          <div style={{ fontSize:15, color:T.muted, marginTop:4 }}>
+            {members.length} {members.length === 1 ? 'persona' : 'persone'} · {formatOre(oreTeam)} segnate questa settimana
           </div>
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-          <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))}
-            style={{ padding:'4px 8px', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, cursor:'pointer', outline:'none', appearance:'auto' }}>
-            {Array.from({ length:5 }, (_, i) => new Date().getFullYear() - i).map(a => (
-              <option key={a} value={a}>{a}</option>
-            ))}
-          </select>
+          {selectedMember && (
+            <BtnGhost onClick={() => setSelectedMember(null)}>‹ Tutto il team</BtnGhost>
+          )}
           {permissions.canManageUsers && (
             <BtnPrimary onClick={() => { setFormError(""); setFormData({ user_name:"", user_email:"", role_internal:"Architetto" }); setModalOpen(true); }}>
               + Aggiungi membro
@@ -368,53 +365,111 @@ export default function TeamPage() {
         </div>
       </div>
 
-      {/* ── BODY: griglia card (nessuna selezione) o split view ── */}
+      {/* ── BODY: elenco (nessuna selezione) o split view ── */}
       {!selectedMember ? (
+        <div className="asm-split asm-fade-in" style={{ "--aside-offset": "0px" }}>
 
-        /* ── CARD GRID ── */
-        <div className="asm-list asm-fade-in" style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr' : 'repeat(2, 1fr)', gap: 16 }}>
-          {cards.length === 0 ? (
-            <div style={{ gridColumn:'1/-1', background:T.surface, border:`1px solid ${T.border}`, padding:'48px 0', textAlign:'center', fontFamily:"var(--font-label)", fontSize:11, color:T.muted, borderRadius:T.radius }}>
-              Nessun membro presente.
-            </div>
-          ) : cards.map(({ member:m, stats:s, progress }) => (
-            <div key={m.id}
-              onClick={() => canEditRoles ? openMember(m) : undefined}
-              className="asm-card" style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'20px 24px', cursor: canEditRoles ? 'pointer' : 'default', transition:'border-color 0.1s', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}
-              onMouseEnter={e => { if (canEditRoles) e.currentTarget.style.borderColor = T.navy; }}
-              onMouseLeave={e => { if (canEditRoles) e.currentTarget.style.borderColor = T.border; }}
-            >
-              {/* Avatar + info */}
-              <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:20 }}>
-                <div style={{ width:44, height:44, borderRadius:'50%', background:m.color || avatarColor(m.user_name || m.user_email || ""), flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, fontWeight:600, color:'#fff' }}>
-                  {getInitials(m.user_name || m.user_email)}
-                </div>
-                <div style={{ minWidth:0 }}>
-                  <div style={{ fontSize:15, fontWeight:600, color:T.ink, letterSpacing:'-0.01em', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                    {m.user_name || "—"}
-                    {m.id === currentMember?.id && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginLeft:8 }}>(tu)</span>}
+          <div className="asm-split-main" style={{ minWidth:0 }}>
+            {cards.length === 0 ? (
+              <div className="glass-card" style={{ padding:'48px 32px', textAlign:'center' }}>
+                <div style={{ fontSize:17, fontWeight:600, color:T.ink }}>Nessun membro</div>
+                <div style={{ fontSize:14, color:T.muted, marginTop:8 }}>Aggiungi i colleghi per assegnare task e vedere le ore.</div>
+              </div>
+            ) : (
+              <div className="glass-card" style={{ padding:'4px 0', overflow:'hidden' }}>
+                {!isMobile && (
+                  <div style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr) 200px 90px 20px', columnGap:16, padding:'10px 16px 6px', fontSize:12, color:T.muted }}>
+                    <span>Persona</span><span>Ore questa settimana</span><span style={{ textAlign:'right' }}>Task aperte</span><span />
                   </div>
-                  <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.user_email || "—"}</div>
-                  <div style={{ marginTop:6 }}><RoleBadge role={m.role_internal} /></div>
-                </div>
+                )}
+                {cards.map(({ member:m, stats:st }, i) => {
+                  const pct = Math.min(100, st.weeklyHours / 40 * 100);
+                  const sotto = st.weeklyHours < attese;
+                  return (
+                    <div key={m.id} className="glass-row" role={canEditRoles ? 'button' : undefined} tabIndex={canEditRoles ? 0 : undefined}
+                      onClick={() => canEditRoles && openMember(m)}
+                      onKeyDown={e => { if (canEditRoles && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMember(m); } }}
+                      style={{ display:'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr) auto' : 'minmax(0,1fr) 200px 90px 20px', alignItems:'center', columnGap:16, rowGap:10, padding: isMobile ? '14px 16px' : '12px 16px', borderTop: (i || !isMobile) ? `0.5px solid ${T.border}` : 'none', cursor: canEditRoles ? 'pointer' : 'default' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:12, minWidth:0 }}>
+                        <div style={{ width:40, height:40, borderRadius:'50%', background:m.color || avatarColor(m.user_name || m.user_email || ""), flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, fontWeight:600, color:'#fff' }}>
+                          {getInitials(m.user_name || m.user_email)}
+                        </div>
+                        <div style={{ minWidth:0 }}>
+                          <div style={{ fontSize:15, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                            {m.user_name || "—"}
+                            {m.id === currentMember?.id && <span style={{ fontSize:13, fontWeight:500, color:T.muted, marginLeft:6 }}>tu</span>}
+                          </div>
+                          <div style={{ display:'flex', alignItems:'center', gap:8, marginTop:3, minWidth:0 }}>
+                            <RoleBadge role={m.role_internal} />
+                            {!isMobile && <span style={{ fontSize:13, color:T.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{st.projects === 1 ? '1 progetto' : `${st.projects} progetti`}</span>}
+                          </div>
+                        </div>
+                      </div>
+                      {isMobile ? (
+                        <div style={{ textAlign:'right' }}>
+                          <div style={{ fontSize:15, fontWeight:650, color: sotto ? T.muted : T.ink }}>{formatOre(st.weeklyHours)}</div>
+                          <div style={{ fontSize:12, color:T.muted }}>{st.activeTasks} task</div>
+                        </div>
+                      ) : (<>
+                        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                          <div style={{ flex:1, height:8, borderRadius:99, background:T.border, overflow:'hidden' }}>
+                            <div style={{ height:'100%', width:`${pct}%`, borderRadius:99, background: pct >= 100 ? T.green : T.navy, transition:'width .4s' }} />
+                          </div>
+                          <span style={{ width:58, textAlign:'right', fontSize:14, fontWeight:600, color: st.weeklyHours === 0 ? T.red : T.ink }}>{formatOre(st.weeklyHours)}</span>
+                        </div>
+                        <div style={{ textAlign:'right', fontSize:15, fontWeight:600, color:T.ink }}>{st.activeTasks}</div>
+                        <span style={{ color:T.muted, fontSize:18, visibility: canEditRoles ? 'visible' : 'hidden' }}>›</span>
+                      </>)}
+                    </div>
+                  );
+                })}
               </div>
-              {/* Stats */}
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(90px, 1fr))', gap:8, marginBottom:16 }}>
-                <div style={statSt}><div style={statLbl}>Ore sett.</div><div style={statVal}>{formatOre(s.weeklyHours)}</div></div>
-                <div style={statSt}><div style={statLbl}>Task attivi</div><div style={statVal}>{s.activeTasks}</div></div>
-                <div style={statSt}><div style={statLbl}>Progetti</div><div style={statVal}>{s.projects}</div></div>
-              </div>
-              {/* Progress task */}
+            )}
+          </div>
+          <aside className="asm-split-aside" style={{ display:'flex', flexDirection:'column', gap:14 }}>
+            <div className="glass-card" style={{ padding:'18px 20px', display:'flex', flexDirection:'column', gap:12 }}>
               <div>
-                <div style={{ display:'flex', justifyContent:'space-between', fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:6 }}>
-                  <span>Task completati</span><span>{s.completedTasks}/{s.totalTasks}</span>
+                <div style={{ fontSize:13, color:T.muted }}>Ore del team questa settimana</div>
+                <div style={{ fontSize:30, fontWeight:700, letterSpacing:'-0.02em', color:T.ink, marginTop:2 }}>{formatOre(oreTeam)}</div>
+                <div style={{ fontSize:13, color:T.muted, marginTop:2 }}>
+                  su {formatOre(attese * members.length)} attese a oggi{members.length ? ` · media ${formatOre(oreTeam / members.length)} a testa` : ''}
                 </div>
-                <div style={{ height:2, background:T.border }}>
-                  <div style={{ height:2, background:T.navy, width:`${progress}%`, transition:'width 0.3s' }}/>
-                </div>
+              </div>
+              <div style={{ height:10, borderRadius:99, background:T.border, overflow:'hidden' }}>
+                <div style={{ height:'100%', width:`${Math.min(100, attese * members.length ? oreTeam / (attese * members.length) * 100 : 0)}%`, background:T.navy, borderRadius:99, transition:'width .4s' }} />
+              </div>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, color:T.muted }}>
+                <span>Posti del piano</span>
+                <span style={{ color: members.length >= plan.maxUsers && plan.maxUsers !== Infinity ? T.red : T.ink, fontWeight:600 }}>
+                  {members.length} di {plan.maxUsers === Infinity ? '∞' : plan.maxUsers}
+                </span>
               </div>
             </div>
-          ))}
+
+            <div className="glass-card" style={{ padding:'16px 20px' }}>
+              {indietro.length === 0 ? (
+                <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                  <div style={{ width:36, height:36, borderRadius:99, background:`color-mix(in srgb, ${T.green} 14%, transparent)`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={T.green} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                  </div>
+                  <div>
+                    <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Tutti in pari con le ore</div>
+                    <div style={{ fontSize:13, color:T.muted, marginTop:2 }}>Nessuno è sotto le ore attese a oggi.</div>
+                  </div>
+                </div>
+              ) : (<>
+                <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Indietro con le ore</div>
+                <div style={{ fontSize:13, color:T.muted, marginTop:2, marginBottom:8 }}>Sotto le {formatOre(attese)} attese a oggi</div>
+                {indietro.slice(0, 5).map(({ member:m, stats:st }) => (
+                  <div key={m.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 0', borderTop:`0.5px solid ${T.border}` }}>
+                    <div style={{ width:28, height:28, borderRadius:'50%', background:m.color || avatarColor(m.user_name || ""), flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:600, color:'#fff' }}>{getInitials(m.user_name || m.user_email)}</div>
+                    <span style={{ flex:1, minWidth:0, fontSize:14, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.user_name || m.user_email}</span>
+                    <span style={{ fontSize:13, fontWeight:600, color: st.weeklyHours === 0 ? T.red : T.muted }}>{st.weeklyHours === 0 ? 'nessuna ora' : `manca ${formatOre(attese - st.weeklyHours)}`}</span>
+                  </div>
+                ))}
+              </>)}
+            </div>
+          </aside>
         </div>
 
       ) : (
@@ -428,7 +483,7 @@ export default function TeamPage() {
               const isSel = selectedMember?.id === m.id;
               return (
                 <button key={m.id} onClick={() => isSel ? setSelectedMember(null) : openMember(m)}
-                  style={{ display:'flex', alignItems:'center', gap:10, background:isSel ? T.navyLight : T.surface, border:`0.5px solid ${isSel ? T.navy : T.border}`, borderRadius: T.radiusSm, padding:'12px 12px', cursor:'pointer', textAlign:'left', transition:'all 0.1s' }}
+                  style={{ display:'flex', alignItems:'center', gap:10, background:isSel ? T.navyLight : T.surface, border:`0.5px solid ${isSel ? T.navy : T.border}`, borderRadius:14, padding:'10px 12px', cursor:'pointer', textAlign:'left', transition:'all 0.1s', fontFamily:'var(--font-ui)' }}
                   onMouseEnter={e => { if (!isSel) e.currentTarget.style.background = T.bg; }}
                   onMouseLeave={e => { e.currentTarget.style.background = isSel ? T.navyLight : T.surface; }}
                 >
@@ -436,7 +491,7 @@ export default function TeamPage() {
                     {getInitials(m.user_name || m.user_email)}
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
-                    <div style={{ fontSize:12, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                    <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                       {m.user_name || "Utente"}
                       {m.id === currentMember?.id && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginLeft:6 }}>(tu)</span>}
                     </div>
@@ -444,10 +499,10 @@ export default function TeamPage() {
                   </div>
                   {statsByMember[m.id]?.weeklyHours > 0 && (
                     <div style={{ textAlign:'right', flexShrink:0 }}>
-                      <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.navy, fontWeight:600 }}>
+                      <div style={{ fontSize:13, color:T.navy, fontWeight:650 }}>
                         {formatOre(statsByMember[m.id].weeklyHours)}
                       </div>
-                      <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>sett.</div>
+                      <div style={{ fontSize:11, color:T.muted }}>sett.</div>
                     </div>
                   )}
                   <span style={{ color:T.muted, fontSize:14 }}>{isSel ? '×' : '›'}</span>
@@ -465,7 +520,7 @@ export default function TeamPage() {
             const hasCustom = selectedMember?.custom_permissions && Object.keys(selectedMember.custom_permissions).length > 0;
 
             return (
-              <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'20px 24px', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow }}>
+              <div className="glass-card" style={{ padding:'20px 24px' }}>
 
                 {/* Header membro */}
                 <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:20, paddingBottom:16, borderBottom:`0.5px solid ${T.border}` }}>
@@ -473,8 +528,8 @@ export default function TeamPage() {
                     {getInitials(selectedMember.user_name || selectedMember.user_email)}
                   </div>
                   <div>
-                    <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>{selectedMember.user_name || "Utente"}</div>
-                    <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:2 }}>{selectedMember.user_email}</div>
+                    <div style={{ fontSize:20, fontWeight:700, color:T.ink, letterSpacing:'-0.01em' }}>{selectedMember.user_name || "Utente"}</div>
+                    <div style={{ fontSize:13, color:T.muted, marginTop:2 }}>{selectedMember.user_email}</div>
                   </div>
                 </div>
 
@@ -485,11 +540,11 @@ export default function TeamPage() {
                   <div style={statSt}><div style={statLbl}>Progetti</div><div style={statVal}>{s.projects}</div></div>
                 </div>
                 <div style={{ marginBottom:20 }}>
-                  <div style={{ display:'flex', justifyContent:'space-between', fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:6 }}>
-                    <span>Task completati</span><span>{s.completedTasks}/{s.totalTasks}</span>
+                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, color:T.muted, marginBottom:6 }}>
+                    <span>Task completate</span><span>{s.completedTasks} di {s.totalTasks}</span>
                   </div>
-                  <div style={{ height:2, background:T.border }}>
-                    <div style={{ height:2, background:T.navy, width:`${progress}%`, transition:'width 0.3s' }}/>
+                  <div style={{ height:8, borderRadius:99, background:T.border, overflow:'hidden' }}>
+                    <div style={{ height:'100%', borderRadius:99, background:T.navy, width:`${progress}%`, transition:'width 0.3s' }}/>
                   </div>
                 </div>
 
@@ -497,10 +552,10 @@ export default function TeamPage() {
                 {canSetAlertOfferte && (() => {
                   const on = selectedMember.alert_offerte === true;
                   return (
-                    <div style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 16px', marginBottom:20, background:T.bg, border:`1px solid ${T.border}`, borderRadius:T.radiusSm }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 16px', marginBottom:20, background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:14 }}>
                       <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ fontSize:13, fontWeight:600, color:T.ink }}>Avvisi offerte in attesa</div>
-                        <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:3, lineHeight:1.5 }}>
+                        <div style={{ fontSize:15, fontWeight:600, color:T.ink }}>Avvisi offerte in attesa</div>
+                        <div style={{ fontSize:13, color:T.muted, marginTop:3, lineHeight:1.5 }}>
                           Riceve un avviso quando un'offerta è ancora in attesa dopo 30 e 60 giorni, e la vede in Dashboard.
                         </div>
                       </div>
@@ -528,31 +583,31 @@ export default function TeamPage() {
                   {activeTab === "role" && (
                     <div>
                       {!canEditRoles && (
-                        <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, padding:'8px 12px', background:T.bg, border:`0.5px solid ${T.border}`, marginBottom:16 }}>
+                        <div style={{ fontSize:13, color:T.muted, padding:'10px 14px', background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:12, marginBottom:16 }}>
                           Solo il Titolare o un Partner possono modificare i ruoli.
                         </div>
                       )}
                       {isOwnProfile && (
-                        <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, padding:'8px 12px', background:T.bg, border:`0.5px solid ${T.border}`, marginBottom:16 }}>
+                        <div style={{ fontSize:13, color:T.muted, padding:'10px 14px', background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:12, marginBottom:16 }}>
                           Non puoi modificare il tuo stesso ruolo.
                         </div>
                       )}
-                      <GlidePills style={{ display:'flex', flexDirection:'column', gap:6 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 1px ${T.navy}`, borderRadius: T.radiusSm }}>
+                      <GlidePills style={{ display:'flex', flexDirection:'column', gap:6 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 1.5px ${T.navy}`, borderRadius: 14 }}>
                         {ROLE_OPTIONS.map(role => {
                           const isSel = editRole === role;
                           const canClick = canEditRoles && !isOwnProfile;
                           const perms = PERM_SUMMARY[role] || [];
                           return (
                             <button key={role} data-glide-active={isSel} onClick={() => canClick && setEditRole(role)}
-                              style={{ padding:'10px 12px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, cursor:canClick ? 'pointer' : 'not-allowed', textAlign:'left', opacity:canEditRoles ? 1 : 0.6 }}>
+                              style={{ padding:'12px 14px', border:`0.5px solid ${T.border}`, borderRadius:14, background:T.surface, cursor:canClick ? 'pointer' : 'not-allowed', textAlign:'left', opacity:canEditRoles ? 1 : 0.6, fontFamily:'var(--font-ui)' }}>
                               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
-                                <span style={{ fontSize:12, fontWeight:600, color:isSel ? T.navy : T.ink }}>{ROLE_LABELS[role]}</span>
+                                <span style={{ fontSize:15, fontWeight:650, color:isSel ? T.navy : T.ink }}>{ROLE_LABELS[role]}</span>
                                 {isSel && <span style={{ color:T.navy, fontSize:12 }}>✓</span>}
                               </div>
-                              <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:6 }}>{ROLE_DESCRIPTIONS[role]}</div>
+                              <div style={{ fontSize:13, color:T.muted, marginBottom:8 }}>{ROLE_DESCRIPTIONS[role]}</div>
                               <div style={{ display:'flex', flexWrap:'wrap', gap:4 }}>
                                 {perms.map(p => (
-                                  <span key={p} style={{ fontFamily:"var(--font-label)", fontSize:10, color:isSel ? T.navy : T.muted, background:isSel ? '#dbeafe' : T.bg, padding:'1px 6px' }}>{p}</span>
+                                  <span key={p} style={{ fontSize:12, color:isSel ? T.navy : T.muted, background:isSel ? `color-mix(in srgb, ${T.navy} 10%, transparent)` : T.bg, padding:'2px 8px', borderRadius:99 }}>{p}</span>
                                 ))}
                               </div>
                             </button>
@@ -563,7 +618,7 @@ export default function TeamPage() {
                         <div style={{ marginTop:16, display:'flex', justifyContent:'space-between', alignItems:'center', gap:8 }}>
                           {!confirmRemove ? (
                             <button onClick={() => setConfirmRemove(true)}
-                              style={{ background:'transparent', color:'#ff453a', border:'0.5px solid #ff453a', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>
+                              style={{ background:'transparent', color:'#ff453a', border:'0.5px solid #ff453a', fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 16px', cursor:'pointer' }}>
                               Elimina utente
                             </button>
                           ) : (
@@ -577,7 +632,7 @@ export default function TeamPage() {
                               <div style={{ display:'flex', gap:6 }}>
                                 <HoldButton busy={removing} onConfirm={handleRemoveUser} style={{ fontSize: 10 }}>Sì, elimina</HoldButton>
                                 <button onClick={() => setConfirmRemove(false)}
-                                  style={{ background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>
+                                  style={{ background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 16px', cursor:'pointer' }}>
                                   Annulla
                                 </button>
                               </div>
@@ -585,7 +640,7 @@ export default function TeamPage() {
                           )}
                           {!confirmRemove && (
                             <button onClick={handleSaveRole} disabled={saving || editRole === selectedMember.role_internal}
-                              style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving || editRole === selectedMember.role_internal ? 'not-allowed' : 'pointer', opacity:saving || editRole === selectedMember.role_internal ? 0.5 : 1 }}>
+                              style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 20px', cursor:saving || editRole === selectedMember.role_internal ? 'not-allowed' : 'pointer', opacity:saving || editRole === selectedMember.role_internal ? 0.5 : 1 }}>
                               <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva ruolo</ProgressLabel>
                             </button>
                           )}
@@ -598,19 +653,19 @@ export default function TeamPage() {
                   {activeTab === "perms" && (
                     <div>
                       {(!canEditRoles || isOwnProfile) && (
-                        <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, padding:'8px 12px', background:T.bg, border:`0.5px solid ${T.border}`, marginBottom:16 }}>
+                        <div style={{ fontSize:13, color:T.muted, padding:'10px 14px', background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:12, marginBottom:16 }}>
                           {!canEditRoles ? "Solo il Titolare o un Partner possono modificare i permessi." : "Non puoi modificare i tuoi stessi permessi."}
                         </div>
                       )}
-                      <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginBottom:16, padding:'8px 12px', background:T.bg, border:`0.5px solid ${T.border}`, lineHeight:1.7 }}>
+                      <div style={{ fontSize:13, color:T.muted, marginBottom:16, padding:'10px 14px', background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:12, lineHeight:1.6 }}>
                         Base: <span style={{ color:T.navy, fontWeight:600 }}>{ROLE_LABELS[editRole]}</span>
                         {hasCustom && <span style={{ marginLeft:8, color:'#b45309' }}>· permessi personalizzati attivi</span>}
                         <br/>Le modifiche sovrascrivono i permessi del ruolo.
                       </div>
                       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
                         {PERMISSION_SECTIONS.map(section => (
-                          <div key={section.label} style={{ border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.bg }}>
-                            <div style={{ padding:'6px 12px', borderBottom:`0.5px solid ${T.border}`, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.15em', textTransform:'uppercase', color:T.muted }}>
+                          <div key={section.label} style={{ border:`0.5px solid ${T.border}`, borderRadius:14, background:T.bg, overflow:'hidden' }}>
+                            <div style={{ padding:'10px 14px', borderBottom:`0.5px solid ${T.border}`, fontSize:13, fontWeight:650, color:T.ink }}>
                               {section.label}
                             </div>
                             {section.perms.map((perm, i) => {
@@ -618,9 +673,9 @@ export default function TeamPage() {
                               const isOverride = editPerms[perm.key] !== undefined && editPerms[perm.key] !== base[perm.key];
                               const canEdit = canEditRoles && !isOwnProfile;
                               return (
-                                <div key={perm.key} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 12px', borderTop:i > 0 ? `0.5px solid ${T.border}` : 'none', background:isOverride ? (val ? 'rgba(16,185,129,0.04)' : 'rgba(255,69,58,0.04)') : 'transparent' }}>
+                                <div key={perm.key} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', borderTop:i > 0 ? `0.5px solid ${T.border}` : 'none', background:isOverride ? (val ? 'rgba(16,185,129,0.04)' : 'rgba(255,69,58,0.04)') : 'transparent' }}>
                                   <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                                    <span style={{ fontSize:12, color:T.ink }}>{perm.label}</span>
+                                    <span style={{ fontSize:14, color:T.ink }}>{perm.label}</span>
                                     {isOverride && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:'#b45309', letterSpacing:'0.1em', textTransform:'uppercase' }}>modificato</span>}
                                   </div>
                                   <button onClick={() => { if (!canEdit) return; setEditPerms(prev => ({ ...prev, [perm.key]:!effective[perm.key] })); }}
@@ -644,12 +699,12 @@ export default function TeamPage() {
                               setSelectedMember(p => ({ ...p, custom_permissions:null }));
                               setEditPerms({});
                               setSaving(false);
-                            }} style={{ background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>
+                            }} style={{ background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 16px', cursor:'pointer' }}>
                               Ripristina defaults
                             </button>
                           )}
                           <button onClick={handleSavePerms} disabled={saving}
-                            style={{ marginLeft:'auto', background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving ? 'not-allowed' : 'pointer', opacity:saving ? 0.5 : 1 }}>
+                            style={{ marginLeft:'auto', background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 20px', cursor:saving ? 'not-allowed' : 'pointer', opacity:saving ? 0.5 : 1 }}>
                             <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva permessi</ProgressLabel>
                           </button>
                         </div>
@@ -681,7 +736,7 @@ export default function TeamPage() {
                       </div>
                       <div style={{ display:'flex', justifyContent:'flex-end', paddingTop:4 }}>
                         <button onClick={handleSaveProfilo} disabled={saving}
-                          style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving ? 'not-allowed' : 'pointer', opacity:saving ? 0.5 : 1, borderRadius:T.radiusSm }}>
+                          style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 20px', cursor:saving ? 'not-allowed' : 'pointer', opacity:saving ? 0.5 : 1, borderRadius:T.radiusSm }}>
                           <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva profilo</ProgressLabel>
                         </button>
                       </div>
@@ -711,7 +766,7 @@ export default function TeamPage() {
                       </div>
                       <div style={{ display:'flex', justifyContent:'flex-end' }}>
                         <button onClick={handleSaveColor} disabled={saving || editColor === selectedMember.color}
-                          style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving || editColor === selectedMember.color ? 'not-allowed' : 'pointer', opacity:saving || editColor === selectedMember.color ? 0.5 : 1 }}>
+                          style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, borderRadius:99, padding:'10px 20px', cursor:saving || editColor === selectedMember.color ? 'not-allowed' : 'pointer', opacity:saving || editColor === selectedMember.color ? 0.5 : 1 }}>
                           <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva colore</ProgressLabel>
                         </button>
                       </div>

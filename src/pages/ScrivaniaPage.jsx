@@ -561,8 +561,8 @@ export default function ScrivaniaPage() {
   const frase = (() => {
     if (activeTasks.length === 0) return completedToday.length ? `Hai chiuso tutto: ${completedToday.length} task fatte oggi.` : 'Nessuna task aperta. Scrivania libera.';
     const parti = [];
-    if (nOggi) parti.push(`${nOggi} ${nOggi === 1 ? 'task' : 'task'} per oggi`);
-    if (nRitardo) parti.push(`${nRitardo} in ritardo`);
+    if (nOggi) parti.push(`${nOggi} task per oggi`);
+    if (nRitardo) parti.push(nOggi ? `${nRitardo} in ritardo` : `${nRitardo} task in ritardo`);
     if (!parti.length) parti.push(`${activeTasks.length} task aperte, niente in scadenza oggi`);
     if (completedToday.length) parti.push(`${completedToday.length} già fatte`);
     return parti.join(', ').replace(/^./, c => c.toUpperCase()) + '.';
@@ -625,7 +625,7 @@ export default function ScrivaniaPage() {
         </button>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1.25fr) minmax(0, 1fr)', gap: 20, alignItems:'start' }}>
+      <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 20, alignItems:'start' }}>
 
         {/* ── COLONNA TASK ── */}
         <div style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
@@ -679,7 +679,7 @@ export default function ScrivaniaPage() {
 
         {/* ── COLONNA NOTE ── */}
         <div style={{ display:'flex', flexDirection:'column', gap:10, minWidth:0 }}>
-          <div style={{ display:'flex', alignItems:'baseline', gap:8, margin:'0 4px' }}>
+          <div style={{ display: isMobile ? 'flex' : 'none', alignItems:'baseline', gap:8, margin:'0 4px' }}>
             <span style={{ fontSize:15, fontWeight:650, color:T.ink }}>Note</span>
             <span style={{ fontSize:13, color:T.muted }}>{notes.length}</span>
           </div>

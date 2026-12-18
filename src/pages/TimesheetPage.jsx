@@ -221,9 +221,9 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
   const mono = { fontFamily: "var(--font-ui)" };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', padding: 0, height: '100%', boxSizing: 'border-box', overflow: 'hidden' }}>
       {/* controlli */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '14px 16px 10px' }}>
         <SlidingTabs
           tabs={[{ key: 'settimana', label: 'Sett.' }, { key: 'mese', label: 'Mese' }]}
           active={mode}
@@ -238,15 +238,15 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
       </div>
 
       {/* tabella */}
-      <div className="glass-card" style={{ overflowX: 'auto', padding: 0 }}>
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', flex: 1 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: mode === 'settimana' ? 500 : 400 }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${T.ink10}` }}>
-              <th style={{ padding: '10px 16px', textAlign: 'left', ...mono, fontSize: 13,  color: T.muted, fontWeight: 400, width: isMobile ? 90 : 160 }}>
+              <th style={{ padding: '10px 16px', textAlign: 'left', ...mono, fontSize: 13,  color: T.muted, fontWeight: 400, width: isMobile ? 90 : 120 }}>
                 Progetto
               </th>
               {columns.map((col, ci) => (
-                <th key={col.key} style={{ padding: '10px 8px', textAlign: 'center', ...mono, fontSize: 13, color: col.isToday ? T.navy : col.isWeekend ? T.muted : T.ink, fontWeight: col.isToday ? 700 : 400, background: col.isWeekend ? T.bg : 'transparent', minWidth: 48 }}>
+                <th key={col.key} style={{ padding: '10px 4px', textAlign: 'center', ...mono, fontSize: 13, color: col.isToday ? T.navy : col.isWeekend ? T.muted : T.ink, fontWeight: col.isToday ? 700 : 400, background: col.isWeekend ? T.bg : 'transparent', minWidth: 38 }}>
                   <div>{col.label}</div>
                   {col.sub !== undefined && <div style={{ fontSize: 10, color: col.isToday ? T.navy : T.muted, marginTop: 1 }}>{col.sub}</div>}
                 </th>
@@ -274,7 +274,7 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
                 {columns.map(col => {
                   const val = col.getVal(row.byDay);
                   return (
-                    <td key={col.key} style={{ padding: '10px 8px', textAlign: 'center', background: col.isWeekend ? T.bg : 'transparent' }}>
+                    <td key={col.key} style={{ padding: '10px 4px', textAlign: 'center', background: col.isWeekend ? T.bg : 'transparent' }}>
                       {val > 0
                         ? <span style={{ display: 'inline-flex', minWidth: 32, height: 22, background: `${row.color}20`, borderRadius: 5, ...mono, fontSize: 12, color: row.color, fontWeight: 700, alignItems: 'center', justifyContent: 'center', padding: '0 6px' }}>{formatOre(val)}h</span>
                         : <span style={{ ...mono, fontSize: 12, color: 'rgba(14,14,13,0.18)' }}>—</span>
@@ -295,7 +295,7 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
               <tr style={{ borderTop: `1px solid ${T.ink10}`, background: T.bg }}>
                 <td style={{ padding: '8px 16px', ...mono, fontSize: 13,  color: T.muted }}>Totale</td>
                 {totalByCol.map((tot, ci) => (
-                  <td key={columns[ci].key} style={{ padding: '8px 8px', textAlign: 'center', background: columns[ci].isWeekend ? T.bg : 'transparent' }}>
+                  <td key={columns[ci].key} style={{ padding: '8px 4px', textAlign: 'center', background: columns[ci].isWeekend ? T.bg : 'transparent' }}>
                     {tot > 0
                       ? <span style={{ ...mono, fontSize: 12, fontWeight: 700, color: T.navy }}>{formatOre(tot)}h</span>
                       : <span style={{ ...mono, fontSize: 12, color: 'rgba(14,14,13,0.18)' }}>—</span>
@@ -520,7 +520,7 @@ export default function TimesheetPage() {
       </div>
 
       {/* Layout a due colonne */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) minmax(0,1fr)', gap: 16, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,0.85fr) minmax(0,1.15fr)', gap: 16, alignItems: isMobile ? 'start' : 'stretch' }}>
 
         {/* ── COLONNA SINISTRA: il giorno scelto ── */}
         <div className="glass-card" style={{ padding: isMobile ? 16 : 20, display: 'flex', flexDirection: 'column', gap: 16, overflow: 'visible' }}>
@@ -611,10 +611,8 @@ export default function TimesheetPage() {
         </div>{/* fine colonna sinistra */}
 
         {/* ── COLONNA DESTRA: visualizza ore ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            <VistaTeam studioId={studioId} projects={projects} currentMemberId={currentMember?.id} refreshKey={teamRefreshKey} />
-          </div>
+        <div style={{ minWidth: 0 }}>
+          <VistaTeam studioId={studioId} projects={projects} currentMemberId={currentMember?.id} refreshKey={teamRefreshKey} />
         </div>
 
       </div>{/* fine grid */}
