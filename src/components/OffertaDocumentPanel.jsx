@@ -3,6 +3,7 @@ import Toggle from "./Toggle";
 import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
+import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 import { useToast } from "../contexts/ToastContext";
 import { useEscKey } from "../hooks/useEscKey";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
@@ -556,10 +557,10 @@ export default function OffertaDocumentPanel({
         {/* Testata */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 28px 16px", borderBottom: `0.5px solid ${T.border}` }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 4 }}>{isCreate ? "Nuova offerta" : "Documento offerta"}</div>
+            {!isCreate && <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 4 }}>Documento offerta</div>}
             <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {isCreate
-                ? (ana.nome_offerta || "Crea offerta dal documento")
+                ? <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em" }}>Nuova offerta</span>
                 : `${numeroEdit.trim() || offerta?.numero_offerta} — ${nomeEdit.trim() || offerta?.nome_offerta}`}
             </div>
           </div>
@@ -576,46 +577,48 @@ export default function OffertaDocumentPanel({
         {/* Corpo scrollabile */}
         <div style={{ flex: 1, overflowY: "auto", padding: "20px 28px" }}>
 
-          {/* Anagrafica offerta — solo in creazione */}
+          {/* Anagrafica offerta — solo in creazione, stile "nuovo evento" */}
           {isCreate && (
-            <div style={{ ...cardSt, border: `1px solid ${T.navy}` }}>
-              <div style={{ ...labelSt, marginBottom: 12, color: T.navy }}>Dati offerta</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <div style={labelSt}>N° Offerta</div>
-                  <input value={ana.numero_offerta} onChange={e => setAna(p => ({ ...p, numero_offerta: e.target.value }))} placeholder="OFF.001" style={inputSt} />
-                </div>
-                <div>
-                  <div style={labelSt}>Data offerta</div>
-                  <input type="date" value={ana.data_offerta} onChange={e => setAna(p => ({ ...p, data_offerta: e.target.value }))} style={inputSt} />
-                </div>
-                <div style={{ gridColumn: "span 2" }}>
-                  <div style={labelSt}>Nome offerta *</div>
-                  <input value={ana.nome_offerta} onChange={e => setAna(p => ({ ...p, nome_offerta: e.target.value }))} autoFocus placeholder="Es. Ristrutturazione appartamento" style={inputSt} />
-                </div>
-                <div style={{ gridColumn: "span 2", position: "relative" }}>
-                  <div style={labelSt}>Cliente *</div>
-                  <input value={ana.cliente} autoComplete="off" style={inputSt}
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 20 }}>
+              <input value={ana.nome_offerta} onChange={e => setAna(p => ({ ...p, nome_offerta: e.target.value }))} autoFocus
+                placeholder="Nome dell'offerta" aria-label="Nome offerta"
+                style={inputPiatto(T, { fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", padding: "4px 4px" })} />
+              <FormGroup>
+                <FormRow icon="cliente">
+                  <input value={ana.cliente} autoComplete="off" placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)}
                     onChange={e => onClienteChange(e.target.value)}
                     onBlur={() => setTimeout(() => setClientSuggestions([]), 150)} />
                   {clientSuggestions.length > 0 && (
-                    <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
+                    <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 48, right: 12, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
                       {clientSuggestions.map(c => (
                         <button key={c.id} type="button" onMouseDown={() => { onClienteChange(c.full_name); setClientSuggestions([]); }}
-                          style={{ display: "block", width: "100%", padding: "10px 12px", textAlign: "left", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink, fontFamily: "var(--font-ui)" }}>
+                          style={{ display: "block", width: "100%", padding: "10px 14px", textAlign: "left", background: "none", border: "none", cursor: "pointer", fontSize: 14, color: T.ink, fontFamily: "var(--font-ui)" }}>
                           {c.full_name}
                         </button>
                       ))}
                     </div>
                   )}
-                </div>
-                <div style={{ gridColumn: "span 2" }}>
-                  <div style={labelSt}>Note</div>
-                  <input value={ana.note} onChange={e => setAna(p => ({ ...p, note: e.target.value }))} placeholder="Note aggiuntive…" style={inputSt} />
-                </div>
-              </div>
-              <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 12, lineHeight: 1.5 }}>
-                Le sezioni attive qui sotto diventano le voci dell'offerta. Compila prezzi e testi, poi premi <b>Crea offerta</b>. Dopo potrai collegare un progetto.
+                </FormRow>
+                <FormRow icon="numero">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ fontSize: 15, color: T.ink }}>N° offerta</span>
+                    <input value={ana.numero_offerta} onChange={e => setAna(p => ({ ...p, numero_offerta: e.target.value }))} placeholder="OFF.001" aria-label="Numero offerta"
+                      style={inputPiatto(T, { width: 160, textAlign: "right", fontFamily: "var(--font-label)", fontSize: 14 })} />
+                  </div>
+                </FormRow>
+                <FormRow icon="data">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ fontSize: 15, color: T.ink }}>Data offerta</span>
+                    <input type="date" value={ana.data_offerta} onChange={e => setAna(p => ({ ...p, data_offerta: e.target.value }))} aria-label="Data offerta"
+                      style={inputPiatto(T, { width: "auto", textAlign: "right" })} />
+                  </div>
+                </FormRow>
+                <FormRow icon="note" last>
+                  <input value={ana.note} onChange={e => setAna(p => ({ ...p, note: e.target.value }))} placeholder="Aggiungi una nota" aria-label="Note" style={inputPiatto(T)} />
+                </FormRow>
+              </FormGroup>
+              <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.5, margin: "0 4px" }}>
+                Qui sotto scegli le prestazioni e compili prezzi e testi. Poi premi <b>Crea offerta</b>; il progetto si collega dopo.
               </div>
             </div>
           )}

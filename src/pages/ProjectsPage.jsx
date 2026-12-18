@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import ProgressLabel from "../components/ProgressLabel";
 import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
@@ -303,29 +304,6 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
 
 // ── FORM PROGETTO (riutilizzato per nuovo e modifica) ─────────────
 // Riga del modulo stile "nuovo evento" di Calendar: icona a sinistra, contenuto a destra
-const FORM_ICONS = {
-  cliente: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
-  indirizzo: "M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z M12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
-  data: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
-  gantt: "M4 6h16M4 10h10M4 14h12M4 18h8",
-  team: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
-  servizi: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
-};
-function FormRow({ icon, children, last, alignTop }) {
-  const { T } = useTheme();
-  return (
-    <div style={{ display: 'flex', alignItems: alignTop ? 'flex-start' : 'center', gap: 14, padding: '12px 16px', borderBottom: last ? 'none' : `0.5px solid ${T.border}`, position: 'relative' }}>
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: alignTop ? 2 : 0 }}><path d={FORM_ICONS[icon]} /></svg>
-      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
-    </div>
-  );
-}
-function FormGroup({ children }) {
-  const { T } = useTheme();
-  return <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: 'visible' }}>{children}</div>;
-}
-const inputPiatto = (T, extra = {}) => ({ width: '100%', boxSizing: 'border-box', border: 'none', background: 'transparent', outline: 'none', fontSize: 15, color: T.ink, padding: '2px 0', ...extra });
-
 export function ProjectForm({ data, onChange, teamMembers, serviceTemplates, globalContacts, currentMemberId, isEdit = false, onToggleMember, onToggleService, clientSuggestions, onSelectClient, onGanttChange }) {
   const { T } = useTheme();
   const { isPro, isStudio } = usePlan();

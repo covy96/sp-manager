@@ -15,6 +15,7 @@ import OffertaDocumentPanel from "../components/OffertaDocumentPanel";
 import { duplicaOfferta, proponiNumeroNuovaOfferta } from "../lib/offertaDuplica";
 import { rateCommessaDaPagamento } from "../lib/offertaTemplate";
 import { ordinaOfferte } from "../lib/offertaModel";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import SlidingTabs from "../components/SlidingTabs";
 import { conferma } from "../lib/conferma";
 
@@ -42,7 +43,7 @@ export default function OffertePage() {
   const navigate  = useNavigate();
   const showToast = useToast();
   const { studioId, studio } = useStudio();
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const isMobile = useIsMobile();
   const perms = usePermissions();
   const canManage = !!perms.canManageOfferte;
@@ -758,31 +759,31 @@ export default function OffertePage() {
       {/* Popup scelta tipo creazione */}
       {choiceOpen && (
         <div className="asm-modal-bg" style={{ position:'fixed', inset:0, zIndex:65, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-          <div className="asm-modal-content" style={{ width:'100%', maxWidth:540, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:T.radiusLg, padding:28 }}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-              <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Nuova offerta</div>
+          <div className="asm-modal-content" style={{ width:'100%', maxWidth:480, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:24, padding:24 }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+              <div style={{ fontSize:20, fontWeight:700, letterSpacing:'-0.02em', color:T.ink }}>Nuova offerta</div>
               <button onClick={()=>setChoiceOpen(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
             </div>
-            <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:20 }}>Come vuoi procedere?</div>
-            <div style={{ display:'grid', gridTemplateColumns:isMobile?'1fr':'1fr 1fr', gap:12 }}>
-              {/* Opzione 1: crea dal documento */}
-              <button onClick={()=>{ setChoiceOpen(false); setDocCreateOpen(true); }} className="asm-card"
-                style={{ textAlign:'left', display:'flex', flexDirection:'column', gap:8, padding:'20px 20px', background:T.surface, border:`1px solid ${T.navy}`, borderRadius:T.radius, cursor:'pointer' }}>
-                <div style={{ fontSize:22 }}>📄</div>
-                <div style={{ fontSize:14, fontWeight:600, color:T.navy }}>Crea offerta</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, lineHeight:1.6 }}>
-                  Compila il documento completo (sezioni, prezzi, testi). Le sezioni diventano le voci dell'offerta e puoi generare PDF/Word.
-                </div>
-              </button>
-              {/* Opzione 2: inserimento rapido */}
-              <button onClick={()=>{ setChoiceOpen(false); setModalOpen(true); }} className="asm-card"
-                style={{ textAlign:'left', display:'flex', flexDirection:'column', gap:8, padding:'20px 20px', background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.radius, cursor:'pointer' }}>
-                <div style={{ fontSize:22 }}>⚡</div>
-                <div style={{ fontSize:14, fontWeight:600, color:T.ink }}>Inserisci offerta</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, lineHeight:1.6 }}>
-                  Inserimento rapido: nome, cliente, voci e prezzi a mano. Come oggi.
-                </div>
-              </button>
+            <div style={{ fontSize:14, color:T.muted, marginBottom:18 }}>Come vuoi procedere?</div>
+            <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+              {[
+                { k:'doc', titolo:'Crea dal documento', sotto:'Sezioni, prezzi e testi già pronti. Genera il PDF/Word da inviare.', tag:'Consigliato', icona:'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', col:T.navy, f:()=>{ setChoiceOpen(false); setDocCreateOpen(true); } },
+                { k:'rapida', titolo:'Inserimento rapido', sotto:'Solo nome, cliente e importi, per un\'offerta già fatta fuori da ASM.', icona:'M13 10V3L4 14h7v7l9-11h-7z', col:'#b45309', f:()=>{ setChoiceOpen(false); setModalOpen(true); } },
+              ].map(o => (
+                <button key={o.k} onClick={o.f} className="glass-row"
+                  style={{ display:'flex', alignItems:'center', gap:14, textAlign:'left', padding:'16px', background:T.inputBg, border:`1px solid ${T.border}`, borderRadius:16, cursor:'pointer', fontFamily:'var(--font-ui)' }}>
+                  <span style={{ width:42, height:42, borderRadius:12, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background:`color-mix(in srgb, ${o.col} 12%, transparent)` }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={o.col} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={o.icona} /></svg>
+                  </span>
+                  <span style={{ flex:1, minWidth:0 }}>
+                    <span style={{ display:'flex', alignItems:'center', gap:8, fontSize:15, fontWeight:650, color:T.ink }}>{o.titolo}
+                      {o.tag && <span style={{ fontSize:11, fontWeight:600, color:T.navy, background:T.navyLight, borderRadius:99, padding:'2px 8px' }}>{o.tag}</span>}
+                    </span>
+                    <span style={{ display:'block', fontSize:13, color:T.muted, marginTop:3, lineHeight:1.45 }}>{o.sotto}</span>
+                  </span>
+                  <span style={{ color:T.muted, fontSize:18 }}>›</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -884,64 +885,67 @@ export default function OffertePage() {
       {/* Modal nuova offerta */}
       {modalOpen && (
         <div className="asm-modal-bg" style={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-          <div className="asm-modal-content" style={{ width:'100%', maxWidth:560, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:T.radiusLg, padding:28, maxHeight:'90vh', overflowY:'auto' }}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
-              <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Nuova offerta</div>
+          <div className="asm-modal-content" style={{ width:'100%', maxWidth:560, background: isDark ? T.glassBg : '#F2F3F7', backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:24, padding:24, maxHeight:'90vh', overflowY:'auto' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+              <div style={{ fontSize:13, fontWeight:600, color:T.muted }}>Inserimento rapido</div>
               <button onClick={()=>setModalOpen(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
             </div>
 
             <form onSubmit={handleSave} style={{ display:'flex', flexDirection:'column', gap:16 }}>
+              <input type="text" value={form.nome_offerta} onChange={e=>setForm(p=>({...p,nome_offerta:e.target.value}))} required autoFocus placeholder="Nome dell'offerta" aria-label="Nome offerta"
+                style={inputPiatto(T, { fontSize:24, fontWeight:700, letterSpacing:'-0.02em', padding:'4px 4px' })} />
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-                <div>
-                  <label style={labelSt}>N° Offerta</label>
-                  <input type="text" value={form.numero_offerta} onChange={e=>setForm(p=>({...p,numero_offerta:e.target.value}))} placeholder="OFF.001" style={inputSt}/>
-                </div>
-                <div>
-                  <label style={labelSt}>Data offerta</label>
-                  <input type="date" value={form.data_offerta} onChange={e=>setForm(p=>({...p,data_offerta:e.target.value}))} style={inputSt}/>
-                </div>
                 <div style={{ gridColumn:'span 2' }}>
-                  <label style={labelSt}>Nome offerta *</label>
-                  <input type="text" value={form.nome_offerta} onChange={e=>setForm(p=>({...p,nome_offerta:e.target.value}))} required autoFocus placeholder="Es. Ristrutturazione appartamento" style={inputSt}/>
-                </div>
-                <div style={{ gridColumn:'span 2', position:'relative' }}>
-                  <label style={labelSt}>Cliente *</label>
-                  <input type="text" value={form.cliente} autoComplete="off" required style={inputSt}
-                    onChange={e => {
-                      const val = e.target.value;
-                      setForm(p=>({...p, cliente: val}));
-                      const q = val.trim().toLowerCase();
-                      setClientSuggestions(q.length >= 2
-                        ? globalContacts.filter(c=>(c.full_name||'').toLowerCase().includes(q)).slice(0,8)
-                        : []);
-                    }}
-                    onBlur={() => setTimeout(()=>setClientSuggestions([]), 150)}
-                  />
-                  {clientSuggestions.length > 0 && (
-                    <div className="asm-menu asm-menu-t" style={{ position:'absolute', left:0, right:0, top:'100%', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, boxShadow:T.shadowMd, zIndex:50, maxHeight:200, overflowY:'auto' }}>
-                      {clientSuggestions.map(c => (
-                        <button key={c.id} type="button" onMouseDown={() => { setForm(p=>({...p,cliente:c.full_name})); setClientSuggestions([]); }}
-                          style={{ display:'block', width:'100%', padding:'10px 12px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontSize:13, color:T.ink, fontFamily:"var(--font-ui)" }}>
-                          {c.full_name}
-                        </button>
-                      ))}
+                <FormGroup>
+                  <FormRow icon="cliente">
+                    <input type="text" value={form.cliente} autoComplete="off" required placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setForm(p=>({...p, cliente: val}));
+                        const q = val.trim().toLowerCase();
+                        setClientSuggestions(q.length >= 2
+                          ? globalContacts.filter(c=>(c.full_name||'').toLowerCase().includes(q)).slice(0,8)
+                          : []);
+                      }}
+                      onBlur={() => setTimeout(()=>setClientSuggestions([]), 150)}
+                    />
+                    {clientSuggestions.length > 0 && (
+                      <div className="asm-menu asm-menu-t" style={{ position:'absolute', left:48, right:12, top:'100%', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, boxShadow:T.shadowMd, zIndex:50, maxHeight:200, overflowY:'auto' }}>
+                        {clientSuggestions.map(c => (
+                          <button key={c.id} type="button" onMouseDown={() => { setForm(p=>({...p,cliente:c.full_name})); setClientSuggestions([]); }}
+                            style={{ display:'block', width:'100%', padding:'10px 14px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontSize:14, color:T.ink, fontFamily:"var(--font-ui)" }}>
+                            {c.full_name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </FormRow>
+                  <FormRow icon="numero">
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+                      <span style={{ fontSize:15, color:T.ink }}>N° offerta</span>
+                      <input type="text" value={form.numero_offerta} onChange={e=>setForm(p=>({...p,numero_offerta:e.target.value}))} placeholder="OFF.001" aria-label="Numero offerta"
+                        style={inputPiatto(T, { width:160, textAlign:'right', fontFamily:'var(--font-label)', fontSize:14 })}/>
                     </div>
-                  )}
-                </div>
-                <div style={{ gridColumn:'span 2' }}>
-                  <label style={labelSt}>Progetto</label>
-                  <select value={form.project_id} onChange={e=>setForm(p=>({...p,project_id:e.target.value}))} style={{...inputSt,cursor:'pointer'}}>
-                    <option value="">— Nessun progetto —</option>
-                    {progetti.map(p=><option key={p.id} value={p.id}>{p.name} — {p.client}</option>)}
-                  </select>
-                </div>
-                {/* Toggle crea progetto */}
-                <div style={{ gridColumn:'span 2', display:'flex', alignItems:'center', gap:10 }}>
-                  <Toggle size="sm" id="creaProgetto" checked={form.creaProgetto||false}
-                    onChange={v=>setForm(p=>({...p,creaProgetto:v, project_id:''}))}/>
-                  <label htmlFor="creaProgetto" style={{ ...mono, fontSize:11, color:T.ink, cursor:'pointer' }}>
-                    Crea nuovo progetto per questa offerta
-                  </label>
+                  </FormRow>
+                  <FormRow icon="data">
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+                      <span style={{ fontSize:15, color:T.ink }}>Data offerta</span>
+                      <input type="date" value={form.data_offerta} onChange={e=>setForm(p=>({...p,data_offerta:e.target.value}))} aria-label="Data offerta" style={inputPiatto(T, { width:'auto', textAlign:'right' })}/>
+                    </div>
+                  </FormRow>
+                  <FormRow icon="progetto" last={!!form.creaProgetto}>
+                    <select value={form.project_id} disabled={!!form.creaProgetto} onChange={e=>setForm(p=>({...p,project_id:e.target.value}))} aria-label="Progetto" style={inputPiatto(T, { cursor:'pointer', color: form.project_id ? T.ink : T.muted, opacity: form.creaProgetto ? 0.5 : 1 })}>
+                      <option value="">Collega a un progetto (facoltativo)</option>
+                      {progetti.map(p=><option key={p.id} value={p.id}>{p.name} — {p.client}</option>)}
+                    </select>
+                  </FormRow>
+                  <FormRow icon="gantt" last>
+                    <label htmlFor="creaProgetto" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, cursor:'pointer' }}>
+                      <span style={{ fontSize:15, color:T.ink }}>Crea un nuovo progetto</span>
+                      <Toggle size="sm" id="creaProgetto" checked={form.creaProgetto||false} onChange={v=>setForm(p=>({...p,creaProgetto:v, project_id:''}))}/>
+                    </label>
+                  </FormRow>
+                </FormGroup>
                 </div>
                 {form.creaProgetto && (
                   <div style={{ gridColumn:'span 2', display:'flex', flexDirection:'column', gap:10, padding:'16px', background:T.surface2, border:`1px solid ${T.border}` }}>
