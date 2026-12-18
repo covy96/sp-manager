@@ -111,7 +111,7 @@ function CheckRow({ checked, onChange, disabled, label, avatar, dim }) {
 
 // ── MODAL WRAPPER ────────────────────────────────────────────────
 function Modal({ open, onClose, title, subtitle, children, width = 520 }) {
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   if (!open) return null;
   return (
     <div style={{
@@ -121,8 +121,8 @@ function Modal({ open, onClose, title, subtitle, children, width = 520 }) {
     }}>
       <div style={{
         width: '100%', maxWidth: width,
-        background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
-        border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, padding: 28,
+        background: isDark ? T.glassBg : '#F2F3F7', backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
+        border: `1px solid ${T.glassBorder}`, borderRadius: 24, padding: 24,
         maxHeight: '90vh', overflowY: 'auto', boxShadow: T.shadowLg,
       }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
@@ -236,7 +236,7 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
 
         {/* Parte alta: nome + cliente + indirizzo (cresce) */}
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em', paddingRight: 24, marginBottom: 4 }}>
+          <div style={{ fontSize: 16, fontWeight: 650, color: T.ink, letterSpacing: '-0.015em', paddingRight: 24, marginBottom: 4 }}>
             {project.name || "Progetto senza nome"}
           </div>
           <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.05em', marginBottom: 4 }}>
@@ -263,8 +263,8 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
 
           {/* Progress bar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <div style={{ flex: 1, height: 2, background: T.border }}>
-              <div style={{ height: 2, background: T.navy, width: `${progress}%`, transition: 'width 0.3s' }} />
+            <div style={{ flex: 1, height: 6, background: T.border, borderRadius: 99, overflow: 'hidden' }}>
+              <div style={{ height: '100%', background: progress === 100 ? T.green : T.navy, width: `${progress}%`, borderRadius: 99, transition: 'width 0.3s' }} />
             </div>
             <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{progress}%</span>
           </div>
@@ -302,88 +302,108 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
 }
 
 // ── FORM PROGETTO (riutilizzato per nuovo e modifica) ─────────────
+// Riga del modulo stile "nuovo evento" di Calendar: icona a sinistra, contenuto a destra
+const FORM_ICONS = {
+  cliente: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
+  indirizzo: "M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z M12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
+  data: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
+  gantt: "M4 6h16M4 10h10M4 14h12M4 18h8",
+  team: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
+  servizi: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
+};
+function FormRow({ icon, children, last, alignTop }) {
+  const { T } = useTheme();
+  return (
+    <div style={{ display: 'flex', alignItems: alignTop ? 'flex-start' : 'center', gap: 14, padding: '12px 16px', borderBottom: last ? 'none' : `0.5px solid ${T.border}`, position: 'relative' }}>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: alignTop ? 2 : 0 }}><path d={FORM_ICONS[icon]} /></svg>
+      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
+    </div>
+  );
+}
+function FormGroup({ children }) {
+  const { T } = useTheme();
+  return <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: 'visible' }}>{children}</div>;
+}
+const inputPiatto = (T, extra = {}) => ({ width: '100%', boxSizing: 'border-box', border: 'none', background: 'transparent', outline: 'none', fontSize: 15, color: T.ink, padding: '2px 0', ...extra });
+
 export function ProjectForm({ data, onChange, teamMembers, serviceTemplates, globalContacts, currentMemberId, isEdit = false, onToggleMember, onToggleService, clientSuggestions, onSelectClient, onGanttChange }) {
   const { T } = useTheme();
   const { isPro, isStudio } = usePlan();
+  const sezione = (txt) => <div style={{ fontSize: 13, fontWeight: 600, color: T.muted, margin: '4px 4px 8px' }}>{txt}</div>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div>
-        <FieldLabel>Nome progetto *</FieldLabel>
-        <Input value={data.name} onChange={onChange('name')} required />
-      </div>
-      <div style={{ position: 'relative' }}>
-        <FieldLabel>Cliente *</FieldLabel>
-        <Input value={data.client} onChange={onChange('client')} required autoComplete="off" />
-        {clientSuggestions?.length > 0 && (
-          <div className="asm-menu asm-menu-t" style={{
-            position: 'absolute', left: 0, right: 0, top: '100%',
-            background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 40,
-          }}>
-            {clientSuggestions.map(c => (
-              <button key={c.id} onMouseDown={() => onSelectClient(c.full_name)} style={{
-                display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left',
-                background: 'none', border: 'none', cursor: 'pointer',
-                fontSize: 12, color: T.ink, fontFamily: "var(--font-ui)",
-              }}>{c.full_name}</button>
-            ))}
+      {/* Nome grande in cima, come il titolo dell'evento */}
+      <input value={data.name} onChange={onChange('name')} required placeholder="Nome del progetto" aria-label="Nome progetto"
+        style={inputPiatto(T, { fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', padding: '4px 4px' })} />
+
+      <FormGroup>
+        <FormRow icon="cliente">
+          <input value={data.client} onChange={onChange('client')} required autoComplete="off" placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)} />
+          {clientSuggestions?.length > 0 && (
+            <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 48, right: 12, top: '100%', background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 40, overflow: 'hidden' }}>
+              {clientSuggestions.map(c => (
+                <button key={c.id} type="button" onMouseDown={() => onSelectClient(c.full_name)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: T.ink }}>{c.full_name}</button>
+              ))}
+            </div>
+          )}
+        </FormRow>
+        <FormRow icon="indirizzo">
+          <input value={data.address} onChange={onChange('address')} placeholder="Aggiungi indirizzo" aria-label="Indirizzo" style={inputPiatto(T)} />
+        </FormRow>
+        <FormRow icon="data" last={!(isPro || isStudio)}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: 15, color: T.ink }}>Data inizio</span>
+            <input type="date" value={data.startDate || data.start_date || ''} onChange={onChange(isEdit ? 'start_date' : 'startDate')} aria-label="Data inizio"
+              style={{ border: 'none', background: T.surface2, borderRadius: 8, padding: '6px 10px', fontSize: 14, color: T.ink, outline: 'none' }} />
           </div>
-        )}
-      </div>
-      <div>
-        <FieldLabel>Indirizzo</FieldLabel>
-        <Input value={data.address} onChange={onChange('address')} />
-      </div>
-      <div>
-        <FieldLabel>Data inizio</FieldLabel>
-        <Input type="date" value={data.startDate || data.start_date || ''} onChange={onChange(isEdit ? 'start_date' : 'startDate')} />
-      </div>
-      <div>
-        <FieldLabel>Servizi</FieldLabel>
-        <ScrollBox maxHeight={140}>
-          {serviceTemplates.length === 0
-            ? <div style={{ fontSize: 11, color: T.muted }}>Nessun servizio disponibile</div>
-            : serviceTemplates.map(s => {
-                const label = s.service_name ?? "Servizio";
-                return (
-                  <CheckRow
-                    key={s.id ?? label}
-                    checked={(data.selectedServices || []).includes(label)}
-                    onChange={() => onToggleService(label)}
-                    label={label}
-                  />
-                );
-              })
-          }
-        </ScrollBox>
+        </FormRow>
         {(isPro || isStudio) && (
-          <div style={{ display:'flex', alignItems:'center', gap:10, marginTop:8 }}>
-            <Toggle size="sm" id="gantt_enabled" checked={!!data.gantt_enabled}
-              onChange={v => onGanttChange({ target: { checked: __on } })}/>
-            <label htmlFor="gantt_enabled" style={{ fontFamily:"var(--font-label)", fontSize:11, color: T.ink, cursor:'pointer' }}>
-              Abilita Gantt per questo progetto
-            </label>
-          </div>
+          <FormRow icon="gantt" last>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <label htmlFor="gantt_enabled" style={{ fontSize: 15, color: T.ink, cursor: 'pointer' }}>Gantt del progetto</label>
+              <Toggle id="gantt_enabled" checked={!!data.gantt_enabled} onChange={v => onGanttChange({ target: { checked: v } })} />
+            </div>
+          </FormRow>
         )}
-      </div>
+      </FormGroup>
+
+      {/* Team: chip con avatar, come gli invitati */}
       <div>
-        <FieldLabel>Membri del team</FieldLabel>
-        <ScrollBox maxHeight={130}>
-          {teamMembers.length === 0
-            ? <div style={{ fontSize: 11, color: T.muted }}>Nessun membro disponibile</div>
-            : teamMembers.map(m => {
-                const isMe = m.id === currentMemberId;
-                return (
-                  <CheckRow
-                    key={m.id}
-                    checked={(data.selectedMembers || []).includes(m.id)}
-                    onChange={() => onToggleMember(m.id)}
-                    label={`${m.user_name || m.user_email}${isMe ? ' (tu)' : ''}`}
-                    avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
-                  />
-                );
-              })
-          }
-        </ScrollBox>
+        {sezione("Team")}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {teamMembers.length === 0 && <span style={{ fontSize: 13, color: T.muted }}>Nessun membro disponibile</span>}
+          {teamMembers.map(m => {
+            const on = (data.selectedMembers || []).includes(m.id);
+            const isMe = m.id === currentMemberId;
+            return (
+              <button key={m.id} type="button" onClick={() => onToggleMember(m.id)} aria-pressed={on}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 12px 4px 4px', borderRadius: 99, cursor: 'pointer', fontSize: 14, fontWeight: on ? 600 : 500, color: on ? T.ink : T.muted, background: on ? T.navyLight : 'transparent', border: `1px solid ${on ? 'transparent' : T.border}`, opacity: on ? 1 : 0.85, transition: 'background .2s, color .2s' }}>
+                <span style={{ width: 26, height: 26, borderRadius: 99, background: avatarColor(m), color: '#fff', fontSize: 10, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', filter: on ? 'none' : 'grayscale(0.6)', opacity: on ? 1 : 0.6 }}>{getInitials(m.user_name || m.user_email)}</span>
+                {isMe ? "Tu" : (m.user_name || m.user_email || "").split(/\s+/)[0]}
+                {on && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={T.navy} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Servizi: pillole con pallino, come i calendari */}
+      <div>
+        {sezione("Servizi")}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {serviceTemplates.length === 0 && <span style={{ fontSize: 13, color: T.muted }}>Nessun servizio disponibile</span>}
+          {serviceTemplates.map(sv => {
+            const label = sv.service_name ?? "Servizio";
+            const on = (data.selectedServices || []).includes(label);
+            return (
+              <button key={sv.id ?? label} type="button" onClick={() => onToggleService(label)} aria-pressed={on}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderRadius: 99, cursor: 'pointer', fontSize: 14, fontWeight: on ? 600 : 500, color: on ? T.navy : T.ink, background: on ? T.navyLight : T.inputBg, border: `1px solid ${on ? 'transparent' : T.border}`, transition: 'background .2s, color .2s' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 99, background: on ? T.navy : T.borderMd }} />
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -407,6 +427,7 @@ export default function ProjectsPage() {
   const [tasksByProject, setTasksByProject]     = useState({});
   const [loading, setLoading]                   = useState(true);
   const [error, setError]                       = useState("");
+  const [inArrivo, setInArrivo]                 = useState([]);
 
   const [selectedUserIds, setSelectedUserIds]   = useState([]);
   const [filterOpen, setFilterOpen]             = useState(false);
@@ -529,6 +550,17 @@ export default function ProjectsPage() {
         if (t.status === "completed") acc[t.project_id].completed += 1;
         return acc;
       }, {}));
+
+      // "In arrivo": task pianificati nei prossimi 14 giorni, su tutti i progetti attivi
+      const oggi = new Date(); const pad = n => String(n).padStart(2, "0");
+      const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const fra14 = new Date(oggi); fra14.setDate(fra14.getDate() + 14);
+      const { data: prossimi } = await supabase.from("tasks")
+        .select("id, title, project_id, data_pianificata, assigned_member, status")
+        .eq("studio", studioId).is("parent_task_id", null).is("deleted_at", null)
+        .neq("status", "completed").gte("data_pianificata", iso(oggi)).lte("data_pianificata", iso(fra14))
+        .order("data_pianificata", { ascending: true }).limit(30);
+      setInArrivo(prossimi ?? []);
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   };
@@ -809,111 +841,132 @@ export default function ProjectsPage() {
     <div>
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
-        {isMobile ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <div>
-                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Progetti</div>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>Panoramica dei progetti attivi</div>
-              </div>
-              <input type="text" placeholder="Cerca progetto o cliente..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                style={{ flex: '1 1 0', minWidth: 0, maxWidth: 200, padding: '8px 12px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none', opacity: searchQuery ? 0.4 : 1 }}>
-                {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
-              </select>
-              {clientiDisponibili.length > 0 && (
-                <select value={clientFilter} onChange={e => setClientFilter(e.target.value)}
-                  style={{ padding: '8px 10px', border: `1px solid ${clientFilter ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: clientFilter ? T.navy : T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                  <option value="">Tutti i clienti</option>
-                  {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              )}
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                <option value="recenti">Più recenti</option>
-                <option value="nome">Nome A–Z</option>
-                <option value="completamento">% Completamento</option>
-              </select>
-              <div ref={filterRef} style={{ position: 'relative' }}>
-                <BtnGhost onClick={() => setFilterOpen(!filterOpen)}>Utenti ({selectedUserIds.length})</BtnGhost>
-                {filterOpen && (
-                  <div className="asm-menu asm-menu-tl" style={{ position: 'absolute', left: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
-                    <div style={{ padding: 8, maxHeight: 240, overflowY: 'auto' }}>
-                      {teamMembers.map(m => (
-                        <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
-                          onChange={() => setSelectedUserIds(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id])}
-                          label={`${m.user_name || m.user_email}${m.id === teamMember?.id ? ' (io)' : ''}`}
-                          avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
-                        />
-                      ))}
-                    </div>
-                    <div style={{ borderTop: `0.5px solid ${T.border}`, padding: 8 }}>
-                      <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.red, letterSpacing: '0.05em' }}>Rimuovi tutti i filtri</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              {permissions.canCreateProjects && (
-                <BtnPrimary onClick={() => { resetForm(); setIsModalOpen(true); }}>+ Nuovo</BtnPrimary>
-              )}
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing: '-0.03em', color: T.ink, lineHeight: 1.1 }}>Progetti</div>
+            <div style={{ fontSize: 14, color: T.muted, marginTop: 6 }}>
+              {filteredProjectsOrdered.length === 1 ? "1 progetto attivo" : `${filteredProjectsOrdered.length} progetti attivi`}
+              {inArrivo.length > 0 && ` · ${inArrivo.length} task in arrivo`}
             </div>
           </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ flexShrink: 0 }}>
-              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Progetti</div>
-              <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2, letterSpacing: '0.05em' }}>Panoramica dei progetti attivi</div>
+          {permissions.canCreateProjects && (
+            <button type="button" onClick={() => { resetForm(); setIsModalOpen(true); }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: '#fff', background: T.navy, border: 'none', borderRadius: 99, padding: '10px 18px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(19,49,92,0.25)' }}>
+              <span style={{ fontSize: 18, lineHeight: 1, marginTop: -1 }}>+</span> Nuovo progetto
+            </button>
+          )}
+        </div>
+
+        {/* In arrivo — come "Coming up": card orizzontali che scorrono */}
+        <div style={{ marginTop: 22 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ fontSize: 17, fontWeight: 650, color: T.ink, letterSpacing: '-0.015em' }}>In arrivo</div>
+            <div style={{ fontSize: 13, color: T.muted }}>{inArrivo.length > 0 ? "prossimi 14 giorni" : ""}</div>
+          </div>
+          {inArrivo.length === 0 ? (
+            <div className="glass-card" style={{ padding: '14px 18px', fontSize: 14, color: T.muted, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 99, background: T.green }} />
+              Niente in programma nei prossimi 14 giorni
             </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-              <input type="text" placeholder="Cerca progetto o cliente..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                style={{ flex: '1 1 160px', minWidth: 0, maxWidth: 240, padding: '8px 12px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none', boxSizing: 'border-box' }}
-              />
-              <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none', appearance: 'auto', opacity: searchQuery ? 0.4 : 1 }}>
-                {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
-              </select>
-              {clientiDisponibili.length > 0 && (
-                <select value={clientFilter} onChange={e => setClientFilter(e.target.value)}
-                  style={{ padding: '8px 10px', border: `1px solid ${clientFilter ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: clientFilter ? T.navy : T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                  <option value="">Tutti i clienti</option>
-                  {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              )}
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                <option value="recenti">Più recenti</option>
-                <option value="nome">Nome A–Z</option>
-                <option value="completamento">% Completamento</option>
-              </select>
-              <div ref={filterRef} style={{ position: 'relative' }}>
-                <BtnGhost onClick={() => setFilterOpen(!filterOpen)}>Utenti ({selectedUserIds.length})</BtnGhost>
-                {filterOpen && (
-                  <div className="asm-menu" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
-                    <div style={{ padding: 8, maxHeight: 240, overflowY: 'auto' }}>
-                      {teamMembers.map(m => (
-                        <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
-                          onChange={() => setSelectedUserIds(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id])}
-                          label={`${m.user_name || m.user_email}${m.id === teamMember?.id ? ' (io)' : ''}`}
-                          avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
-                        />
-                      ))}
+          ) : (
+            <div className="smart-stack" style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x proximity', margin: '0 -4px', padding: '2px 4px 8px' }}>
+              {inArrivo.map(t => {
+                const prj = projects.find(p => p.id === t.project_id);
+                const m = teamMembers.find(x => x.id === t.assigned_member);
+                const dt = new Date(t.data_pianificata + "T00:00:00");
+                const diff = Math.round((dt - new Date(new Date().toDateString())) / 86400000);
+                const etichetta = diff === 0 ? "Oggi" : diff === 1 ? "Domani" : dt.toLocaleDateString("it-IT", { weekday: "short", day: "numeric" });
+                const col = diff <= 1 ? T.navy : T.green;
+                return (
+                  <div key={t.id} className="glass-card glass-lift" role="button" tabIndex={0}
+                    onClick={() => navigate(`/progetti/${t.project_id}`)}
+                    onKeyDown={e => { if (e.key === "Enter") navigate(`/progetti/${t.project_id}`); }}
+                    style={{ flex: '0 0 auto', width: isMobile ? 220 : 240, padding: 16, cursor: 'pointer', scrollSnapAlign: 'start', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: col, background: `color-mix(in srgb, ${col} 12%, transparent)`, borderRadius: 8, padding: '3px 9px', textTransform: 'capitalize' }}>{etichetta}</span>
+                      {m && (
+                        <span title={m.user_name} style={{ width: 24, height: 24, borderRadius: 99, background: avatarColor(m), color: '#fff', fontSize: 10, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{getInitials(m.user_name || m.user_email)}</span>
+                      )}
                     </div>
-                    <div style={{ borderTop: `0.5px solid ${T.border}`, padding: 8 }}>
-                      <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.red, letterSpacing: '0.05em' }}>Rimuovi tutti i filtri</button>
+                    <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: T.muted, minWidth: 0 }}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{prj?.name || "Progetto"}</span>
                     </div>
                   </div>
-                )}
-              </div>
-              {permissions.canCreateProjects && (
-                <BtnPrimary onClick={() => { resetForm(); setIsModalOpen(true); }}>+ Nuovo</BtnPrimary>
-              )}
+                );
+              })}
             </div>
+          )}
+        </div>
+
+        {isMobile && (
+          <div style={{ position: 'relative', marginTop: 18 }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <input type="text" placeholder="Cerca progetto o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
           </div>
         )}
+        {/* Filtri: anni a pillole (come i mesi di Calendar) + ricerca + menu */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 18, flexWrap: isMobile ? 'nowrap' : 'wrap', overflowX: isMobile ? 'auto' : 'visible' }} className="smart-stack">
+          {anniDisponibili.map(a => {
+            const on = annoFiltro === a && !searchQuery;
+            return (
+              <button key={a} type="button" onClick={() => setAnnoFiltro(a)}
+                style={{ flexShrink: 0, fontSize: 14, fontWeight: on ? 600 : 500, color: on ? '#fff' : T.ink, background: on ? T.ink : 'var(--glass-bg)', border: on ? 'none' : '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 16px', cursor: 'pointer', transition: 'background .2s, color .2s' }}>
+                {a}
+              </button>
+            );
+          })}
+          <div style={{ width: 1, height: 22, background: T.border, margin: '0 4px', flexShrink: 0 }} />
+          {clientiDisponibili.length > 0 && (
+            <select value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
+              style={{ flexShrink: 0, fontSize: 14, color: clientFilter ? T.navy : T.ink, fontWeight: clientFilter ? 600 : 500, background: clientFilter ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', maxWidth: 200 }}>
+              <option value="">Tutti i clienti</option>
+              {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          )}
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
+            style={{ flexShrink: 0, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none' }}>
+            <option value="recenti">Più recenti</option>
+            <option value="nome">Nome A–Z</option>
+            <option value="completamento">% Completamento</option>
+          </select>
+          <div ref={filterRef} style={{ position: 'relative', flexShrink: 0 }}>
+            <button type="button" onClick={() => setFilterOpen(!filterOpen)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: selectedUserIds.length ? T.navy : T.ink, fontWeight: selectedUserIds.length ? 600 : 500, background: selectedUserIds.length ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '5px 14px 5px 6px', cursor: 'pointer' }}>
+              <span style={{ display: 'inline-flex' }}>
+                {(selectedUserIds.length ? teamMembers.filter(m => selectedUserIds.includes(m.id)) : teamMembers).slice(0, 3).map((m, i) => (
+                  <span key={m.id} style={{ width: 24, height: 24, borderRadius: 99, background: avatarColor(m), color: '#fff', fontSize: 9, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginLeft: i ? -7 : 0, border: `1.5px solid ${T.surface}` }}>{getInitials(m.user_name || m.user_email)}</span>
+                ))}
+              </span>
+              {selectedUserIds.length ? `${selectedUserIds.length} ${selectedUserIds.length === 1 ? 'persona' : 'persone'}` : 'Tutti'}
+            </button>
+            {filterOpen && (
+              <div className={`asm-menu ${isMobile ? 'asm-menu-tl' : ''}`} style={{ position: isMobile ? 'fixed' : 'absolute', left: isMobile ? 16 : 'auto', right: isMobile ? 16 : 0, top: isMobile ? 'auto' : '100%', marginTop: 6, width: isMobile ? 'auto' : 240, background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: 14, zIndex: 20, boxShadow: T.shadowMd }}>
+                <div style={{ padding: 8, maxHeight: 260, overflowY: 'auto' }}>
+                  {teamMembers.map(m => (
+                    <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
+                      onChange={() => setSelectedUserIds(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id])}
+                      label={`${m.user_name || m.user_email}${m.id === teamMember?.id ? ' (io)' : ''}`}
+                      avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
+                    />
+                  ))}
+                </div>
+                <div style={{ borderTop: `0.5px solid ${T.border}`, padding: 8 }}>
+                  <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: T.red }}>Rimuovi tutti i filtri</button>
+                </div>
+              </div>
+            )}
+          </div>
+          {!isMobile && (
+          <div style={{ position: 'relative', flex: isMobile ? '0 0 180px' : '1 1 200px', maxWidth: 320, marginLeft: isMobile ? 0 : 'auto' }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <input type="text" placeholder="Cerca progetto o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
+          </div>
+          )}
+        </div>
         {permissions.canCreateProjects && !canAddProject(projects.length) && (
           <div style={{ fontFamily:"var(--font-label)", fontSize:10, color: T.red, marginTop:8 }}>
             Limite {plan.maxProjects} progetti attivi raggiunto — archivia i completati o <button onClick={() => navigate('/impostazioni/piano')} style={{ background:'none', border:'none', cursor:'pointer', color: T.navy, fontFamily:"var(--font-label)", fontSize:10, textDecoration:'underline' }}>fai l'upgrade</button>
