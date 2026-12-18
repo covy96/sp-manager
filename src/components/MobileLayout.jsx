@@ -163,15 +163,15 @@ export default function MobileLayout({ session, children }) {
     const html = document.documentElement, body = document.body;
     const meta = document.querySelector('meta[name="theme-color"]');
     const prev = { html: html.style.backgroundColor, body: body.style.backgroundColor, meta: meta?.getAttribute('content') };
-    html.style.backgroundColor = T.mobileHeaderBg;
-    body.style.backgroundColor = T.mobileHeaderBg;
-    meta?.setAttribute('content', T.mobileHeaderBg);
+    html.style.backgroundColor = T.sidebarBg;
+    body.style.backgroundColor = T.sidebarBg;
+    meta?.setAttribute('content', T.sidebarBg);
     return ()=>{
       html.style.backgroundColor = prev.html;
       body.style.backgroundColor = prev.body;
       if (meta && prev.meta) meta.setAttribute('content', prev.meta);
     };
-  }, [T.mobileHeaderBg]);
+  }, [T.sidebarBg]);
 
   const handleLogout = async () => { await supabase.auth.signOut(); navigate("/login"); };
   const handleResultClick = (item) => {
@@ -189,12 +189,12 @@ export default function MobileLayout({ session, children }) {
 
       {/* ── HEADER — fixed (non sticky): iOS 26 colora la status bar solo con
            elementi fixed in cima; con sticky applica la sfumatura/blur sopra il nome ── */}
-      <header style={{ position:'fixed', top:0, left:0, right:0, zIndex:40, display:'flex', alignItems:'center', justifyContent:'space-between', height:HEADER_H, paddingTop:'max(12px, env(safe-area-inset-top))', paddingLeft:16, paddingRight:16, background:T.mobileHeaderBg, boxShadow:`0 1px 0 ${T.mobileHeaderInk === '#FFFFFF' ? 'rgba(0,0,0,0.15)' : T.border}` }}>
+      <header style={{ position:'fixed', top:0, left:0, right:0, zIndex:40, display:'flex', alignItems:'center', justifyContent:'space-between', height:HEADER_H, paddingTop:'max(12px, env(safe-area-inset-top))', paddingLeft:16, paddingRight:16, background:T.sidebarBg, boxShadow:'0 1px 0 rgba(0,0,0,0.15)' }}>
         <button onClick={()=>navigate('/dashboard')} style={{ background:'none', border:'none', cursor:'pointer', padding:0 }}>
-          <div style={{ fontSize:17, fontWeight:700, letterSpacing:'-0.02em', color:T.mobileHeaderInk }}>{studioName||'SP Manager'}</div>
+          <div style={{ fontSize:17, fontWeight:700, letterSpacing:'-0.02em', color:'#FFFFFF' }}>{studioName||'SP Manager'}</div>
         </button>
         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-          <button onClick={()=>setSearchOpen(true)} style={{ background:'none', border:'none', cursor:'pointer', color:T.mobileHeaderInk, opacity:0.7, padding:8, minWidth:40, minHeight:40, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <button onClick={()=>setSearchOpen(true)} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(238,241,246,0.7)', padding:8, minWidth:40, minHeight:40, display:'flex', alignItems:'center', justifyContent:'center' }}>
             <Icon d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" size={20}/>
           </button>
 
@@ -281,7 +281,7 @@ export default function MobileLayout({ session, children }) {
 
       {/* ── SEARCH OVERLAY ── */}
       {searchOpen && (
-        <div style={{ position:'fixed', inset:0, zIndex:60, background:'#0E0E0D', display:'flex', flexDirection:'column', animation:'asm-backdrop-in 180ms ease both' }}>
+        <div style={{ position:'fixed', inset:0, zIndex:60, background:T.sidebarBg, display:'flex', flexDirection:'column', animation:'asm-backdrop-in 180ms ease both' }}>
           <div style={{ paddingTop:'max(12px, env(safe-area-inset-top))', paddingBottom:12, paddingLeft:16, paddingRight:16, display:'flex', alignItems:'center', gap:12, borderBottom:`0.5px solid rgba(255,255,255,0.1)` }}>
             <div style={{ flex:1, display:'flex', alignItems:'center', gap:10, background:'rgba(255,255,255,0.08)', borderRadius:10, padding:'0 12px' }}>
               <Icon d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" size={18}/>
