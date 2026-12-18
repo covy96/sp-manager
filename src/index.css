@@ -651,3 +651,12 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
 .smart-stack { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .smart-stack::-webkit-scrollbar { display: none; }
 @keyframes dash-done { 0% { transform: scale(1); } 40% { transform: scale(0.96); } 100% { transform: scale(1); } }
+
+/* Offerte: elenco a sinistra, riepilogo a destra su schermi larghi */
+.off-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.off-aside { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1100px) {
+  .off-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+  .off-aside { grid-column: 2; grid-row: 1; position: sticky; top: 16px; }
+  .off-main { grid-column: 1; grid-row: 1; }
+}

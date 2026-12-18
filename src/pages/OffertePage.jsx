@@ -556,43 +556,82 @@ export default function OffertePage() {
         </div>
       )}
 
-      {/* Riepilogo: quanto è in attesa, come si dividono gli importi, tasso */}
-      <div className="glass-card" style={{ padding: isMobile ? 18 : '22px 26px', display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) minmax(0,1.4fr) auto', gap: isMobile ? 18 : 32, alignItems:'center' }}>
-        <div>
-          <div style={{ fontSize:13, color:T.muted, marginBottom:6 }}>In attesa di risposta</div>
-          <div style={{ fontSize: isMobile ? 28 : 34, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1 }}>{currency(valOfferte)}</div>
-          <div style={{ fontSize:13, color:T.muted, marginTop:8 }}>
-            {nOfferte === 0 ? 'Nessuna offerta in sospeso' : nOfferte === 1 ? '1 offerta da chiudere' : `${nOfferte} offerte da chiudere`}
-            {nVecchie > 0 && <span style={{ color:'#b45309', fontWeight:600 }}> · {nVecchie} da più di 30 giorni</span>}
+      {/* Layout: a destra il riepilogo (sticky), a sinistra filtro + elenco */}
+      <div className="off-layout">
+        <aside className="off-aside">
+          <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:16 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12 }}>
+              <div style={{ minWidth:0 }}>
+                <div style={{ fontSize:13, color:T.muted, marginBottom:6 }}>In attesa di risposta</div>
+                <div style={{ fontSize: isMobile ? 26 : 28, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1 }}>{currency(valOfferte)}</div>
+                <div style={{ fontSize:13, color:T.muted, marginTop:8 }}>
+                  {nOfferte === 0 ? 'Nessuna offerta in sospeso' : nOfferte === 1 ? '1 offerta da chiudere' : `${nOfferte} offerte da chiudere`}
+                </div>
+              </div>
+              <div style={{ textAlign:'right', flexShrink:0 }}>
+                <div style={{ fontSize:26, fontWeight:700, letterSpacing:'-0.03em', color:T.navy, lineHeight:1 }}>{totaleAnno > 0 ? `${Math.round((nAccettate/totaleAnno)*100)}%` : '—'}</div>
+                <div style={{ fontSize:12, color:T.muted, marginTop:6 }}>accettate</div>
+              </div>
+            </div>
+            {(() => {
+              const seg = [['Accettate', valAccettate, T.green, 'accettata'], ['In attesa', valOfferte, '#e0a030', 'offerta'], ['Rifiutate', valRifiutate, T.borderHeavy, 'rifiutata']];
+              const pieni = seg.filter(x => x[1] > 0);
+              return (<>
+                <div style={{ display:'flex', gap:3, height:10 }}>
+                  {pieni.length === 0 ? <div style={{ flex:1, borderRadius:99, background:T.border }} />
+                    : pieni.map(([l, v, c], i) => <div key={l} style={{ flex:v, background:c, borderRadius: pieni.length === 1 ? 99 : i === 0 ? '99px 3px 3px 99px' : i === pieni.length - 1 ? '3px 99px 99px 3px' : 3 }} />)}
+                </div>
+                <div style={{ display:'flex', flexDirection:'column', gap:2, margin:'-4px -8px 0' }}>
+                  {seg.map(([l, v, c, k]) => (
+                    <button key={l} type="button" onClick={() => setFiltroStato(filtroStato === k ? 'tutti' : k)}
+                      style={{ display:'grid', gridTemplateColumns:'10px 1fr auto auto', alignItems:'center', columnGap:10, padding:'7px 8px', border:'none', borderRadius:10, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)', background: filtroStato === k ? T.navyLight : 'transparent' }}>
+                      <span style={{ width:8, height:8, borderRadius:99, background:c }} />
+                      <span style={{ fontSize:14, color:T.ink }}>{l}</span>
+                      <span style={{ fontSize:12, color:T.muted }}>{valTotale ? Math.round(v / valTotale * 100) : 0}%</span>
+                      <span style={{ fontSize:14, fontWeight:650, color:T.ink, minWidth:96, textAlign:'right' }}>{currency(v)}</span>
+                    </button>
+                  ))}
+                </div>
+              </>);
+            })()}
           </div>
-        </div>
-        <div>
+
+          {/* Da sollecitare: cambia in base a quante offerte sono ferme */}
           {(() => {
-            const seg = [['Accettate', valAccettate, T.green], ['In attesa', valOfferte, '#e0a030'], ['Rifiutate', valRifiutate, T.borderHeavy]].filter(x => x[1] > 0);
-            if (seg.length === 0) return <div style={{ height:12, borderRadius:99, background:T.border }} />;
+            const ferme = offerteAnno.filter(o => o.stato === 'offerta' && o.data_offerta)
+              .map(o => ({ o, gg: Math.floor((Date.now() - new Date(o.data_offerta)) / 86400000) }))
+              .filter(x => x.gg >= 30).sort((a, b) => b.gg - a.gg);
             return (
-              <div style={{ display:'grid', gridTemplateColumns: seg.map(x => `minmax(${isMobile ? 92 : 130}px, ${x[1]}fr)`).join(' '), columnGap:3 }}>
-                {seg.map(([l, v, c], i) => (
-                  <div key={l} style={{ minWidth:0 }}>
-                    <div style={{ height:12, background:c, borderRadius: seg.length === 1 ? 99 : i === 0 ? '99px 4px 4px 99px' : i === seg.length - 1 ? '4px 99px 99px 4px' : 4 }} />
-                    <div style={{ fontSize:12, color:T.muted, marginTop:10, display:'flex', alignItems:'center', gap:6, whiteSpace:'nowrap' }}>
-                      <span style={{ width:8, height:8, borderRadius:99, background:c, flexShrink:0 }} />{l} · {Math.round(v / valTotale * 100)}%
-                    </div>
-                    <div style={{ fontSize: isMobile ? 14 : 16, fontWeight:650, color:T.ink, marginTop:3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{currency(v)}</div>
+              <div className="glass-card" style={{ padding: isMobile ? 18 : 20 }}>
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom: ferme.length ? 10 : 6 }}>
+                  <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Da sollecitare</div>
+                  {ferme.length > 0 && <div style={{ fontSize:12, fontWeight:600, color:'#b45309' }}>{ferme.length} ferme da 30+ gg</div>}
+                </div>
+                {ferme.length === 0 ? (
+                  <div style={{ fontSize:13, color:T.muted }}>Nessuna offerta ferma da più di 30 giorni.</div>
+                ) : (
+                  <div style={{ display:'flex', flexDirection:'column', margin:'0 -8px' }}>
+                    {ferme.slice(0, 4).map(({ o, gg }) => (
+                      <button key={o.id} type="button" className="glass-row" onClick={() => navigate(`/offerte/${o.id}`)}
+                        style={{ display:'flex', alignItems:'center', gap:10, padding:'8px', border:'none', background:'transparent', borderRadius:10, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)' }}>
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.nome_offerta}</div>
+                          <div style={{ fontSize:12, color:T.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{[o.cliente, currency(Number(o.importo_totale||o.importo_offerta_base||0))].filter(Boolean).join(' · ')}</div>
+                        </div>
+                        <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>{gg} gg</span>
+                      </button>
+                    ))}
+                    {ferme.length > 4 && (
+                      <button type="button" onClick={() => setFiltroStato('offerta')} style={{ marginTop:4, padding:'6px 8px', border:'none', background:'none', color:T.navy, fontSize:13, fontWeight:600, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)' }}>Vedi tutte le {nOfferte} in attesa →</button>
+                    )}
                   </div>
-                ))}
+                )}
               </div>
             );
           })()}
-        </div>
-        {!isMobile && (
-          <div style={{ textAlign:'center', paddingLeft:24, borderLeft:`0.5px solid ${T.border}` }}>
-            <div style={{ fontSize:34, fontWeight:700, letterSpacing:'-0.03em', color:T.navy, lineHeight:1 }}>{totaleAnno > 0 ? `${Math.round((nAccettate/totaleAnno)*100)}%` : '—'}</div>
-            <div style={{ fontSize:13, color:T.muted, marginTop:6 }}>accettate</div>
-          </div>
-        )}
-      </div>
+        </aside>
 
+        <div className="off-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
       {/* Filtro stato: segmented con i conteggi */}
       <div className="smart-stack" style={{ overflowX:'auto' }}>
         <SlidingTabs
@@ -615,7 +654,7 @@ export default function OffertePage() {
           {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ ...pillPrimary, marginTop:4 }}>+ Nuova offerta</button>}
         </div>
       ) : (
-        <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
+        <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
           {gruppiMese.map(g => (
             <div key={g.key}>
               <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', margin:'0 4px 8px' }}>
@@ -644,7 +683,7 @@ export default function OffertePage() {
                       onKeyDown={e => { if (e.key === 'Enter') navigate(`/offerte/${o.id}`); }}
                       style={isMobile
                         ? { display:'flex', alignItems:'flex-start', gap:14, padding:'14px 16px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative', flexWrap:'wrap' }
-                        : { display:'grid', gridTemplateColumns:'10px minmax(0, 560px) 130px 190px 32px', justifyContent:'start', alignItems:'center', columnGap:20, padding:'14px 20px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative' }}>
+                        : { display:'grid', gridTemplateColumns:'10px minmax(0, 1fr) auto 172px 32px', alignItems:'center', columnGap:16, padding:'11px 16px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative' }}>
                       <span style={{ width:10, height:10, borderRadius:99, background:col, flexShrink:0, marginTop: isMobile ? 6 : 0 }} title={STATI[o.stato]?.label} />
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
@@ -686,6 +725,9 @@ export default function OffertePage() {
           ))}
         </div>
       )}
+
+        </div>
+      </div>
 
       {/* Pannello documento offerta */}
       {docOfferta && (
