@@ -42,6 +42,7 @@ export default function FatturePage() {
   const [filtro, setFiltro]             = useState("tutte"); // aperte | scadute | pagate | tutte
   const [cerca, setCerca]               = useState("");
   const [menuId, setMenuId]             = useState(null);
+  const [meseSel, setMeseSel]           = useState(null); // barra selezionata nel grafico
   const [annoFiltro, setAnnoFiltro]     = useState(new Date().getFullYear());
   const [sortCol, setSortCol]           = useState("data_pagamento");
   const [sortAsc, setSortAsc]           = useState(false);
@@ -313,7 +314,7 @@ export default function FatturePage() {
     </div>
   );
   const selAnno = (
-    <select className="asm-pill-select" value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pill, fontWeight:600, opacity: cerca ? 0.4 : 1 }}>
+    <select className="asm-pill-select" value={annoFiltro} onChange={e=>{ setAnnoFiltro(Number(e.target.value)); setMeseSel(null); }} aria-label="Anno" style={{ ...pill, fontWeight:600, opacity: cerca ? 0.4 : 1 }}>
       <option value={0}>Tutti gli anni</option>
       {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
     </select>
@@ -379,16 +380,28 @@ export default function FatturePage() {
             })()}
             {perMese && (() => {
               const max = Math.max(...perMese, 1); const meseOggi = new Date().getFullYear() === annoFiltro ? new Date().getMonth() : 11;
+              const sel = meseSel ?? meseOggi;
+              const MESI_LUNGHI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
               return (
                 <div>
-                  <div style={{ fontSize:12, color:T.muted, marginBottom:8 }}>Mese per mese</div>
+                  <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:8, marginBottom:8 }}>
+                    <div style={{ fontSize:12, color:T.muted }}>Mese per mese</div>
+                    <div key={sel} className="asm-fade-in" style={{ fontSize:13, color:T.ink, fontWeight:600, whiteSpace:'nowrap' }}>
+                      <span style={{ color:T.muted, fontWeight:500 }}>{MESI_LUNGHI[sel]} </span>{currency(perMese[sel] || 0)}
+                    </div>
+                  </div>
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(12, 1fr)', gap:4, alignItems:'end', height:64 }}>
                     {perMese.map((v, i) => (
-                      <div key={i} title={`${currency(v)}`} style={{ height: v ? Math.max(4, v / max * 64) : 2, borderRadius:4, background: i > meseOggi ? T.border : i === meseOggi ? T.navy : `color-mix(in srgb, ${T.navy} 45%, transparent)` }} />
+                      <button key={i} type="button" aria-label={`${MESI_LUNGHI[i]}: ${currency(v)}`} aria-pressed={i === sel}
+                        onClick={() => setMeseSel(i === meseSel ? null : i)}
+                        style={{ height:'100%', padding:0, border:'none', background:'transparent', cursor:'pointer', display:'flex', alignItems:'flex-end' }}>
+                        <span style={{ display:'block', width:'100%', height: v ? Math.max(4, v / max * 64) : 2, borderRadius:4, transition:'background .2s, transform .2s', transform: i === sel ? 'scaleY(1.04)' : 'none', transformOrigin:'bottom',
+                          background: i === sel ? T.navy : i > meseOggi ? T.border : `color-mix(in srgb, ${T.navy} 40%, transparent)` }} />
+                      </button>
                     ))}
                   </div>
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(12, 1fr)', gap:4, marginTop:4 }}>
-                    {MESI_BREVI.map((m, i) => <div key={i} style={{ fontSize:10, color:T.muted, textAlign:'center' }}>{m}</div>)}
+                    {MESI_BREVI.map((m, i) => <div key={i} style={{ fontSize:10, color: i === (meseSel ?? (new Date().getFullYear() === annoFiltro ? new Date().getMonth() : 11)) ? T.ink : T.muted, fontWeight: i === (meseSel ?? (new Date().getFullYear() === annoFiltro ? new Date().getMonth() : 11)) ? 700 : 400, textAlign:'center' }}>{m}</div>)}
                   </div>
                 </div>
               );
