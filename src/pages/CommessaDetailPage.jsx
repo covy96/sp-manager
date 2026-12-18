@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import HoldButton from "../components/HoldButton";
 import ProgressLabel from "../components/ProgressLabel";
 import Toggle from "../components/Toggle";
@@ -1269,88 +1270,110 @@ export default function CommessaDetailPage() {
         );
       })()}
 
-      <Modal open={proformaModal} onClose={() => setProformaModal(false)} title={isFattura ? "Nuova Fattura" : "Nuova Proforma"} subtitle={`Importo selezionato: ${currency(importoProformaSelezionata)}`} width={600}>
-        <form onSubmit={handleSaveProforma} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div><FieldLabel>{isFattura ? "N° Fattura *" : "N° Proforma *"}</FieldLabel><Input value={proformaForm.numero_proforma} onChange={e => { numeroManualeRef.current = true; setProformaForm(p => ({ ...p, numero_proforma: e.target.value })); }} required /></div>
-            <div><FieldLabel>Data creazione</FieldLabel><Input type="date" value={proformaForm.data_creazione} onChange={e => cambiaDataProforma(e.target.value)} /></div>
-            <div><FieldLabel>Data scadenza *</FieldLabel><Input type="date" value={proformaForm.data_scadenza} onChange={e => setProformaForm(p => ({ ...p, data_scadenza: e.target.value }))} required /></div>
+      <Modal open={proformaModal} onClose={() => setProformaModal(false)} title={isFattura ? "Nuova fattura" : "Nuova proforma"} subtitle={commessa?.nome_commessa} width={560}>
+        <form onSubmit={handleSaveProforma} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Totale in evidenza: cambia mentre scegli rate e costi */}
+          <div style={{ background: T.navy, color: '#fff', borderRadius: 18, padding: '16px 20px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ fontSize: 14, opacity: 0.8 }}>{importoProformaSelezionata > 0 ? `Totale ${isFattura ? 'fattura' : 'proforma'}` : 'Scegli cosa includere'}</div>
+            <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em' }}>{currency(importoProformaSelezionata)}</div>
           </div>
-          {suddivisione.length > 0 && (
-            <div><FieldLabel>Rate da includere</FieldLabel>
-              <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.bg, padding: '8px 12px', maxHeight: 160, overflowY: 'auto' }}>
-                {suddivisione.map((r, i) => {
-                  const imp = r.importo_fisso || (importoBase * (Number(r.percentuale) || 0) / 100);
-                  const used = r.pagato || rateGiaUsate.has(r.id);
-                  return (
-                    <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.4 : 1 }}>
-                      <Toggle size="sm" checked={proformaRateIds.includes(r.id)} disabled={used} onChange={() => setProformaRateIds(p => p.includes(r.id) ? p.filter(x => x !== r.id) : [...p, r.id])} />
-                      <span style={{ fontSize: 12, color: T.ink }}>Rata {r.numero_rata || i + 1}{r.percentuale ? ` — ${pct(r.percentuale)}` : ''}</span>
-                      <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginLeft: 'auto' }}>{currency(imp)}</span>
-                    {used && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: r.pagato ? T.green : T.muted, whiteSpace: 'nowrap' }}>{r.pagato ? '✓ pagata' : 'già in proforma'}</span>}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {costiExtra.length > 0 && (
-            <div><FieldLabel>Costi extra da includere</FieldLabel>
-              <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.bg, padding: '8px 12px', maxHeight: 130, overflowY: 'auto' }}>
-                {costiExtra.map(c => {
-                  const used = c.pagato || costiGiaUsati.has(c.id);
-                  return (
-                    <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.4 : 1 }}>
-                      <Toggle size="sm" checked={proformaCostiIds.includes(c.id)} disabled={used} onChange={() => setProformaCostiIds(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} />
-                      <span style={{ fontSize: 12, color: T.ink }}>{c.tipo_costo || '—'}{c.description ? ` — ${c.description}` : ''}</span>
-                      <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginLeft: 'auto' }}>{currency(c.importo)}</span>
-                    {used && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: c.pagato ? T.green : T.muted, whiteSpace: 'nowrap' }}>{c.pagato ? '✓ pagato' : 'già in proforma'}</span>}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {altreCommesse.map(ac => {
-            const acData = altreCommesseData[ac.id] || { suddivisione: [], costiExtra: [] };
-            if (acData.suddivisione.length === 0 && acData.costiExtra.length === 0) return null;
-            return (
-              <div key={ac.id} style={{ marginTop: 16 }}>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 8, paddingBottom: 6, borderBottom: `0.5px solid ${T.border}` }}>
-                  {ac.nome_commessa}
+
+          <FormGroup>
+            <FormRow icon="numero">
+              <div style={{ fontSize: 12, color: T.muted }}>{isFattura ? "N° fattura" : "N° proforma"}</div>
+              <input aria-label={isFattura ? "N° fattura" : "N° proforma"} value={proformaForm.numero_proforma} onChange={e => { numeroManualeRef.current = true; setProformaForm(p => ({ ...p, numero_proforma: e.target.value })); }} required style={inputPiatto(T, { fontWeight: 600 })} />
+            </FormRow>
+            <FormRow icon="data">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div>
+                  <div style={{ fontSize: 12, color: T.muted }}>Data</div>
+                  <input type="date" aria-label="Data creazione" value={proformaForm.data_creazione} onChange={e => cambiaDataProforma(e.target.value)} style={inputPiatto(T)} />
                 </div>
-                {acData.suddivisione.map(r => {
-                  const checked = proformaRateIds.includes(r.id);
-                  const used = r.pagato || rateGiaUsate.has(r.id);
-                  return (
-                    <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.5 : 1 }}>
-                      <Toggle size="sm" checked={checked} disabled={used} onChange={__on => (e => setProformaRateIds(p => e.target.checked ? [...p, r.id] : p.filter(x => x !== r.id)))({ target: { checked: __on } })} />
-                      <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>
-                        {r.label || (r.numero_rata != null ? `Rata ${r.numero_rata}` : '—')} — {r.importo_fisso ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(r.importo_fisso) : `${r.percentuale ?? '?'}%`}
-                      </span>
-                    {used && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: r.pagato ? T.green : T.muted, whiteSpace: 'nowrap' }}>{r.pagato ? '✓ pagata' : 'già in proforma'}</span>}
-                    </label>
-                  );
-                })}
-                {acData.costiExtra.map(ce => {
-                  const checked = proformaCostiIds.includes(ce.id);
-                  const used = ce.pagato || costiGiaUsati.has(ce.id);
-                  return (
-                    <label key={ce.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.5 : 1 }}>
-                      <Toggle size="sm" checked={checked} disabled={used} onChange={__on => (e => setProformaCostiIds(p => e.target.checked ? [...p, ce.id] : p.filter(x => x !== ce.id)))({ target: { checked: __on } })} />
-                      <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink }}>
-                        {ce.tipo_costo || '—'}{ce.description ? ` — ${ce.description}` : ''} — {new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(ce.importo)}
-                      </span>
-                    {used && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: ce.pagato ? T.green : T.muted, whiteSpace: 'nowrap' }}>{ce.pagato ? '✓ pagato' : 'già in proforma'}</span>}
-                    </label>
-                  );
-                })}
+                <div>
+                  <div style={{ fontSize: 12, color: T.muted }}>Scadenza</div>
+                  <input type="date" aria-label="Data scadenza" value={proformaForm.data_scadenza} onChange={e => setProformaForm(p => ({ ...p, data_scadenza: e.target.value }))} required style={inputPiatto(T)} />
+                </div>
+              </div>
+            </FormRow>
+            <FormRow icon="note" last>
+              <input aria-label="Note" placeholder="Nota (facoltativa)" value={proformaForm.note} onChange={e => setProformaForm(p => ({ ...p, note: e.target.value }))} style={inputPiatto(T)} />
+            </FormRow>
+          </FormGroup>
+
+          {(() => {
+            const Riga = ({ checked, used, onToggle, titolo, sotto, importo, stato, last }) => (
+              <button type="button" disabled={used} onClick={onToggle} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 16px', background: checked ? `color-mix(in srgb, ${T.navy} 7%, transparent)` : 'transparent', border: 'none', borderBottom: last ? 'none' : `0.5px solid ${T.border}`, cursor: used ? 'not-allowed' : 'pointer', opacity: used ? 0.45 : 1, textAlign: 'left', fontFamily: 'var(--font-ui)' }}>
+                <span style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, border: `1.5px solid ${checked ? T.navy : T.borderMd}`, background: checked ? T.navy : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {checked && <svg width="11" height="8" viewBox="0 0 7 5" fill="none"><path d="M1 2.5L2.5 4L6 1" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{titolo}</span>
+                  {(sotto || stato) && <span style={{ display: 'block', fontSize: 12, color: stato === 'pagata' || stato === 'pagato' ? T.green : T.muted, marginTop: 2 }}>{stato ? (stato.startsWith('pag') ? `✓ ${stato}` : stato) : sotto}</span>}
+                </span>
+                {importo != null && <span style={{ fontSize: 15, fontWeight: 650, color: T.ink, whiteSpace: 'nowrap' }}>{currency(importo)}</span>}
+              </button>
+            );
+            const Gruppo = ({ titolo, children }) => (
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: T.muted, margin: '0 4px 6px' }}>{titolo}</div>
+                <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: 'hidden', maxHeight: 260, overflowY: 'auto' }}>{children}</div>
               </div>
             );
-          })}
-          <div><FieldLabel>Note</FieldLabel><Input value={proformaForm.note} onChange={e => setProformaForm(p => ({ ...p, note: e.target.value }))} /></div>
-          {proformaError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{proformaError}</div>}
-          <Divider /><div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}><BtnGhost onClick={() => setProformaModal(false)} disabled={proformaSaving}>Annulla</BtnGhost><BtnPrimary type="submit" disabled={proformaSaving}><ProgressLabel busy={proformaSaving} busyLabel="Salvataggio">Salva</ProgressLabel></BtnPrimary></div>
+            return (<>
+              {suddivisione.length > 0 && (
+                <Gruppo titolo="Rate da includere">
+                  {suddivisione.map((r, i) => {
+                    const imp = r.importo_fisso || (importoBase * (Number(r.percentuale) || 0) / 100);
+                    const used = r.pagato || rateGiaUsate.has(r.id);
+                    const lab = r.label && !/^rata\s*\d+$/i.test(r.label.trim()) ? r.label : null;
+                    return <Riga key={r.id} last={i === suddivisione.length - 1} checked={proformaRateIds.includes(r.id)} used={used}
+                      onToggle={() => setProformaRateIds(p => p.includes(r.id) ? p.filter(x => x !== r.id) : [...p, r.id])}
+                      titolo={`Rata ${r.numero_rata || i + 1}${r.percentuale ? ` · ${pct(r.percentuale)}` : ''}`} sotto={lab}
+                      stato={used ? (r.pagato ? 'pagata' : 'già in proforma') : null} importo={imp} />;
+                  })}
+                </Gruppo>
+              )}
+              {costiExtra.length > 0 && (
+                <Gruppo titolo="Costi extra da includere">
+                  {costiExtra.map((c, i) => {
+                    const used = c.pagato || costiGiaUsati.has(c.id);
+                    return <Riga key={c.id} last={i === costiExtra.length - 1} checked={proformaCostiIds.includes(c.id)} used={used}
+                      onToggle={() => setProformaCostiIds(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])}
+                      titolo={c.tipo_costo || 'Costo'} sotto={c.description} stato={used ? (c.pagato ? 'pagato' : 'già in proforma') : null} importo={c.importo} />;
+                  })}
+                </Gruppo>
+              )}
+              {altreCommesse.map(ac => {
+                const acData = altreCommesseData[ac.id] || { suddivisione: [], costiExtra: [] };
+                const righe = [...acData.suddivisione.map(r => ({ k: 'r', x: r })), ...acData.costiExtra.map(c => ({ k: 'c', x: c }))];
+                if (!righe.length) return null;
+                return (
+                  <Gruppo key={ac.id} titolo={`Anche da ${ac.nome_commessa}`}>
+                    {righe.map(({ k, x }, i) => {
+                      const last = i === righe.length - 1;
+                      if (k === 'r') {
+                        const used = x.pagato || rateGiaUsate.has(x.id);
+                        return <Riga key={x.id} last={last} checked={proformaRateIds.includes(x.id)} used={used}
+                          onToggle={() => setProformaRateIds(p => p.includes(x.id) ? p.filter(y => y !== x.id) : [...p, x.id])}
+                          titolo={x.label || (x.numero_rata != null ? `Rata ${x.numero_rata}` : 'Rata')} sotto={x.importo_fisso ? null : `${x.percentuale ?? '?'}%`}
+                          stato={used ? (x.pagato ? 'pagata' : 'già in proforma') : null} importo={x.importo_fisso || null} />;
+                      }
+                      const used = x.pagato || costiGiaUsati.has(x.id);
+                      return <Riga key={x.id} last={last} checked={proformaCostiIds.includes(x.id)} used={used}
+                        onToggle={() => setProformaCostiIds(p => p.includes(x.id) ? p.filter(y => y !== x.id) : [...p, x.id])}
+                        titolo={x.tipo_costo || 'Costo'} sotto={x.description} stato={used ? (x.pagato ? 'pagato' : 'già in proforma') : null} importo={x.importo} />;
+                    })}
+                  </Gruppo>
+                );
+              })}
+            </>);
+          })()}
+
+          {proformaError && <div style={{ fontSize: 13, color: T.red }}>{proformaError}</div>}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+            <BtnGhost onClick={() => setProformaModal(false)} disabled={proformaSaving}>Annulla</BtnGhost>
+            <BtnPrimary type="submit" disabled={proformaSaving}><ProgressLabel busy={proformaSaving} busyLabel="Salvataggio">{isFattura ? 'Crea fattura' : 'Crea proforma'}</ProgressLabel></BtnPrimary>
+          </div>
         </form>
       </Modal>
 
