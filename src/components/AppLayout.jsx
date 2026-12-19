@@ -667,7 +667,7 @@ export default function AppLayout({ session, children }) {
 
                 {/* Account */}
                 <div style={{ padding:'6px 4px' }}>
-                  <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, padding:'4px 10px 6px' }}>Account</div>
+                  <div style={{ fontSize:12, fontWeight:600, color:T.muted, padding:'4px 10px 6px' }}>Account</div>
                   {(teamMember?.role_internal === 'Owner' || teamMember?.role_internal === 'Partner') && (
                     <DropItem icon={CardIcon} label="Piano" onClick={() => goSettings("/impostazioni/piano")}/>
                   )}
@@ -677,7 +677,7 @@ export default function AppLayout({ session, children }) {
 
                 {/* Studio */}
                 <div style={{ padding:'6px 4px', borderTop:`0.5px solid ${T.border}` }}>
-                  <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, padding:'4px 10px 6px' }}>Studio</div>
+                  <div style={{ fontSize:12, fontWeight:600, color:T.muted, padding:'4px 10px 6px' }}>Studio</div>
 
                   <DropItem icon={ThemeIcon} label="Aspetto" onClick={() => goSettings('/impostazioni/aspetto')}/>
 

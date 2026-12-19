@@ -70,11 +70,11 @@ function KpiCard({ label, value, color, T, active, onClick }) {
   return (
     <div
       onClick={onClick}
+      className={active ? undefined : "glass-card"}
       style={{
-        background: active ? T.navy : T.surface,
-        backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm,
-        border: `1px solid ${active ? T.navy : T.border}`,
-        borderRadius: T.radius,
+        background: active ? T.navy : undefined,
+        border: active ? `1px solid ${T.navy}` : undefined,
+        borderRadius: 20,
         boxShadow: active ? T.shadowMd : T.shadow,
         padding: "16px 20px",
         cursor: onClick ? "pointer" : "default",
@@ -84,7 +84,7 @@ function KpiCard({ label, value, color, T, active, onClick }) {
       onMouseEnter={e => { if (onClick && !active) e.currentTarget.style.boxShadow = T.shadowMd; }}
       onMouseLeave={e => { if (onClick && !active) e.currentTarget.style.boxShadow = T.shadow; }}
     >
-      <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: active ? "rgba(255,255,255,0.65)" : T.muted, marginBottom: 8 }}>{label}</div>
+      <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: active ? "rgba(255,255,255,0.65)" : T.muted, marginBottom: 8 }}>{label}</div>
       <div style={{ fontFamily: "var(--font-ui)", fontSize: 24, fontWeight: 700, letterSpacing: "-0.03em", color: active ? "#fff" : (color || T.ink), lineHeight: 1 }}>{value}</div>
     </div>
   );
@@ -92,13 +92,36 @@ function KpiCard({ label, value, color, T, active, onClick }) {
 
 function Panel({ title, children, T, style = {} }) {
   return (
-    <div style={{ background: T.surface, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, overflow: "hidden", ...style }}>
+    <div className="glass-card" style={{ overflow: "hidden", padding: 0, ...style }}>
       {title && (
-        <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}` }}>
-          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, color: T.ink }}>{title}</div>
+        <div style={{ padding: "16px 20px", borderBottom: `0.5px solid ${T.border}` }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 650, color: T.ink }}>{title}</div>
         </div>
       )}
       {children}
+    </div>
+  );
+}
+
+
+function PillSelect({ T, value, onChange, options, ariaLabel }) {
+  return (
+    <select className="asm-pill-select" aria-label={ariaLabel || "Ordina"} value={value} onChange={e => onChange(e.target.value)}
+      style={{ height: 36, minHeight: 36, padding: "0 14px", border: `0.5px solid ${T.borderMd}`, borderRadius: 99, background: T.surface, color: T.ink, fontSize: 14, fontWeight: 600, fontFamily: "var(--font-ui)", outline: "none", cursor: "pointer" }}>
+      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+  );
+}
+
+function Anello({ T, perc, color, label, size = 64 }) {
+  const r = (size - 8) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, perc));
+  return (
+    <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={T.border} strokeWidth={7} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${(p / 100) * c} ${c}`} />
+      </svg>
+      <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: T.ink }}>{label}</div>
     </div>
   );
 }
@@ -117,7 +140,7 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
     else { setSortBy(col); setSortDir("desc"); }
   };
   const SortBtn = ({ col, label, align = "left" }) => (
-    <button onClick={() => handleSort(col)} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: sortBy === col ? T.navy : T.muted, display: "inline-flex", alignItems: "center", gap: 4, width: "100%", justifyContent: align === "right" ? "flex-end" : "flex-start" }}>
+    <button onClick={() => handleSort(col)} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: "var(--font-ui)", fontSize: 12, color: sortBy === col ? T.navy : T.muted, display: "inline-flex", alignItems: "center", gap: 4, width: "100%", justifyContent: align === "right" ? "flex-end" : "flex-start" }}>
       {label} <span style={{ fontSize: 10 }}>{sortBy === col ? (sortDir === "asc" ? "▲" : "▼") : "⇅"}</span>
     </button>
   );
@@ -184,146 +207,130 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
   const nCorso = offerteTutte.filter(o => o.stato === "offerta").length;
   const totVal = offerteFiltrate.reduce((s, o) => s + (Number(o.importo_offerta_base) || 0), 0);
 
-  const thSt = { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: T.muted, padding: "10px 16px", borderBottom: `1px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
-  const tdSt = { fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` };
+  const thSt = { fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, padding: "10px 16px", borderBottom: `1px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
+  const tdSt = { fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` };
+
+  const ORDINI_OFF = [["data", "Data"], ["numero", "N° offerta"], ["importo", "Importo"], ["cliente", "Cliente"], ["stato", "Stato"]];
+  // Stesso calcolo di Statistiche → Offerte: accettate sul totale delle offerte del periodo
+  const conv = pct(nAcc, nTot);
+  const convRisposta = pct(nAcc, nAcc + nRif);
+  const offerteOrdinate = [...offerteFiltrate].sort((a, b) => {
+    const m = sortDir === "asc" ? 1 : -1;
+    if (sortBy === "numero")   return (parseOffertaSortValue(a.numero_offerta) - parseOffertaSortValue(b.numero_offerta)) * m;
+    if (sortBy === "cliente")  return (a.cliente || "").localeCompare(b.cliente || "", "it") * m;
+    if (sortBy === "data")     return (new Date(a.data_offerta || a.created_at) - new Date(b.data_offerta || b.created_at)) * m;
+    if (sortBy === "importo")  return ((Number(a.importo_offerta_base) || 0) - (Number(b.importo_offerta_base) || 0)) * m;
+    if (sortBy === "stato")    return (a.stato || "").localeCompare(b.stato || "", "it") * m;
+    return 0;
+  });
+  const maxVoce = Math.max(1, ...righeVoci.map(r => r.totale));
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-
-      {/* KPI cliccabili come filtro */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(120px, 1fr))", gap: isMobile ? 8 : 12 }}>
-        <KpiCard label="Tutte"     value={nTot}              T={T} active={ofTab === "tutte"}     onClick={() => setOfTab("tutte")} />
-        <KpiCard label="Accettate" value={nAcc}              T={T} active={ofTab === "accettata"} onClick={() => setOfTab("accettata")} />
-        <KpiCard label="Rifiutate" value={nRif}              T={T} active={ofTab === "rifiutata"} onClick={() => setOfTab("rifiutata")} />
-        <KpiCard label="In attesa" value={nCorso}            T={T} active={ofTab === "offerta"}   onClick={() => setOfTab("offerta")} />
-        <KpiCard label="Valore"    value={currency(totVal)}  T={T} />
-        <KpiCard label="Conv. %"   value={`${pct(nAcc, nTot)}%`} T={T} />
-      </div>
-
-      {/* Voci + torta */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 300px", gap: 16, alignItems: "start" }}>
-        <Panel title="Voci offerta" T={T}>
-          {righeVoci.length === 0
-            ? <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, padding: 28, textAlign: "center" }}>Nessuna voce configurata</div>
-            : <>
-                {righeVoci.map((r, i) => {
-                  const idx = pieData.findIndex(p => p.name === r.nome);
-                  const colore = idx >= 0 ? PALETTE[idx % PALETTE.length] : T.border;
+    <div>
+      <div className="asm-split">
+        <div className="asm-split-main" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Voci offerta come barre */}
+          <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "14px 20px", borderBottom: `0.5px solid ${T.border}` }}>
+              <div style={{ fontSize: 15, fontWeight: 650, color: T.ink }}>Cosa offri di più</div>
+              <div style={{ fontSize: 13, color: T.muted }}>valore per voce{ofTab !== "tutte" ? ` · solo ${OFFERTA_TABS.find(t => t.key === ofTab)?.label?.toLowerCase()}` : ""}</div>
+              {totalTemplate > 0 && <div style={{ marginLeft: "auto", fontSize: 15, fontWeight: 700, color: T.ink }}>{currency(totalTemplate)}</div>}
+            </div>
+            {righeVoci.length === 0
+              ? <div style={{ fontSize: 15, color: T.muted, padding: 32, textAlign: "center" }}>Nessuna voce configurata</div>
+              : righeVoci.map((r, i) => {
                   const hasVal = r.totale > 0;
                   const k = r.nome.trim().toLowerCase();
+                  const colore = PALETTE[i % PALETTE.length];
                   return (
-                    <div key={r.nome}
-                      onMouseEnter={() => setHoveredVoce(r.nome)} onMouseLeave={() => setHoveredVoce(null)}
+                    <div key={r.nome} className={hasVal ? "glass-row" : undefined}
                       onClick={() => hasVal && setVoceModal({ nome: r.nome, color: colore, offerte: voceOfferteMap[k] || [] })}
-                      style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 20px", borderBottom: i < righeVoci.length - 1 ? `0.5px solid ${T.border}` : "none", background: hoveredVoce === r.nome && hasVal ? T.glassSheen : "transparent", transition: "background 150ms", cursor: hasVal ? "pointer" : "default" }}>
-                      <div style={{ width: 9, height: 9, borderRadius: "50%", background: hasVal ? colore : T.border, flexShrink: 0 }} />
-                      <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: hasVal ? T.ink : T.muted, flex: 1 }}>{r.nome}</div>
-                      {hasVal && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{pct(r.totale, totalTemplate)}%</div>}
-                      <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: hasVal ? 600 : 400, color: hasVal ? T.ink : T.muted, minWidth: 100, textAlign: "right" }}>{hasVal ? currency(r.totale) : "—"}</div>
-                      {hasVal && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, opacity: hoveredVoce === r.nome ? 1 : 0, transition: "opacity 150ms" }}>↗</div>}
+                      style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0,1fr) auto" : "minmax(0,220px) minmax(0,1fr) 48px 96px", alignItems: "center", gap: isMobile ? 10 : 16, padding: "11px 20px", borderBottom: i < righeVoci.length - 1 ? `0.5px solid ${T.border}` : "none", cursor: hasVal ? "pointer" : "default" }}>
+                      <div style={{ fontSize: 15, color: hasVal ? T.ink : T.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.nome}</div>
+                      {!isMobile && (
+                        <div style={{ height: 8, borderRadius: 99, background: T.border, overflow: "hidden" }}>
+                          <div style={{ width: `${(r.totale / maxVoce) * 100}%`, height: "100%", background: T.navy, opacity: 1 - Math.min(i, 5) * 0.12 }} />
+                        </div>
+                      )}
+                      {!isMobile && <div style={{ fontSize: 13, color: T.muted, textAlign: "right" }}>{hasVal ? `${pct(r.totale, totalTemplate)}%` : ""}</div>}
+                      <div style={{ fontSize: 15, fontWeight: hasVal ? 650 : 400, color: hasVal ? T.ink : T.muted, textAlign: "right", whiteSpace: "nowrap" }}>{hasVal ? currency(r.totale) : "—"}</div>
                     </div>
                   );
                 })}
-                {totalTemplate > 0 && (
-                  <div style={{ display: "flex", alignItems: "center", padding: "12px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
-                    <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, textTransform: "uppercase", letterSpacing: "0.15em", flex: 1 }}>Totale</div>
-                    <div style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 700, color: T.ink }}>{currency(totalTemplate)}</div>
-                  </div>
-                )}
-              </>
-          }
-        </Panel>
-
-        {/* Torta */}
-        <div onClick={() => pieData.length > 0 && setPieModal(true)}
-          style={{ background: T.surface, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, overflow: "hidden", cursor: pieData.length > 0 ? "pointer" : "default", transition: "box-shadow 200ms, transform 200ms" }}
-          onMouseEnter={e => { if (pieData.length > 0) { e.currentTarget.style.boxShadow = T.shadowMd; e.currentTarget.style.transform = "translateY(-1px)"; }}}
-          onMouseLeave={e => { e.currentTarget.style.boxShadow = T.shadow; e.currentTarget.style.transform = "none"; }}>
-          <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, color: T.ink }}>Distribuzione voci</div>
-            {pieData.length > 0 && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>↗ espandi</div>}
           </div>
-          <div style={{ padding: "12px 16px" }}>
-            {pieData.length === 0
-              ? <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 200, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Nessun dato</div>
-              : <>
-                  <ResponsiveContainer width="100%" height={200}>
-                    <PieChart>
-                      <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={82} paddingAngle={2} dataKey="value"
-                        onMouseEnter={(_, i) => setHoveredVoce(pieData[i]?.name ?? null)} onMouseLeave={() => setHoveredVoce(null)}>
-                        {pieData.map(e => <Cell key={e.name} fill={e.color} stroke="none" opacity={hoveredVoce === null || hoveredVoce === e.name ? 1 : 0.2} />)}
-                      </Pie>
-                      <Tooltip contentStyle={{ background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, fontFamily: "var(--font-label)", fontSize: 11 }} formatter={(v, n) => [currency(v), n]} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
-                    {pieData.map(d => (
-                      <div key={d.name} onMouseEnter={() => setHoveredVoce(d.name)} onMouseLeave={() => setHoveredVoce(null)}
-                        style={{ display: "flex", alignItems: "center", gap: 8, opacity: hoveredVoce === null || hoveredVoce === d.name ? 1 : 0.3, transition: "opacity 150ms" }}>
-                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: d.color, flexShrink: 0 }} />
-                        <div style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: T.ink, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</div>
-                        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{pct(d.value, totalTemplate)}%</div>
-                      </div>
-                    ))}
+
+          {/* Elenco offerte */}
+          <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "12px 20px", borderBottom: `0.5px solid ${T.border}` }}>
+              <div className="smart-stack" style={{ maxWidth: "100%", overflowX: "auto" }}><SlidingTabs tabs={[
+                { key: "tutte", label: `Tutte ${nTot}` },
+                { key: "accettata", label: `Accettate ${nAcc}` },
+                { key: "offerta", label: `In attesa ${nCorso}` },
+                { key: "rifiutata", label: `Rifiutate ${nRif}` },
+              ]} active={ofTab} onChange={setOfTab} /></div>
+              <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+                <PillSelect T={T} value={sortBy} onChange={v => { setSortBy(v); setSortDir(v === "cliente" ? "asc" : "desc"); }} options={ORDINI_OFF} />
+                <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")} title={sortDir === "asc" ? "Crescente" : "Decrescente"}
+                  style={{ width: 36, height: 36, border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, cursor: "pointer", fontSize: 15 }}>{sortDir === "asc" ? "↑" : "↓"}</button>
+              </div>
+            </div>
+            {offerteOrdinate.length === 0 && <div style={{ fontSize: 15, color: T.muted, textAlign: "center", padding: "48px 0" }}>Nessuna offerta</div>}
+            {offerteOrdinate.map(o => {
+              const stato = STATI[o.stato] ?? { label: o.stato, color: T.muted, bg: "transparent" };
+              const valComm = commessaByNumero[o.numero_offerta];
+              return (
+                <div key={o.id} className="glass-row" onClick={() => navigate(`/offerte/${o.id}`)}
+                  style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0,1fr) auto" : "minmax(0,1fr) 96px 110px 14px", alignItems: "center", gap: isMobile ? 10 : 16, padding: "12px 20px", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer" }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.nome_offerta || "—"}</div>
+                    <div style={{ fontSize: 13, color: T.muted, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {[o.numero_offerta, o.cliente, o.data_offerta ? new Date(o.data_offerta).toLocaleDateString("it-IT", { day: "numeric", month: "short" }) : null].filter(Boolean).join(" · ")}
+                      {valComm ? <span> · commessa {currency(valComm)}</span> : null}
+                    </div>
                   </div>
-                </>
-            }
+                  {!isMobile && <span style={{ justifySelf: "start", fontSize: 13, fontWeight: 600, color: stato.color, background: stato.bg, padding: "4px 10px", borderRadius: 99, whiteSpace: "nowrap" }}>{stato.label}</span>}
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: T.ink, whiteSpace: "nowrap" }}>{currency(o.importo_offerta_base)}</div>
+                    {isMobile && <div style={{ fontSize: 12, fontWeight: 600, color: stato.color }}>{stato.label}</div>}
+                  </div>
+                  {!isMobile && <span style={{ color: T.muted, fontSize: 18 }}>›</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="asm-split-aside">
+          <div className="glass-card" style={{ padding: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <Anello T={T} perc={conv} color={T.green} label={`${conv}%`} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, color: T.muted }}>Accettate sul totale</div>
+                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.ink }}>{nAcc} su {nTot}</div>
+                {nCorso > 0 && nAcc + nRif > 0 && <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>{convRisposta}% se escludi le {nCorso} ancora in attesa</div>}
+              </div>
+            </div>
+            <div style={{ marginTop: 16 }}>
+              {[
+                ["tutte", "Offerte fatte", nTot, T.ink],
+                ["accettata", "Accettate", nAcc, T.green],
+                ["offerta", "In attesa", nCorso, "#b45309"],
+                ["rifiutata", "Rifiutate", nRif, T.red],
+              ].map(([key, l, v, col]) => (
+                <button key={key} onClick={() => setOfTab(key)}
+                  style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", background: "none", border: "none", borderTop: `0.5px solid ${T.border}`, cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 15 }}>
+                  <span style={{ color: T.ink, fontWeight: ofTab === key ? 650 : 400 }}>{l}</span>
+                  <span style={{ fontWeight: 650, color: col }}>{v}</span>
+                </button>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0 0", borderTop: `0.5px solid ${T.border}`, fontSize: 15 }}>
+                <span style={{ color: T.ink }}>Valore{ofTab !== "tutte" ? " (filtro)" : ""}</span>
+                <span style={{ fontWeight: 700, color: T.ink }}>{currency(totVal)}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Tabella offerte */}
-      <Panel title={`Offerte${ofTab !== "tutte" ? ` — ${OFFERTA_TABS.find(t => t.key === ofTab)?.label}` : ""}`} T={T}>
-        {offerteFiltrate.length === 0
-          ? <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, textAlign: "center", padding: "40px 0" }}>Nessuna offerta</div>
-          : <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr>
-                    <th style={{ ...thSt, cursor: "pointer" }}><SortBtn col="numero" label="N°" /></th>
-                    <th style={{ ...thSt, cursor: "pointer" }}><SortBtn col="nome" label="Nome offerta" /></th>
-                    <th style={{ ...thSt, cursor: "pointer" }}><SortBtn col="cliente" label="Cliente" /></th>
-                    <th style={{ ...thSt, cursor: "pointer" }}><SortBtn col="data" label="Data" /></th>
-                    <th style={{ ...thSt, cursor: "pointer", textAlign: "right" }}><SortBtn col="importo" label="Importo" align="right" /></th>
-                    <th style={{ ...thSt, cursor: "pointer" }}><SortBtn col="stato" label="Stato" /></th>
-                    <th style={{ ...thSt, cursor: "pointer", textAlign: "right" }}><SortBtn col="commessa" label="Commessa" align="right" /></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...offerteFiltrate].sort((a, b) => {
-                    const m = sortDir === "asc" ? 1 : -1;
-                    if (sortBy === "numero")   return (parseOffertaSortValue(a.numero_offerta) - parseOffertaSortValue(b.numero_offerta)) * m;
-                    if (sortBy === "nome")     return (a.nome_offerta || "").localeCompare(b.nome_offerta || "", "it") * m;
-                    if (sortBy === "cliente")  return (a.cliente || "").localeCompare(b.cliente || "", "it") * m;
-                    if (sortBy === "data")     return (new Date(a.data_offerta || a.created_at) - new Date(b.data_offerta || b.created_at)) * m;
-                    if (sortBy === "importo")  return ((Number(a.importo_offerta_base) || 0) - (Number(b.importo_offerta_base) || 0)) * m;
-                    if (sortBy === "stato")    return (a.stato || "").localeCompare(b.stato || "", "it") * m;
-                    if (sortBy === "commessa") return ((commessaByNumero[a.numero_offerta] || 0) - (commessaByNumero[b.numero_offerta] || 0)) * m;
-                    return 0;
-                  }).map(o => {
-                    const stato = STATI[o.stato] ?? { label: o.stato, color: T.muted, bg: "transparent" };
-                    const valComm = commessaByNumero[o.numero_offerta];
-                    return (
-                      <tr key={o.id} onClick={() => navigate(`/offerte/${o.id}`)} style={{ cursor: "pointer" }}
-                        onMouseEnter={e => e.currentTarget.style.background = T.glassSheen}
-                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                        <td style={{ ...tdSt, color: T.muted }}>{o.numero_offerta || "—"}</td>
-                        <td style={{ ...tdSt, fontFamily: "var(--font-ui)", fontSize: 13 }}>{o.nome_offerta || "—"}</td>
-                        <td style={{ ...tdSt, color: T.muted }}>{o.cliente || "—"}</td>
-                        <td style={{ ...tdSt, color: T.muted }}>{o.data_offerta ? new Date(o.data_offerta).toLocaleDateString("it-IT") : "—"}</td>
-                        <td style={{ ...tdSt, textAlign: "right", fontWeight: 600 }}>{currency(o.importo_offerta_base)}</td>
-                        <td style={tdSt}>
-                          <span style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: stato.color, background: stato.bg, padding: "4px 10px", borderRadius: 99, display: "inline-block" }}>{stato.label}</span>
-                        </td>
-                        <td style={{ ...tdSt, textAlign: "right", fontWeight: valComm ? 600 : 400, color: valComm ? T.ink : T.muted }}>{valComm ? currency(valComm) : "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-        }
-      </Panel>
 
       {/* Modal offerte per voce */}
       {voceModal && (
@@ -336,14 +343,14 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
               <div style={{ width: 11, height: 11, borderRadius: "50%", background: voceModal.color, flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 600, color: T.ink }}>{voceModal.nome}</div>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>{voceModal.offerte.length} offert{voceModal.offerte.length === 1 ? "a" : "e"}</div>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 2 }}>{voceModal.offerte.length} offert{voceModal.offerte.length === 1 ? "a" : "e"}</div>
               </div>
               <button onClick={() => setVoceModal(null)} style={{ background: "rgba(128,128,128,0.12)", border: "none", cursor: "pointer", color: T.muted, width: 28, height: 28, borderRadius: "50%", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
             </div>
             {/* lista offerte */}
             <div style={{ overflowY: "auto", flex: 1 }}>
               {voceModal.offerte.length === 0
-                ? <div style={{ padding: "40px 0", textAlign: "center", fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Nessuna offerta trovata</div>
+                ? <div style={{ padding: "40px 0", textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Nessuna offerta trovata</div>
                 : voceModal.offerte.map(({ offerta: o, prezzoVoce }, i) => {
                     const stato = STATI[o.stato] ?? { label: o.stato, color: T.muted, bg: "transparent" };
                     return (
@@ -352,17 +359,17 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
                         onMouseEnter={e => e.currentTarget.style.background = T.glassSheen}
                         onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
                         {/* numero */}
-                        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, minWidth: 60 }}>{o.numero_offerta || "—"}</div>
+                        <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, minWidth: 60 }}>{o.numero_offerta || "—"}</div>
                         {/* nome + cliente */}
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.nome_offerta || "—"}</div>
-                          {o.cliente && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>{o.cliente}</div>}
+                          {o.cliente && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 2 }}>{o.cliente}</div>}
                         </div>
                         {/* stato */}
-                        <span style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: stato.color, background: stato.bg, padding: "4px 10px", borderRadius: 99, flexShrink: 0 }}>{stato.label}</span>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: stato.color, background: stato.bg, padding: "4px 10px", borderRadius: 99, flexShrink: 0 }}>{stato.label}</span>
                         {/* importo voce */}
                         <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, color: T.ink, minWidth: 90, textAlign: "right" }}>{currency(prezzoVoce)}</div>
-                        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>→</div>
+                        <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>→</div>
                       </div>
                     );
                   })
@@ -371,7 +378,7 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
             {/* footer totale */}
             {voceModal.offerte.length > 0 && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, textTransform: "uppercase", letterSpacing: "0.15em" }}>Totale voce</div>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, letterSpacing: "0.15em" }}>Totale voce</div>
                 <div style={{ fontFamily: "var(--font-ui)", fontSize: 16, fontWeight: 700, color: T.ink }}>{currency(voceModal.offerte.reduce((s, x) => s + x.prezzoVoce, 0))}</div>
               </div>
             )}
@@ -397,7 +404,7 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
                       onMouseEnter={(_, i) => setHoveredVoce(pieData[i]?.name ?? null)} onMouseLeave={() => setHoveredVoce(null)}>
                       {pieData.map(e => <Cell key={e.name} fill={e.color} stroke="none" opacity={hoveredVoce === null || hoveredVoce === e.name ? 1 : 0.2} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, fontFamily: "var(--font-label)", fontSize: 11 }} formatter={(v, n) => [currency(v), n]} />
+                    <Tooltip contentStyle={{ background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, fontFamily: "var(--font-ui)", fontSize: 13 }} formatter={(v, n) => [currency(v), n]} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -407,12 +414,12 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
                     style={{ display: "flex", alignItems: "center", gap: 16, padding: "12px 28px", borderBottom: i < pieData.length - 1 ? `0.5px solid ${T.border}` : "none", background: hoveredVoce === d.name ? T.glassSheen : "transparent", opacity: hoveredVoce === null || hoveredVoce === d.name ? 1 : 0.35, transition: "all 120ms" }}>
                     <div style={{ width: 11, height: 11, borderRadius: "50%", background: d.color, flexShrink: 0 }} />
                     <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, flex: 1 }}>{d.name}</div>
-                    <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{pct(d.value, totalTemplate)}%</div>
+                    <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{pct(d.value, totalTemplate)}%</div>
                     <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 700, color: T.ink, minWidth: 110, textAlign: "right" }}>{currency(d.value)}</div>
                   </div>
                 ))}
                 <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 28px", borderTop: `1px solid ${T.border}`, background: T.surface2, position: "sticky", bottom: 0 }}>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, textTransform: "uppercase", letterSpacing: "0.15em", flex: 1 }}>Totale</div>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, flex: 1 }}>Totale</div>
                   <div style={{ fontFamily: "var(--font-ui)", fontSize: 16, fontWeight: 700, color: T.ink }}>{currency(totalTemplate)}</div>
                 </div>
               </div>
@@ -489,99 +496,119 @@ function TabCommesse({ commesse, incassatoPerCommessa, permissions, T, navigate,
 
   const handleSort = col => { if (sortBy === col) setSortDir(p => p === "asc" ? "desc" : "asc"); else { setSortBy(col); setSortDir("asc"); } };
   const SortBtn = ({ col, label }) => (
-    <button onClick={() => handleSort(col)} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: sortBy === col ? T.navy : T.muted, display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <button onClick={() => handleSort(col)} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: "var(--font-ui)", fontSize: 12, color: sortBy === col ? T.navy : T.muted, display: "inline-flex", alignItems: "center", gap: 4 }}>
       {label} <span style={{ fontSize: 10 }}>{sortBy === col ? (sortDir === "asc" ? "▲" : "▼") : "⇅"}</span>
     </button>
   );
 
-  const thSt = { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, padding: "8px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
+  const thSt = { fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, padding: "8px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
   const tdSt = { padding: "10px 16px", borderBottom: `0.5px solid ${T.border}`, fontSize: 12, color: T.ink, fontFamily: "var(--font-ui)", verticalAlign: "middle" };
-  const monoSt = { fontFamily: "var(--font-label)", fontSize: 11 };
+  const monoSt = { fontFamily: "var(--font-ui)", fontSize: 13 };
   const daIncassare = totals.val - totals.inc;
+  const percInc = totals.val > 0 ? (totals.inc / totals.val) * 100 : 0;
+  const fin = permissions.canViewFinancials;
+  const inRitardo = fin ? filtered.filter(r => r.valoreContratto - r.incassato > 0 && r.giorniApertura > 60).length : 0;
+  const ORDINI = [["offerta", "N° offerta"], ["cliente", "Cliente"], ["valore", "Valore"], ...(fin ? [["incassato", "Incassato"], ["residuo", "Da incassare"]] : []), ["giorni", "Giorni"]];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* KPI */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : (permissions.canViewFinancials ? "repeat(3,1fr)" : "1fr"), gap: isMobile ? 8 : 12 }}>
-        <KpiCard label={`Valore contratti ${selectedYear || ""}`} value={currency(totals.val, 2)} color={T.navy} T={T} />
-        {permissions.canViewFinancials && <>
-          <KpiCard label="Incassato"   value={currency(totals.inc, 2)} color={T.green} T={T} />
-          <KpiCard label="Da incassare" value={currency(daIncassare, 2)} color={T.red}  T={T} />
-        </>}
+    <div className="asm-split">
+      <div className="asm-split-main">
+        <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "14px 20px", borderBottom: `0.5px solid ${T.border}` }}>
+            <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, marginRight: "auto" }}>{sorted.length} {sorted.length === 1 ? "commessa" : "commesse"}{inRitardo > 0 && <span style={{ fontWeight: 500, color: T.red }}> · {inRitardo} da sollecitare</span>}</div>
+            <PillSelect T={T} ariaLabel="Anno" value={selectedYear ?? "all"} onChange={v => setSelectedYear(v === "all" ? null : Number(v))}
+              options={[["all", "Tutti gli anni"], ...availableYears.map(y => [y, String(y)])]} />
+            <PillSelect T={T} value={sortBy} onChange={v => { setSortBy(v); setSortDir(v === "cliente" ? "asc" : "desc"); }} options={ORDINI} />
+            <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")} title={sortDir === "asc" ? "Crescente" : "Decrescente"}
+              style={{ width: 36, height: 36, border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, cursor: "pointer", fontSize: 15 }}>{sortDir === "asc" ? "↑" : "↓"}</button>
+          </div>
+          {sorted.length === 0 && <div style={{ padding: "48px 20px", textAlign: "center", color: T.muted, fontSize: 15 }}>Nessuna commessa in questo periodo</div>}
+          {sorted.map(r => {
+            const residuo = r.valoreContratto - r.incassato;
+            const delayed = fin && residuo > 0 && r.giorniApertura > 60;
+            const p = r.valoreContratto > 0 ? Math.min(100, (r.incassato / r.valoreContratto) * 100) : 0;
+            return (
+              <div key={r.id} className="glass-row" onClick={() => navigate(`/commesse/${r.id}`)}
+                style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0,1fr) auto" : (fin ? "minmax(0,1fr) minmax(0,0.9fr) 120px 14px" : "minmax(0,1fr) 120px 14px"), alignItems: "center", gap: isMobile ? 10 : 20, padding: "14px 20px", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.nome_commessa || "—"}</div>
+                  <div style={{ fontSize: 13, color: T.muted, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {[r.numero_offerta, r.cliente].filter(Boolean).join(" · ") || "—"}
+                    <span style={{ color: delayed ? T.red : T.muted }}> · {r.giorniApertura} gg</span>
+                  </div>
+                </div>
+                {fin && !isMobile && (
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ height: 8, borderRadius: 99, background: T.border, overflow: "hidden" }}>
+                      <div style={{ width: `${p}%`, height: "100%", background: T.green }} />
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 6, fontSize: 13, color: T.muted, whiteSpace: "nowrap" }}>
+                      <span style={{ color: T.green }}>{currency(r.incassato)}</span>
+                      <span style={{ color: residuo > 0 ? (delayed ? T.red : T.muted) : T.green }}>{residuo > 0 ? `mancano ${currency(residuo)}` : "saldata"}</span>
+                    </div>
+                  </div>
+                )}
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em", color: T.ink, whiteSpace: "nowrap" }}>{currency(r.valoreContratto)}</div>
+                  {fin && <div style={{ fontSize: 13, fontWeight: 600, color: p >= 100 ? T.green : T.muted, marginTop: 2 }}>{p.toFixed(0)}% incassato</div>}
+                </div>
+                {!isMobile && <span style={{ color: T.muted, fontSize: 18 }}>›</span>}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Grafico */}
-      <Panel T={T}>
-        <div style={{ padding: "16px 20px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted }}>Andamento valore commesse — {selectedYear || "tutti gli anni"}</div>
-            <select value={selectedYear ?? "all"} onChange={e => setSelectedYear(e.target.value === "all" ? null : Number(e.target.value))}
-              style={{ padding: "6px 10px", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.bg, color: T.ink, fontSize: 11, fontFamily: "var(--font-label)", outline: "none", cursor: "pointer" }}>
-              <option value="all">Tutti gli anni</option>
-              {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </div>
-          <div style={{ height: 240 }}>
+      <div className="asm-split-aside">
+        <div className="glass-card" style={{ padding: 20 }}>
+          {fin ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <Anello T={T} perc={percInc} color={T.green} label={`${percInc.toFixed(0)}%`} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, color: T.muted }}>Valore contratti {selectedYear || "totale"}</div>
+                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.ink }}>{currency(totals.val)}</div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div style={{ fontSize: 13, color: T.muted }}>Valore contratti {selectedYear || "totale"}</div>
+              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.ink }}>{currency(totals.val)}</div>
+            </>
+          )}
+          {fin && (
+            <div style={{ marginTop: 16 }}>
+              {[["Incassato", currency(totals.inc), T.green], ["Da incassare", currency(daIncassare), daIncassare > 0 ? T.red : T.green], ["Commesse", String(filtered.length), T.ink]].map(([l, v, col]) => (
+                <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: `0.5px solid ${T.border}`, fontSize: 15 }}>
+                  <span style={{ color: T.ink }}>{l}</span><span style={{ fontWeight: 650, color: col }}>{v}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="glass-card" style={{ padding: 20 }}>
+          <div style={{ fontSize: 15, fontWeight: 650, color: T.ink }}>Valore per {selectedYear ? "mese" : "anno"}</div>
+          <div style={{ height: 170, marginTop: 10 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData}>
-                <CartesianGrid stroke={T.border} strokeDasharray="3 3" />
-                <XAxis dataKey="label" tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={{ stroke: T.border }} tickLine={false} />
-                <YAxis tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={false} tickLine={false} tickFormatter={v => `${Math.round(v / 1000)}k`} />
-                <Tooltip contentStyle={{ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 0, fontFamily: "var(--font-label)", fontSize: 11 }} formatter={v => currency(v, 2)} />
-                <Line type="monotone" dataKey="valore" stroke={T.navy} strokeWidth={2} dot={{ r: 3, fill: T.navy, strokeWidth: 0 }} activeDot={{ r: 4 }} />
+              <LineChart data={chartData} margin={{ left: -18, right: 6, top: 6, bottom: 0 }}>
+                <CartesianGrid stroke={T.border} strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: T.muted, fontSize: 11, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} interval={selectedYear ? 2 : 0} />
+                <YAxis tick={{ fill: T.muted, fontSize: 11, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} tickFormatter={v => `${Math.round(v / 1000)}k`} />
+                <Tooltip contentStyle={{ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 12, fontFamily: "var(--font-ui)", fontSize: 13 }} formatter={v => currency(v)} />
+                <Line type="monotone" dataKey="valore" stroke={T.navy} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
-      </Panel>
-
-      {/* Tabella */}
-      <Panel T={T} style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
-          <thead>
-            <tr>
-              <th style={thSt}><SortBtn col="offerta"   label="Offerta" /></th>
-              <th style={thSt}><SortBtn col="cliente"   label="Cliente" /></th>
-              <th style={thSt}><SortBtn col="valore"    label="Valore" /></th>
-              {permissions.canViewFinancials && <>
-                <th style={thSt}><SortBtn col="incassato" label="Incassato" /></th>
-                <th style={thSt}><SortBtn col="residuo"   label="Residuo" /></th>
-              </>}
-              <th style={thSt}><SortBtn col="giorni" label="Giorni" /></th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map(r => {
-              const residuo = r.valoreContratto - r.incassato;
-              const delayed = residuo > 0 && r.giorniApertura > 60;
-              return (
-                <tr key={r.id} onClick={() => navigate(`/commesse/${r.id}`)}
-                  style={{ cursor: "pointer", background: delayed ? T.redLight : "transparent", transition: "background 120ms" }}
-                  onMouseEnter={e => e.currentTarget.style.background = delayed ? T.redLight : T.glassSheen}
-                  onMouseLeave={e => e.currentTarget.style.background = delayed ? T.redLight : "transparent"}>
-                  <td style={{ ...tdSt, fontWeight: 600 }}>{r.nomeOfferta}</td>
-                  <td style={{ ...tdSt, color: T.muted }}>{r.cliente || "—"}</td>
-                  <td style={{ ...tdSt, ...monoSt }}>{currency(r.valoreContratto, 2)}</td>
-                  {permissions.canViewFinancials && <>
-                    <td style={{ ...tdSt, ...monoSt, color: T.green }}>{currency(r.incassato, 2)}</td>
-                    <td style={{ ...tdSt, ...monoSt, color: residuo > 0 ? T.red : T.green }}>{currency(residuo, 2)}</td>
-                  </>}
-                  <td style={{ ...tdSt, ...monoSt, color: r.giorniApertura > 60 ? T.red : T.muted }}>{r.giorniApertura}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </Panel>
+      </div>
     </div>
   );
 }
 
 // ── TAB 3: Analisi Economica ─────────────────────────────────────
 function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnnoFiltro, search, setSearch, onAnniReady, costiPanel, setCostiPanel, isMobile }) {
-  const mono  = { fontFamily: "var(--font-label)" };
-  const lbl   = { ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted };
-  const thSt  = { ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, padding: "8px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
+  const mono  = { fontFamily: "var(--font-ui)" };
+  const lbl   = { ...mono, fontSize: 12, color: T.muted };
+  const thSt  = { ...mono, fontSize: 12, color: T.muted, padding: "8px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
   const tdSt  = { padding: "10px 16px", borderBottom: `0.5px solid ${T.border}`, fontSize: 12, color: T.ink };
 
   const [members, setMembers]           = useState([]);
@@ -688,7 +715,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
     setCostiPanel(false);
   };
 
-  if (loading) return <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: 40 }}>Caricamento...</div>;
+  if (loading) return <div style={{ ...mono, fontSize: 13, color: T.muted, textAlign: "center", padding: 40 }}>Caricamento...</div>;
 
   // ── DETTAGLIO COMMESSA ────────────────────────────────────────────
   if (selectedCommessa) {
@@ -698,14 +725,14 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button onClick={() => setSelectedCommessa(null)} style={{ background: "none", border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: "pointer", color: T.muted, padding: "6px 12px", ...mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase" }}>← Analisi</button>
+          <button onClick={() => setSelectedCommessa(null)} style={{ background: "none", border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: "pointer", color: T.muted, padding: "6px 12px", ...mono, fontSize: 12, textTransform: "uppercase" }}>← Analisi</button>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div style={{ fontSize: 18, fontWeight: 600, color: T.ink, letterSpacing: "-0.02em" }}>{c.nome_commessa}</div>
-              {c.numero_offerta && <span style={{ ...mono, fontSize: 10, color: T.muted, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: "2px 6px" }}>{c.numero_offerta}</span>}
-              {c.archived && <span style={{ ...mono, fontSize: 10, color: "#854d0e", background: "#fefce8", padding: "2px 8px", borderRadius: 2 }}>ARCHIVIATA</span>}
+              {c.numero_offerta && <span style={{ ...mono, fontSize: 12, color: T.muted, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: "2px 6px" }}>{c.numero_offerta}</span>}
+              {c.archived && <span style={{ ...mono, fontSize: 12, color: "#854d0e", background: "#fefce8", padding: "2px 8px", borderRadius: 2 }}>ARCHIVIATA</span>}
             </div>
-            <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 2 }}>{c.cliente || "—"}</div>
+            <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 2 }}>{c.cliente || "—"}</div>
           </div>
         </div>
 
@@ -719,7 +746,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
             <div key={k.l} style={{ background: T.surface, border: `1px solid ${T.border}`, padding: "16px 20px", borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow }}>
               <div style={{ ...lbl, marginBottom: 8 }}>{k.l}</div>
               <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", color: k.color }}>{currency(k.v, 2)}</div>
-              {k.sub && <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 4 }}>{k.sub}</div>}
+              {k.sub && <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 4 }}>{k.sub}</div>}
             </div>
           ))}
         </div>
@@ -733,7 +760,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
             <div key={k.l} style={{ background: T.surface, border: `1px solid ${T.border}`, padding: "16px 20px", borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow }}>
               <div style={{ ...lbl, marginBottom: 8 }}>{k.l}</div>
               <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.03em", color: k.color }}>{currency(k.v, 2)}</div>
-              {k.sub && <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 4 }}>{k.sub}</div>}
+              {k.sub && <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 4 }}>{k.sub}</div>}
             </div>
           ))}
         </div>
@@ -742,10 +769,10 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
         <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow }}>
           <div style={{ padding: "16px 20px", borderBottom: `0.5px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>Costo ore interne</div>
-            <div style={{ ...mono, fontSize: 10, color: T.muted }}>{fmtOre(stat.oreTotali)} ore totali{!c.project_id && <span style={{ marginLeft: 8 }}>(nessun progetto collegato)</span>}</div>
+            <div style={{ ...mono, fontSize: 12, color: T.muted }}>{fmtOre(stat.oreTotali)} ore totali{!c.project_id && <span style={{ marginLeft: 8 }}>(nessun progetto collegato)</span>}</div>
           </div>
           {stat.membroBreakdown.length === 0
-            ? <div style={{ padding: "32px 0", textAlign: "center", ...mono, fontSize: 11, color: T.muted }}>Nessuna ora registrata</div>
+            ? <div style={{ padding: "32px 0", textAlign: "center", ...mono, fontSize: 13, color: T.muted }}>Nessuna ora registrata</div>
             : <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead><tr>
                   {["Membro","Ore","Costo/ora","Costo totale","% del costo"].map(h => <th key={h} style={thSt}>{h}</th>)}
@@ -760,13 +787,13 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
                         </div>
                       </td>
                       <td style={{ ...tdSt, ...mono, fontSize: 12 }}>{fmtOre(m.ore)}</td>
-                      <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.muted }}>{Number(editCosti[m.id] || m.costo_orario || 0) > 0 ? currency(Number(editCosti[m.id] || m.costo_orario), 2) + "/h" : <span style={{ color: T.muted, fontSize: 10 }}>non impostato</span>}</td>
+                      <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.muted }}>{Number(editCosti[m.id] || m.costo_orario || 0) > 0 ? currency(Number(editCosti[m.id] || m.costo_orario), 2) + "/h" : <span style={{ color: T.muted, fontSize: 12 }}>non impostato</span>}</td>
                       <td style={{ ...tdSt, ...mono, fontSize: 13, fontWeight: 600, color: T.navy }}>{currency(m.costo, 2)}</td>
                       <td style={tdSt}>
                         {stat.costoOre > 0
                           ? <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <div style={{ flex: 1, height: 4, background: T.border, maxWidth: 80 }}><div style={{ height: 4, background: T.navy, width: `${(m.costo / stat.costoOre) * 100}%` }} /></div>
-                              <span style={{ ...mono, fontSize: 10, color: T.muted }}>{((m.costo / stat.costoOre) * 100).toFixed(0)}%</span>
+                              <span style={{ ...mono, fontSize: 12, color: T.muted }}>{((m.costo / stat.costoOre) * 100).toFixed(0)}%</span>
                             </div>
                           : "—"}
                       </td>
@@ -812,7 +839,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
                   <tr key={x.id}>
                     <td style={tdSt}>{x.nome_membro || "—"}</td>
                     <td style={tdSt}>{x.descrizione}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 11, color: T.muted }}>{x.data ? new Date(x.data).toLocaleDateString("it-IT") : "—"}</td>
+                    <td style={{ ...tdSt, ...mono, fontSize: 13, color: T.muted }}>{x.data ? new Date(x.data).toLocaleDateString("it-IT") : "—"}</td>
                     <td style={{ ...tdSt, ...mono, fontSize: 12, fontWeight: 600, color: T.red }}>{currency(x.importo, 2)}</td>
                   </tr>
                 ))}
@@ -835,7 +862,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
               ["− Costi interni",     currency(stat.costoInterno, 2), T.muted],
             ].map(([l, v, col]) => (
               <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: `0.5px solid ${T.border}` }}>
-                <span style={{ ...mono, fontSize: 11, color: T.muted }}>{l}</span>
+                <span style={{ ...mono, fontSize: 13, color: T.muted }}>{l}</span>
                 <span style={{ ...mono, fontSize: 12, fontWeight: 600, color: col }}>{v}</span>
               </div>
             ))}
@@ -843,7 +870,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
               <span style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>Margine stimato</span>
               <div style={{ textAlign: "right" }}>
                 <span style={{ fontSize: 18, fontWeight: 600, color: stat.margine >= 0 ? T.green : T.red }}>{currency(stat.margine, 2)}</span>
-                {stat.marginePerc != null && <div style={{ ...mono, fontSize: 10, color: T.muted }}>{stat.marginePerc.toFixed(1)}%</div>}
+                {stat.marginePerc != null && <div style={{ ...mono, fontSize: 12, color: T.muted }}>{stat.marginePerc.toFixed(1)}%</div>}
               </div>
             </div>
           </div>
@@ -867,78 +894,115 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
   const totIncassato = commessaStats.reduce((s, p) => s + p.incassato, 0);
   const totMargine   = totValore - totCosto;
 
+  const marginePercTot = totValore > 0 ? (totMargine / totValore) * 100 : null;
+  const totCostoOre = commessaStats.reduce((s, p) => s + p.costoOre, 0);
+  const totEsterni  = commessaStats.reduce((s, p) => s + p.costoEsterni, 0);
+  const totInterni  = commessaStats.reduce((s, p) => s + p.costoInterno, 0);
+  const daGuardare  = commessaStats.filter(s => s.valoreBase > 0 && (s.marginePerc ?? 0) < 20).sort((a, b) => (a.marginePerc ?? 0) - (b.marginePerc ?? 0));
+  const ORDINI = [["margine", "Margine"], ["marginePerc", "Margine %"], ["valoreBase", "Valore"], ["costoTotale", "Costo"], ["oreTotali", "Ore"], ["nome", "Nome"]];
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-
-      {/* Search su mobile */}
-      {isMobile && (
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca commessa…"
-          style={{ fontFamily: "var(--font-label)", fontSize: 11, padding: "8px 12px", border: `1px solid ${T.border}`, background: T.surface, color: T.ink, outline: "none", borderRadius: T.radiusSm, width: "100%" }} />
-      )}
-
-      {/* KPI totali */}
-      {commessaStats.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(5,1fr)", gap: isMobile ? 8 : 10 }}>
-          {[
-            { label: "Ore totali studio",   value: fmtOre(totOre),         color: T.ink   },
-            { label: "Costo totale",        value: currency(totCosto, 2),  color: T.navy  },
-            { label: "Valore commesse",     value: currency(totValore, 2), color: T.green },
-            { label: "Incassato totale",    value: currency(totIncassato, 2), color: T.green },
-            { label: "Margine complessivo", value: currency(totMargine, 2), color: totMargine >= 0 ? T.green : T.red },
-          ].map((k, i) => (
-            <div key={i} style={{ background: T.surface, border: `1px solid ${T.border}`, padding: "16px 20px", borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow }}>
-              <div style={{ ...lbl, marginBottom: 8 }}>{k.label}</div>
-              <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.03em", color: k.color }}>{k.value}</div>
+    <div className="asm-split">
+      <div className="asm-split-main">
+        {isMobile && (
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca commessa…"
+            style={{ fontFamily: "var(--font-ui)", fontSize: 15, height: 40, padding: "0 14px", border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, outline: "none", borderRadius: 12, width: "100%", marginBottom: 12, boxSizing: "border-box" }} />
+        )}
+        <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderBottom: `0.5px solid ${T.border}` }}>
+            <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, whiteSpace: "nowrap" }}>{sorted.length} {sorted.length === 1 ? "commessa" : "commesse"}</div>
+            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+              {!isMobile && <span style={{ fontSize: 13, color: T.muted }}>Ordina per</span>}
+              <PillSelect T={T} value={sortCol} onChange={v => { setSortCol(v); setSortAsc(v === "nome"); }} options={ORDINI} />
+              <button onClick={() => setSortAsc(p => !p)} title={sortAsc ? "Crescente" : "Decrescente"}
+                style={{ width: 36, height: 36, border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, cursor: "pointer", fontSize: 15 }}>{sortAsc ? "↑" : "↓"}</button>
             </div>
+          </div>
+          {sorted.length === 0
+            ? <div style={{ padding: "48px 20px", textAlign: "center", color: T.muted, fontSize: 15 }}>{q ? `Nessun risultato per "${search}"` : "Nessuna commessa in questo periodo"}</div>
+            : sorted.map(({ commessa: c, oreTotali, costoTotale, valoreBase, incassato, margine, marginePerc }) => {
+                const base = Math.max(valoreBase, costoTotale, 1);
+                const wCosto = Math.min(costoTotale, valoreBase) / base * 100;
+                const wMarg  = Math.max(valoreBase - costoTotale, 0) / base * 100;
+                const wOver  = Math.max(costoTotale - valoreBase, 0) / base * 100;
+                const colM = marginePerc == null ? T.muted : marginePerc < 0 ? T.red : marginePerc < 20 ? "#b45309" : T.green;
+                return (
+                  <div key={c.id} className="glass-row" onClick={() => setSelectedCommessa(c)}
+                    style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0,1fr) auto" : "minmax(0,1fr) minmax(0,1.1fr) 130px 14px", alignItems: "center", gap: isMobile ? 10 : 20, padding: "14px 20px", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.nome_commessa || "—"}</div>
+                      <div style={{ fontSize: 13, color: T.muted, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {[c.cliente, c.numero_offerta, c.archived ? "archiviata" : null].filter(Boolean).join(" · ") || "—"}
+                      </div>
+                    </div>
+                    {!isMobile && (
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: "flex", height: 8, borderRadius: 99, overflow: "hidden", background: T.border }}>
+                          <div style={{ width: `${wCosto}%`, background: T.navy }} />
+                          <div style={{ width: `${wMarg}%`, background: T.green, opacity: 0.85 }} />
+                          <div style={{ width: `${wOver}%`, background: T.red }} />
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 6, fontSize: 13, color: T.muted, whiteSpace: "nowrap" }}>
+                          <span>Costo {currency(costoTotale)} · {fmtOre(oreTotali)} h</span>
+                          <span>su {currency(valoreBase)}</span>
+                        </div>
+                      </div>
+                    )}
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em", color: margine >= 0 ? T.ink : T.red, whiteSpace: "nowrap" }}>{currency(margine)}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: colM, marginTop: 2 }}>{marginePerc != null ? `${marginePerc.toFixed(0)}% margine` : "senza valore"}</div>
+                    </div>
+                    {!isMobile && <span style={{ color: T.muted, fontSize: 18 }}>›</span>}
+                  </div>
+                );
+              })}
+        </div>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10, padding: "0 4px", fontSize: 13, color: T.muted }}>
+          <span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: T.navy, marginRight: 6 }} />Costi (ore + esterni + interni)</span>
+          <span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: T.green, marginRight: 6 }} />Margine</span>
+          <span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: T.red, marginRight: 6 }} />Sforato</span>
+        </div>
+      </div>
+
+      <div className="asm-split-aside">
+        <div className="glass-card" style={{ padding: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <Anello T={T} perc={marginePercTot ?? 0} color={totMargine >= 0 ? T.green : T.red} label={marginePercTot != null ? `${marginePercTot.toFixed(0)}%` : "—"} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 13, color: T.muted }}>Margine complessivo</div>
+              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: totMargine >= 0 ? T.ink : T.red }}>{currency(totMargine)}</div>
+            </div>
+          </div>
+          <div style={{ marginTop: 16, display: "flex", flexDirection: "column" }}>
+            {[
+              ["Valore commesse", currency(totValore), T.ink, true],
+              ["Costo ore", currency(totCostoOre), T.muted],
+              ["Costi esterni", currency(totEsterni), T.muted],
+              ["Costi interni", currency(totInterni), T.muted],
+              ["Costo totale", currency(totCosto), T.navy, true],
+              ["Incassato", currency(totIncassato), T.green, true],
+              ["Ore lavorate", `${fmtOre(totOre)} h`, T.ink, true],
+            ].map(([l, v, col, forte]) => (
+              <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: `0.5px solid ${T.border}`, fontSize: forte ? 15 : 14 }}>
+                <span style={{ color: forte ? T.ink : T.muted, paddingLeft: forte ? 0 : 12 }}>{l}</span>
+                <span style={{ fontWeight: forte ? 650 : 500, color: col }}>{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="glass-card" style={{ padding: 20 }}>
+          <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, marginBottom: 4 }}>{daGuardare.length ? "Da tenere d'occhio" : "Tutto in salute"}</div>
+          <div style={{ fontSize: 13, color: T.muted, marginBottom: daGuardare.length ? 10 : 0 }}>
+            {daGuardare.length ? "Commesse con margine sotto il 20%." : "Nessuna commessa sotto il 20% di margine."}
+          </div>
+          {daGuardare.slice(0, 5).map(s => (
+            <button key={s.commessa.id} onClick={() => setSelectedCommessa(s.commessa)}
+              style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 0", background: "none", border: "none", borderTop: `0.5px solid ${T.border}`, cursor: "pointer", fontFamily: "var(--font-ui)", textAlign: "left" }}>
+              <span style={{ fontSize: 14, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.commessa.nome_commessa}</span>
+              <span style={{ fontSize: 14, fontWeight: 650, color: (s.marginePerc ?? 0) < 0 ? T.red : "#b45309", flexShrink: 0 }}>{(s.marginePerc ?? 0).toFixed(0)}%</span>
+            </button>
           ))}
         </div>
-      )}
-
-      {/* Tabella commesse */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, overflow: "hidden" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr>
-              {[["nome","Commessa"],["oreTotali","Ore totali"],["costoOre","Costo ore"],["costoEsterni","Costi esterni"],["costoInterno","Costi interni"],["costoTotale","Costo totale"],["valoreBase","Valore offerta"],["incassato","Incassato"],["margine","Margine"],["marginePerc","Margine %"]].map(([col, label]) => (
-                <th key={col} style={{ ...thSt, cursor: "pointer", userSelect: "none" }} onClick={() => handleSortCol(col)}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: sortCol === col ? T.navy : T.muted }}>
-                    {label} <span style={{ fontSize: 10, opacity: sortCol === col ? 1 : 0.3 }}>{sortCol === col ? (sortAsc ? "↑" : "↓") : "↕"}</span>
-                  </span>
-                </th>
-              ))}
-              <th style={thSt} />
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.length === 0
-              ? <tr><td colSpan={11} style={{ ...tdSt, textAlign: "center", color: T.muted, padding: "32px 0" }}>{q ? `Nessun risultato per "${search}"` : "Nessuna commessa"}</td></tr>
-              : sorted.map(({ commessa: c, oreTotali, costoOre, costoEsterni, costoInterno, costoTotale, valoreBase, incassato, margine, marginePerc }) => (
-                  <tr key={c.id} onClick={() => setSelectedCommessa(c)} style={{ cursor: "pointer" }}
-                    onMouseEnter={e => e.currentTarget.style.background = T.surface2}
-                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                    <td style={tdSt}>
-                      <div style={{ fontWeight: 600, color: T.ink }}>{c.nome_commessa || "—"}</div>
-                      <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
-                        {c.cliente || "—"}
-                        {c.numero_offerta && <span style={{ marginLeft: 6 }}>{c.numero_offerta}</span>}
-                        {c.archived && <span style={{ marginLeft: 6, color: "#854d0e" }}>archiviata</span>}
-                      </div>
-                    </td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12 }}>{fmtOre(oreTotali)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.navy }}>{currency(costoOre, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.muted }}>{currency(costoEsterni, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.muted }}>{currency(costoInterno, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, fontWeight: 600, color: T.ink }}>{currency(costoTotale, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.green }}>{currency(valoreBase, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, color: T.green }}>{currency(incassato, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 13, fontWeight: 600, color: margine >= 0 ? T.green : T.red }}>{currency(margine, 2)}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 12, fontWeight: 600, color: marginePerc == null ? T.muted : marginePerc >= 0 ? T.green : T.red }}>{marginePerc != null ? `${marginePerc.toFixed(1)}%` : "—"}</td>
-                    <td style={{ ...tdSt, ...mono, fontSize: 10, color: T.navy }}>→</td>
-                  </tr>
-                ))
-            }
-          </tbody>
-        </table>
       </div>
 
       {/* Panel costi orari */}
@@ -948,7 +1012,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 600, color: T.ink }}>Costi orari del team</div>
-                <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 2 }}>Imposta il costo orario per ogni membro</div>
+                <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 2 }}>Imposta il costo orario per ogni membro</div>
               </div>
               <button onClick={() => setCostiPanel(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 20 }}>×</button>
             </div>
@@ -958,20 +1022,20 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
                   <div style={{ width: 32, height: 32, borderRadius: "50%", background: m.color || T.navy, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "#fff", flexShrink: 0 }}>{(m.user_name || "?").slice(0, 2).toUpperCase()}</div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{m.user_name || m.user_email}</div>
-                    <div style={{ ...mono, fontSize: 10, color: T.muted }}>{m.user_email}</div>
+                    <div style={{ ...mono, fontSize: 12, color: T.muted }}>{m.user_email}</div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ ...mono, fontSize: 11, color: T.muted }}>€</span>
+                    <span style={{ ...mono, fontSize: 13, color: T.muted }}>€</span>
                     <input type="number" min={0} step={0.5} value={editCosti[m.id] ?? 0} onChange={e => setEditCosti(p => ({ ...p, [m.id]: e.target.value }))}
                       style={{ width: 70, padding: "6px 8px", border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.inputBg, color: T.inputText, fontSize: 13, ...mono, outline: "none", textAlign: "right" }} />
-                    <span style={{ ...mono, fontSize: 11, color: T.muted }}>/h</span>
+                    <span style={{ ...mono, fontSize: 13, color: T.muted }}>/h</span>
                   </div>
                 </div>
               ))}
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 16, borderTop: `0.5px solid ${T.border}` }}>
-              <button onClick={() => setCostiPanel(false)} style={{ border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: "transparent", color: T.ink, ...mono, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "8px 20px", cursor: "pointer" }}>Annulla</button>
-              <button onClick={handleSaveCosti} disabled={savingCosti} style={{ background: T.navy, border: "none", color: T.bg, ...mono, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "8px 20px", cursor: savingCosti ? "not-allowed" : "pointer", opacity: savingCosti ? 0.6 : 1, borderRadius: T.radiusSm }}>
+              <button onClick={() => setCostiPanel(false)} style={{ border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: "transparent", color: T.ink, ...mono, fontSize: 13, padding: "8px 20px", cursor: "pointer" }}>Annulla</button>
+              <button onClick={handleSaveCosti} disabled={savingCosti} style={{ background: T.navy, border: "none", color: T.bg, ...mono, fontSize: 13, padding: "8px 20px", cursor: savingCosti ? "not-allowed" : "pointer", opacity: savingCosti ? 0.6 : 1, borderRadius: T.radiusSm }}>
                 <ProgressLabel busy={savingCosti} busyLabel="Salvataggio">Salva costi</ProgressLabel>
               </button>
             </div>
@@ -988,7 +1052,7 @@ function TabEconomica({ T, studioId, navigate, anno: annoFiltro, setAnno: setAnn
 // accettate, perché non esiste una data di esito salvata) e viste per
 // mese e per cliente.
 function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, studioId, isOwner, T, anno, isMobile }) {
-  const mono = { fontFamily: "var(--font-label)" };
+  const mono = { fontFamily: "var(--font-ui)" };
   const media = arr => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : 0);
   const imp   = o => Number(o.importo_offerta_base) || 0;
   const gg    = " gg";
@@ -1264,11 +1328,11 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
     })).sort((a, b) => b.anno - a.anno);
   }, [offerte, commessaDataById, commessaValById]);
 
-  const thSt = { ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
-  const tdSt = { ...mono, fontSize: 11, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` };
+  const thSt = { ...mono, fontSize: 12, color: T.muted, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" };
+  const tdSt = { ...mono, fontSize: 13, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` };
 
   if (off.length === 0) return (
-    <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: 48 }}>
+    <div style={{ ...mono, fontSize: 13, color: T.muted, textAlign: "center", padding: 48 }}>
       Nessuna offerta{anno !== 0 ? ` per il ${anno}` : ""}.
     </div>
   );
@@ -1277,7 +1341,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
 
       {/* Sottotitolo con i conteggi */}
-      <div style={{ ...mono, fontSize: 10, color: T.muted }}>
+      <div style={{ ...mono, fontSize: 12, color: T.muted }}>
         {stats.nTot} offerte · <span style={{ color: STATI.accettata.color }}>{stats.nAcc} accettate</span> · <span style={{ color: STATI.rifiutata.color }}>{stats.nRif} rifiutate</span> · <span style={{ color: STATI.offerta.color }}>{stats.nCorso} in attesa</span>
       </div>
 
@@ -1286,7 +1350,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
         <KpiCard label="Offerta media"   value={currency(stats.mediaTutte)} T={T} />
         <KpiCard label="Media accettate" value={currency(stats.mediaAcc)} color={STATI.accettata.color} T={T} />
         <KpiCard label="Media rifiutate" value={currency(stats.mediaRif)} color={STATI.rifiutata.color} T={T} />
-        <KpiCard label="Conversione"     value={stats.conversione == null ? "—" : `${stats.conversione}%`} T={T} />
+        <KpiCard label="Accettate sul totale" value={stats.conversione == null ? "—" : `${stats.conversione}%`} T={T} />
         <KpiCard label="Tempo medio accett." value={stats.tempoMedio == null ? "—" : `${stats.tempoMedio}${gg}`} T={T} />
         <KpiCard label="Sconto medio"    value={`${stats.scontoMedio.toFixed(1)}%`} T={T} />
       </div>
@@ -1295,9 +1359,9 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
       {isOwner && (
         <Panel title="Margine sulle offerte accettate" T={T}>
           {eco == null
-            ? <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: 24 }}>Carico i costi…</div>
+            ? <div style={{ ...mono, fontSize: 13, color: T.muted, textAlign: "center", padding: 24 }}>Carico i costi…</div>
             : !margineStats || margineStats.n === 0
-              ? <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: 24 }}>Nessuna commessa con costi collegata alle accettate.</div>
+              ? <div style={{ ...mono, fontSize: 13, color: T.muted, textAlign: "center", padding: 24 }}>Nessuna commessa con costi collegata alle accettate.</div>
               : (
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 1, background: T.border }}>
                   {[
@@ -1307,20 +1371,20 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
                     ["Commesse valutate", String(margineStats.n), T.ink],
                   ].map(([lab, val, col]) => (
                     <div key={lab} style={{ background: T.surface, padding: "16px 20px" }}>
-                      <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>{lab}</div>
+                      <div style={{ ...mono, fontSize: 12, color: T.muted, marginBottom: 8 }}>{lab}</div>
                       <div style={{ fontFamily: "var(--font-ui)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em", color: col, lineHeight: 1 }}>{val}</div>
                     </div>
                   ))}
                 </div>
               )}
-          <div style={{ ...mono, fontSize: 10, color: T.muted, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
+          <div style={{ ...mono, fontSize: 12, color: T.muted, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
             Margine = valore contratto − (ore × costo orario + costi esterni + costi interni). Stessa base della tab Economica.
           </div>
         </Panel>
       )}
 
       {/* Valori per stato + dettaglio tempo/sconto */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16, alignItems: isMobile ? "start" : "stretch" }}>
         <Panel title="Valore per stato" T={T}>
           {[
             ["Offerto (totale)", stats.valTot, stats.nTot, T.ink],
@@ -1331,13 +1395,13 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
             <div key={lab} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 20px", borderBottom: i < 3 ? `0.5px solid ${T.border}` : "none" }}>
               <div style={{ width: 9, height: 9, borderRadius: "50%", background: col, flexShrink: 0 }} />
               <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, flex: 1 }}>{lab}</div>
-              <div style={{ ...mono, fontSize: 10, color: T.muted }}>{n} off.</div>
+              <div style={{ ...mono, fontSize: 12, color: T.muted }}>{n} off.</div>
               <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, color: col, minWidth: 110, textAlign: "right" }}>{currency(val)}</div>
             </div>
           ))}
           <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: T.muted, flex: 1 }}>Incassato sulle accettate</div>
-            {pctIncassato != null && <div style={{ ...mono, fontSize: 10, color: T.muted }}>{pctIncassato}%</div>}
+            <div style={{ ...mono, fontSize: 12, color: T.muted, flex: 1 }}>Incassato sulle accettate</div>
+            {pctIncassato != null && <div style={{ ...mono, fontSize: 12, color: T.muted }}>{pctIncassato}%</div>}
             <div style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 700, color: T.green, minWidth: 110, textAlign: "right" }}>{currency(incassato)}</div>
           </div>
         </Panel>
@@ -1354,7 +1418,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
               <div style={{ ...mono, fontSize: 13, fontWeight: 600, color: T.ink }}>{val}</div>
             </div>
           ))}
-          <div style={{ ...mono, fontSize: 10, color: T.muted, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
+          <div style={{ ...mono, fontSize: 12, color: T.muted, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
             Tempo su {stats.nConTempo} offert{stats.nConTempo === 1 ? "a" : "e"} accettat{stats.nConTempo === 1 ? "a" : "e"} con data disponibile.
           </div>
         </Panel>
@@ -1363,24 +1427,24 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
       {/* Andamento */}
       <Panel T={T}>
         <div style={{ padding: "16px 20px" }}>
-          <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 16 }}>
+          <div style={{ ...mono, fontSize: 12, color: T.muted, marginBottom: 16 }}>
             Offerte emesse e accettate — {anno === 0 ? "tutti gli anni" : anno}
           </div>
           <div style={{ height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trend}>
                 <CartesianGrid stroke={T.border} strokeDasharray="3 3" />
-                <XAxis dataKey="label" tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={{ stroke: T.border }} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={false} tickLine={false} />
-                <Tooltip itemSorter={item => (item.dataKey === "offerte" ? 0 : 1)} contentStyle={{ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 0, fontFamily: "var(--font-label)", fontSize: 11 }} />
+                <XAxis dataKey="label" tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={{ stroke: T.border }} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} />
+                <Tooltip itemSorter={item => (item.dataKey === "offerte" ? 0 : 1)} contentStyle={{ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 0, fontFamily: "var(--font-ui)", fontSize: 13 }} />
                 <Line type="monotone" dataKey="offerte" name="Emesse" stroke={T.navy} strokeWidth={2} dot={{ r: 3, fill: T.navy, strokeWidth: 0 }} activeDot={{ r: 4 }} />
                 <Line type="monotone" dataKey="accettate" name="Accettate" stroke={STATI.accettata.color} strokeWidth={2} dot={{ r: 3, fill: STATI.accettata.color, strokeWidth: 0 }} activeDot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
           <div style={{ display: "flex", gap: 20, marginTop: 10 }}>
-            <span style={{ ...mono, fontSize: 10, color: T.muted, display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 2, background: T.navy, display: "inline-block" }} /> Emesse</span>
-            <span style={{ ...mono, fontSize: 10, color: T.muted, display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 2, background: STATI.accettata.color, display: "inline-block" }} /> Accettate</span>
+            <span style={{ ...mono, fontSize: 12, color: T.muted, display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 2, background: T.navy, display: "inline-block" }} /> Emesse</span>
+            <span style={{ ...mono, fontSize: 12, color: T.muted, display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 2, background: STATI.accettata.color, display: "inline-block" }} /> Accettate</span>
           </div>
         </div>
       </Panel>
@@ -1388,21 +1452,21 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
       {/* Stagionalità: tasso di conversione nel tempo */}
       <Panel T={T}>
         <div style={{ padding: "16px 20px" }}>
-          <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 16 }}>
+          <div style={{ ...mono, fontSize: 12, color: T.muted, marginBottom: 16 }}>
             Tasso di conversione — {anno === 0 ? "per anno" : `per mese, ${anno}`}
           </div>
           <div style={{ height: 220 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={stagionalita}>
                 <CartesianGrid stroke={T.border} strokeDasharray="3 3" />
-                <XAxis dataKey="label" tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={{ stroke: T.border }} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={false} tickLine={false} tickFormatter={v => `${v}%`} />
-                <Tooltip contentStyle={{ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 0, fontFamily: "var(--font-label)", fontSize: 11 }} formatter={v => [`${v}%`, "Conversione"]} />
+                <XAxis dataKey="label" tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={{ stroke: T.border }} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} tickFormatter={v => `${v}%`} />
+                <Tooltip contentStyle={{ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: 0, fontFamily: "var(--font-ui)", fontSize: 13 }} formatter={v => [`${v}%`, "Conversione"]} />
                 <Line type="monotone" dataKey="conv" name="Conversione" stroke={T.navy} strokeWidth={2} connectNulls dot={{ r: 3, fill: T.navy, strokeWidth: 0 }} activeDot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 8 }}>Conversione = accettate / offerte totali del periodo (incluse quelle in attesa). I periodi senza offerte non compaiono.</div>
+          <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 8 }}>Conversione = accettate / offerte totali del periodo (incluse quelle in attesa). I periodi senza offerte non compaiono.</div>
         </div>
       </Panel>
 
@@ -1441,7 +1505,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
       {/* Conversione per prestazione (larghezza piena) */}
       <Panel title="Conversione e valore per prestazione" T={T} style={{ overflowX: "auto" }}>
         {perVoce.length === 0
-          ? <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: 28 }}>Nessuna voce nelle offerte</div>
+          ? <div style={{ ...mono, fontSize: 13, color: T.muted, textAlign: "center", padding: 28 }}>Nessuna voce nelle offerte</div>
           : <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 720 }}>
               <thead>
                 <tr>
@@ -1466,7 +1530,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
                       <td style={{ ...tdSt, textAlign: "right" }}>{r.n > 0 ? currency(r.mediaOff) : "—"}</td>
                       <td style={{ ...tdSt, textAlign: "right" }}>
                         {r.acc > 0 ? currency(r.mediaAcc) : "—"}
-                        {delta != null && delta !== 0 && <span style={{ ...mono, fontSize: 10, marginLeft: 6, color: delta > 0 ? STATI.accettata.color : STATI.rifiutata.color }}>{delta > 0 ? "+" : ""}{delta}%</span>}
+                        {delta != null && delta !== 0 && <span style={{ ...mono, fontSize: 12, marginLeft: 6, color: delta > 0 ? STATI.accettata.color : STATI.rifiutata.color }}>{delta > 0 ? "+" : ""}{delta}%</span>}
                       </td>
                       <td style={{ ...tdSt, textAlign: "right", fontWeight: 600 }}>{currency(r.valAcc)}</td>
                     </tr>
@@ -1475,7 +1539,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
               </tbody>
             </table>
         }
-        <div style={{ ...mono, fontSize: 10, color: T.muted, padding: "10px 16px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
+        <div style={{ ...mono, fontSize: 12, color: T.muted, padding: "10px 16px", borderTop: `1px solid ${T.border}`, background: T.surface2 }}>
           Val. medio offerta = media della prestazione su tutte le offerte che la contengono · Val. medio accett. = media sulle sole accettate (con scostamento % rispetto all'offerta).
         </div>
       </Panel>
@@ -1484,7 +1548,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1.3fr", gap: 16, alignItems: "start" }}>
         <Panel title="Conversione per fascia di importo" T={T} style={{ overflowX: "auto" }}>
           {perFascia.length === 0
-            ? <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: 28 }}>Nessun dato</div>
+            ? <div style={{ ...mono, fontSize: 13, color: T.muted, textAlign: "center", padding: 28 }}>Nessun dato</div>
             : <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 260 }}>
                 <thead>
                   <tr>
@@ -1627,7 +1691,7 @@ export default function AnalisiHubPage() {
 
   // ── guards ───────────────────────────────────────────────────────
   if (!permissions.isProjectManager) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 300, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 300, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
       Sezione riservata al project manager.
     </div>
   );
@@ -1635,23 +1699,38 @@ export default function AnalisiHubPage() {
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: 300, gap: 16 }}>
       <div style={{ fontSize: 32 }}>🔒</div>
       <div style={{ fontFamily: "var(--font-ui)", fontSize: 18, fontWeight: 600, color: T.ink }}>Funzionalità Pro</div>
-      <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, textAlign: "center", maxWidth: 360 }}>Disponibile solo per il piano Pro.</div>
-      <button onClick={() => navigate("/impostazioni/piano")} style={{ background: T.navy, color: T.bg, border: "none", fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "10px 24px", cursor: "pointer", borderRadius: T.radiusSm }}>Vedi piani →</button>
+      <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, textAlign: "center", maxWidth: 360 }}>Disponibile solo per il piano Pro.</div>
+      <button onClick={() => navigate("/impostazioni/piano")} style={{ background: T.navy, color: T.bg, border: "none", fontFamily: "var(--font-ui)", fontSize: 13, padding: "10px 24px", cursor: "pointer", borderRadius: T.radiusSm }}>Vedi piani →</button>
     </div>
   );
   if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
   );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, paddingBottom: 56 }}>
 
+      {/* Titolo */}
+      <div>
+        <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing: "-0.025em", color: T.ink }}>Analisi</div>
+        <div style={{ fontSize: 15, color: T.muted, marginTop: 4 }}>
+          {activeTab === "offerte" && (() => {
+            const inAnno = offerte.filter(o => !annoOfferte || new Date(o.data_offerta || o.created_at).getFullYear() === annoOfferte);
+            const acc = inAnno.filter(o => o.stato === "accettata").length;
+            return inAnno.length ? `${inAnno.length} offerte ${annoOfferte ? `nel ${annoOfferte}` : "in totale"}, ${acc} accettate (${Math.round(acc / inAnno.length * 100)}%).` : "Nessuna offerta nel periodo.";
+          })()}
+          {activeTab === "statistiche" && "Andamento di offerte, incassi, ore e cantieri."}
+          {activeTab === "commesse" && `${commesse.filter(c => !c.archived).length} commesse attive.`}
+          {activeTab === "economica" && "Ore, costi e margine di ogni commessa."}
+        </div>
+      </div>
+
       {/* Tabs + filtri */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <SlidingTabs tabs={permissions.isOwner ? HUB_TABS : HUB_TABS.filter(t => t.key !== "economica")} active={activeTab} onChange={setActiveTab} />
         {(activeTab === "offerte" || (activeTab === "statistiche" && (statSezione === "offerte" || statSezione === "incassi"))) && (
-          <select value={annoOfferte} onChange={e => setAnnoOfferte(Number(e.target.value))}
-            style={{ marginLeft: isMobile ? 0 : "auto", fontFamily: "var(--font-label)", fontSize: 11, padding: "6px 10px", border: `1px solid ${T.border}`, background: T.surface, color: T.ink, cursor: "pointer", outline: "none", borderRadius: T.radiusSm }}>
+          <select className="asm-pill-select" value={annoOfferte} onChange={e => setAnnoOfferte(Number(e.target.value))} aria-label="Anno"
+            style={{ marginLeft: isMobile ? 0 : "auto", height: 40, borderRadius: 99, fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, padding: "0 16px", border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, cursor: "pointer", outline: "none" }}>
             <option value={0}>Tutti gli anni</option>
             {anniOfferte.map(a => <option key={a} value={a}>{a}</option>)}
           </select>
@@ -1659,16 +1738,16 @@ export default function AnalisiHubPage() {
         {activeTab === "economica" && permissions.isOwner && (
           <div style={{ marginLeft: isMobile ? 0 : "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             {!isMobile && (
-              <input value={searchEco} onChange={e => setSearchEco(e.target.value)} placeholder="Cerca commessa…"
-                style={{ fontFamily: "var(--font-label)", fontSize: 11, padding: "6px 12px", border: `1px solid ${T.border}`, background: T.surface, color: T.ink, outline: "none", borderRadius: T.radiusSm, width: 180 }} />
+              <input value={searchEco} onChange={e => setSearchEco(e.target.value)} placeholder="Cerca commessa" aria-label="Cerca commessa"
+                style={{ height: 40, borderRadius: 99, fontFamily: "var(--font-ui)", fontSize: 14, padding: "0 16px", border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, outline: "none", width: 200 }} />
             )}
-            <select value={annoEco} onChange={e => setAnnoEco(Number(e.target.value))}
-              style={{ fontFamily: "var(--font-label)", fontSize: 11, padding: "6px 10px", border: `1px solid ${T.border}`, background: T.surface, color: T.ink, cursor: "pointer", outline: "none", borderRadius: T.radiusSm }}>
+            <select className="asm-pill-select" value={annoEco} onChange={e => setAnnoEco(Number(e.target.value))} aria-label="Anno"
+              style={{ height: 40, borderRadius: 99, fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, padding: "0 16px", border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, cursor: "pointer", outline: "none" }}>
               {anniEco.map(a => <option key={a} value={a}>{a === 0 ? "Tutti gli anni" : a}</option>)}
             </select>
             <button onClick={() => setCostiEcoPanel(true)}
-              style={{ background: T.navy, color: T.bg, border: "none", fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "8px 16px", cursor: "pointer", borderRadius: T.radiusSm, whiteSpace: "nowrap" }}>
-              ⚙ Costi orari
+              style={{ height: 40, borderRadius: 99, background: T.surface, color: T.ink, border: `0.5px solid ${T.borderMd}`, fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, padding: "0 16px", cursor: "pointer", whiteSpace: "nowrap" }}>
+              Costi orari
             </button>
           </div>
         )}

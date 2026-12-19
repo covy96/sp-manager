@@ -15,6 +15,7 @@ import OffertaDocumentPanel from "../components/OffertaDocumentPanel";
 import { duplicaOfferta, proponiNumeroNuovaOfferta } from "../lib/offertaDuplica";
 import { rateCommessaDaPagamento } from "../lib/offertaTemplate";
 import { ordinaOfferte } from "../lib/offertaModel";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import SlidingTabs from "../components/SlidingTabs";
 import { conferma } from "../lib/conferma";
 
@@ -42,7 +43,7 @@ export default function OffertePage() {
   const navigate  = useNavigate();
   const showToast = useToast();
   const { studioId, studio } = useStudio();
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const isMobile = useIsMobile();
   const perms = usePermissions();
   const canManage = !!perms.canManageOfferte;
@@ -56,8 +57,9 @@ export default function OffertePage() {
   const [teamMembers, setTeamMembers]           = useState([]);
   const [clientSuggestions, setClientSuggestions] = useState([]);
   const [loading, setLoading]           = useState(true);
-  const [filtroStato, setFiltroStato] = useState('tutti');
-  const [annoFiltro, setAnnoFiltro]   = useState(new Date().getFullYear());
+  const [filtroStato, setFiltroStato] = useState(() => { try { return new URLSearchParams(window.location.search).get('stato') || 'tutti'; } catch { return 'tutti'; } });
+  const [annoFiltro, setAnnoFiltro] = useState(() => { try { if (new URLSearchParams(window.location.search).get('stato')) return 0; } catch { /* ignore */ } return (new Date().getFullYear()); });
+  const [meseFiltro, setMeseFiltro]   = useState(0); // 0 = tutti i mesi, 1..12
   const [searchQuery, setSearchQuery] = useState('');
   const [ordine, setOrdine] = useState(leggiOrdine);   // { criterio: 'creazione'|'numero', verso: 'desc'|'asc' }
   useEffect(() => { try { localStorage.setItem(ORDINE_KEY, JSON.stringify(ordine)); } catch { /* ignora */ } }, [ordine]);
@@ -429,31 +431,29 @@ export default function OffertePage() {
     return Array.from(anni).sort((a,b)=>b-a);
   }, [offerte]);
 
+  const nelPeriodo = (o) => {
+    const d = o.data_offerta || o.created_at;
+    if (!d) return annoFiltro === 0 && meseFiltro === 0;
+    const dt = new Date(d);
+    if (annoFiltro !== 0 && dt.getFullYear() !== annoFiltro) return false;
+    if (meseFiltro !== 0 && dt.getMonth() + 1 !== meseFiltro) return false;
+    return true;
+  };
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const visibili = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = norm(searchQuery.trim());
+    let list = filtroStato === 'tutti' ? offerte : offerte.filter(o=>o.stato===filtroStato);
     if (q) {
-      return ordinaOfferte(offerte.filter(o =>
-        (o.nome_offerta || "").toLowerCase().includes(q) ||
-        (o.cliente || "").toLowerCase().includes(q) ||
-        (o.numero_offerta || "").toLowerCase().includes(q) ||
-        (o.project_name || "").toLowerCase().includes(q)
+      // La ricerca guarda in tutti gli anni, ma rispetta il filtro di stato
+      return ordinaOfferte(list.filter(o =>
+        [o.nome_offerta, o.cliente, o.numero_offerta, o.project_name].some(v => norm(v).includes(q))
       ), ordine.criterio, ordine.verso);
     }
-    let list = filtroStato === 'tutti' ? offerte : offerte.filter(o=>o.stato===filtroStato);
-    if (annoFiltro !== 0) {
-      list = list.filter(o => {
-        const d = o.data_offerta || o.created_at;
-        return d && new Date(d).getFullYear() === annoFiltro;
-      });
-    }
-    return ordinaOfferte(list, ordine.criterio, ordine.verso);
-  }, [offerte, filtroStato, annoFiltro, searchQuery, ordine]);
+    return ordinaOfferte(list.filter(nelPeriodo), ordine.criterio, ordine.verso);
+  }, [offerte, filtroStato, annoFiltro, meseFiltro, searchQuery, ordine]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // KPI — filtrati per anno selezionato
-  const offerteAnno = annoFiltro === 0 ? offerte : offerte.filter(o => {
-    const d = o.data_offerta || o.created_at;
-    return d && new Date(d).getFullYear() === annoFiltro;
-  });
+  const offerteAnno = offerte.filter(nelPeriodo);
   const nOfferte    = offerteAnno.filter(o=>o.stato==='offerta').length;
   const nAccettate  = offerteAnno.filter(o=>o.stato==='accettata').length;
   const nRifiutate  = offerteAnno.filter(o=>o.stato==='rifiutata').length;
@@ -463,166 +463,296 @@ export default function OffertePage() {
   const valTotale    = offerteAnno.reduce((s,o)=>s+Number(o.importo_totale||o.importo_offerta_base||0),0);
   const totaleAnno   = offerteAnno.length;
 
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = { width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.inputBg, color:T.inputText, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' };
   const labelSt = { ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6, display:'block' };
+
+
+  const [menuId, setMenuId] = useState(null);
+  const nVecchie = offerteAnno.filter(o => o.stato === 'offerta' && o.data_offerta && (Date.now() - new Date(o.data_offerta)) / 86400000 >= 30).length;
+  const gruppiMese = useMemo(() => {
+    // Raggruppa per mese della data offerta. Ordinando per creazione i gruppi
+    // seguono il mese (created_at può essere diverso da data_offerta, per le
+    // offerte importate); ordinando per numero si raggruppano solo mesi consecutivi.
+    const perMese = ordine.criterio !== 'numero';
+    const out = [];
+    const mappa = new Map();
+    for (const o of visibili) {
+      const d = o.data_offerta || o.created_at;
+      const dt = d ? new Date(d) : null;
+      const key = dt ? `${dt.getFullYear()}-${String(dt.getMonth()).padStart(2, '0')}` : 'senza';
+      let g = perMese ? mappa.get(key) : out[out.length - 1];
+      if (!g || g.key !== key) {
+        g = { key, id: `${key}#${out.length}`, label: dt ? dt.toLocaleDateString('it-IT', { month:'long', year:'numeric' }) : 'Senza data', items: [], totale: 0 };
+        out.push(g);
+        if (perMese) mappa.set(key, g);
+      }
+      g.items.push(o);
+      g.totale += Number(o.importo_totale||o.importo_offerta_base||0);
+    }
+    if (perMese) {
+      const segno = ordine.verso === 'asc' ? 1 : -1;
+      out.sort((a, b) => a.key === 'senza' ? 1 : b.key === 'senza' ? -1 : a.key.localeCompare(b.key) * segno);
+      const dataO = o => new Date(o.data_offerta || o.created_at || 0).getTime() || 0;
+      for (const g of out) g.items.sort((a, b) => (dataO(a) - dataO(b)) * segno);
+    }
+    return out;
+  }, [visibili, ordine]);
+  const pillBase = { fontFamily:"var(--font-ui)", fontSize:14, color:T.ink, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'8px 14px', cursor:'pointer', outline:'none', flexShrink:0 };
+  const pillPrimary = { display:'inline-flex', alignItems:'center', gap:6, flexShrink:0, whiteSpace:'nowrap', fontSize:14, fontWeight:600, color:'#fff', background:T.navy, border:'none', borderRadius:99, padding:'10px 18px', cursor:'pointer', boxShadow:'0 4px 14px rgba(19,49,92,0.25)', fontFamily:"var(--font-ui)" };
+  const pillAzione = { fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'6px 14px', cursor:'pointer', whiteSpace:'nowrap' };
+  const campoCerca = (
+    <div style={{ position:'relative', flex: isMobile ? 'none' : '0 1 260px', minWidth:120 }}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+      <input type="text" placeholder="Cerca offerta o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Escape') setSearchQuery(''); }}
+        style={{ ...pillBase, width:'100%', boxSizing:'border-box', cursor:'text', padding:'9px 34px 9px 34px' }} />
+      {searchQuery && (
+        <button type="button" aria-label="Cancella ricerca" onClick={() => setSearchQuery('')}
+          style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', width:22, height:22, borderRadius:99, border:'none', background:T.borderMd, color:T.surface, cursor:'pointer', fontSize:12, lineHeight:'22px', padding:0 }}>✕</button>
+      )}
+    </div>
+  );
+  const selAnno = (
+    <select className="asm-pill-select" value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))} aria-label="Anno" style={{ ...pillBase, fontWeight:600, opacity:searchQuery?0.4:1 }}>
+      <option value={0}>Tutti gli anni</option>
+      {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
+    </select>
+  );
+  const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  const selMese = (
+    <select className="asm-pill-select" value={meseFiltro} onChange={e=>setMeseFiltro(Number(e.target.value))} aria-label="Mese" style={{ ...pillBase, fontWeight: meseFiltro ? 600 : 400, color: meseFiltro ? T.navy : T.ink, background: meseFiltro ? T.navyLight : pillBase.background, opacity:searchQuery?0.4:1 }}>
+      <option value={0}>Tutti i mesi</option>
+      {MESI.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+    </select>
+  );
+  const selOrdine = (
+    <select className="asm-pill-select" value={`${ordine.criterio}-${ordine.verso}`} aria-label="Ordina"
+      onChange={e => { const [criterio, verso] = e.target.value.split('-'); setOrdine({ criterio, verso }); }} style={pillBase}>
+      <option value="creazione-desc">Più recenti</option>
+      <option value="creazione-asc">Più vecchie</option>
+      <option value="numero-desc">Numero 9→1</option>
+      <option value="numero-asc">Numero 1→9</option>
+    </select>
+  );
 
   if (loading) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:240, ...mono, fontSize:11, color:T.muted }}>Caricamento...</div>;
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
 
-      {/* Header */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
-        <div>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color:T.ink, marginBottom:4 }}>Offerte</div>
-          <div style={{ ...mono, fontSize:10, color:T.muted }}>{offerte.length} offerte totali</div>
+      {/* Header: titolo + ricerca, anno, ordine e "Nuova offerta" sulla stessa riga */}
+      <div style={{ display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'space-between', gap:12, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1.1 }}>Offerte</div>
+          <div style={{ fontSize:14, color:T.muted, marginTop:6 }}>{searchQuery.trim()
+            ? `${visibili.length} ${visibili.length === 1 ? 'risultato' : 'risultati'} per "${searchQuery.trim()}" in tutti gli anni`
+            : <>{totaleAnno === 1 ? '1 offerta' : `${totaleAnno} offerte`}{meseFiltro ? ` a ${MESI[meseFiltro - 1].toLowerCase()}` : ''}{annoFiltro ? ` ${meseFiltro ? '' : 'nel '}${annoFiltro}` : ''}</>}</div>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-            <SlidingTabs
-              tabs={[{ key:'creazione', label:'Creazione' }, { key:'numero', label:'Numero' }]}
-              active={ordine.criterio}
-              onChange={k => setOrdine(p => ({ ...p, criterio:k }))}
-            />
-            <button
-              type="button"
-              onClick={() => setOrdine(p => ({ ...p, verso: p.verso === 'desc' ? 'asc' : 'desc' }))}
-              title={ordine.criterio === 'numero'
-                ? (ordine.verso === 'desc' ? 'Dal numero più alto' : 'Dal numero più basso')
-                : (ordine.verso === 'desc' ? 'Dalla più recente' : 'Dalla più vecchia')}
-              aria-label="Inverti ordine"
-              style={{ display:'flex', alignItems:'center', gap:4, padding:'7px 10px', border:`1px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.surface, color:T.navy, fontFamily:"var(--font-ui)", fontSize:12, fontWeight:600, lineHeight:'18px', cursor:'pointer', whiteSpace:'nowrap', backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm }}>
-              {ordine.criterio !== 'numero' && <span aria-hidden style={{ fontSize:13 }}>{ordine.verso === 'desc' ? '↓' : '↑'}</span>}
-              {ordine.criterio === 'numero'
-                ? (ordine.verso === 'desc' ? '9→1' : '1→9')
-                : (ordine.verso === 'desc' ? 'Recenti' : 'Vecchie')}
-            </button>
+        {isMobile && canManage && (
+          <button onClick={apriNuovaOfferta} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova offerta</button>
+        )}
+        {!isMobile && (
+          <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'nowrap', justifyContent:'flex-end', minWidth:0, flex:1 }}>
+            {campoCerca}
+            {selAnno}
+            {selMese}
+            {selOrdine}
+            {canManage && <button onClick={apriNuovaOfferta} style={pillPrimary}><span style={{ fontSize:18, lineHeight:1, marginTop:-1 }}>+</span> Nuova offerta</button>}
           </div>
-          <input
-            type="text"
-            placeholder="Cerca offerta, cliente..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            style={{ padding:'8px 12px', border:`1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, outline:'none', width:200 }}
-          />
-          <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))}
-            style={{ padding:'8px 10px', border:`1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, cursor:'pointer', outline:'none', appearance:'auto', opacity:searchQuery?0.4:1 }}>
-            <option value={0}>Tutti gli anni</option>
-            {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
-          </select>
-          {canManage && <button onClick={apriNuovaOfferta} style={{ background:T.navy, color:'#EEF1F6', border:'none', borderRadius:T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 20px', cursor:'pointer', whiteSpace:'nowrap' }}>
-            + Nuova offerta
-          </button>}
+        )}
+      </div>
+      {isMobile && (
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {campoCerca}
+          <div className="asm-sel-grid" style={{ display:'grid', gridTemplateColumns:'repeat(3, minmax(0,1fr))', gap:8 }}>{selAnno}{selMese}{selOrdine}</div>
         </div>
+      )}
+
+      {/* Layout: a destra il riepilogo (sticky), a sinistra filtro + elenco */}
+      {/* Filtro stato: segmented con i conteggi */}
+      <div className="smart-stack asm-split-solo-desk" style={{ overflowX:'auto' }}>
+        <SlidingTabs
+          tabs={[
+            { key:'tutti', label:`Tutte · ${totaleAnno}` },
+            { key:'offerta', label:`In attesa · ${nOfferte}` },
+            { key:'accettata', label:`Accettate · ${nAccettate}` },
+            { key:'rifiutata', label:`Rifiutate · ${nRifiutate}` },
+          ]}
+          active={filtroStato}
+          onChange={setFiltroStato}
+        />
+      </div>
+      <div className="asm-split">
+        <aside className="asm-split-aside" style={{ "--aside-offset": visibili.length ? "31px" : "0px" }}>
+          <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:16 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12 }}>
+              <div style={{ minWidth:0 }}>
+                <div style={{ fontSize:13, color:T.muted, marginBottom:6 }}>In attesa di risposta</div>
+                <div style={{ fontSize: isMobile ? 26 : 28, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1 }}>{currency(valOfferte)}</div>
+                <div style={{ fontSize:13, color:T.muted, marginTop:8 }}>
+                  {nOfferte === 0 ? 'Nessuna offerta in sospeso' : nOfferte === 1 ? '1 offerta da chiudere' : `${nOfferte} offerte da chiudere`}
+                </div>
+              </div>
+              <div style={{ textAlign:'right', flexShrink:0 }}>
+                <div style={{ fontSize:26, fontWeight:700, letterSpacing:'-0.03em', color:T.navy, lineHeight:1 }}>{totaleAnno > 0 ? `${Math.round((nAccettate/totaleAnno)*100)}%` : '—'}</div>
+                <div style={{ fontSize:12, color:T.muted, marginTop:6 }}>accettate</div>
+              </div>
+            </div>
+            {(() => {
+              const seg = [['Accettate', valAccettate, T.green, 'accettata'], ['In attesa', valOfferte, '#e0a030', 'offerta'], ['Rifiutate', valRifiutate, T.borderHeavy, 'rifiutata']];
+              const pieni = seg.filter(x => x[1] > 0);
+              return (<>
+                <div style={{ display:'flex', gap:3, height:10 }}>
+                  {pieni.length === 0 ? <div style={{ flex:1, borderRadius:99, background:T.border }} />
+                    : pieni.map(([l, v, c], i) => <div key={l} style={{ flex:v, background:c, borderRadius: pieni.length === 1 ? 99 : i === 0 ? '99px 3px 3px 99px' : i === pieni.length - 1 ? '3px 99px 99px 3px' : 3 }} />)}
+                </div>
+                <div style={{ display:'flex', flexDirection:'column', gap:2, margin:'-4px -8px 0' }}>
+                  {seg.map(([l, v, c, k]) => (
+                    <button key={l} type="button" onClick={() => setFiltroStato(filtroStato === k ? 'tutti' : k)}
+                      style={{ display:'grid', gridTemplateColumns:'10px 1fr auto auto', alignItems:'center', columnGap:10, padding:'7px 8px', border:'none', borderRadius:10, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)', background: filtroStato === k ? T.navyLight : 'transparent' }}>
+                      <span style={{ width:8, height:8, borderRadius:99, background:c }} />
+                      <span style={{ fontSize:14, color:T.ink }}>{l}</span>
+                      <span style={{ fontSize:12, color:T.muted }}>{valTotale ? Math.round(v / valTotale * 100) : 0}%</span>
+                      <span style={{ fontSize:14, fontWeight:650, color:T.ink, minWidth:96, textAlign:'right' }}>{currency(v)}</span>
+                    </button>
+                  ))}
+                </div>
+              </>);
+            })()}
+          </div>
+
+          {/* Da sollecitare: cambia in base a quante offerte sono ferme */}
+          {(() => {
+            const ferme = offerteAnno.filter(o => o.stato === 'offerta' && o.data_offerta)
+              .map(o => ({ o, gg: Math.floor((Date.now() - new Date(o.data_offerta)) / 86400000) }))
+              .filter(x => x.gg >= 30).sort((a, b) => b.gg - a.gg);
+            return (
+              <div className="glass-card" style={{ padding: isMobile ? 18 : 20 }}>
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom: ferme.length ? 10 : 6 }}>
+                  <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Da sollecitare</div>
+                  {ferme.length > 0 && <div style={{ fontSize:12, fontWeight:600, color:'#b45309' }}>{ferme.length} ferme da 30+ gg</div>}
+                </div>
+                {ferme.length === 0 ? (
+                  <div style={{ fontSize:13, color:T.muted }}>Nessuna offerta ferma da più di 30 giorni.</div>
+                ) : (
+                  <div style={{ display:'flex', flexDirection:'column', margin:'0 -8px' }}>
+                    {ferme.slice(0, 4).map(({ o, gg }) => (
+                      <button key={o.id} type="button" className="glass-row" onClick={() => navigate(`/offerte/${o.id}`)}
+                        style={{ display:'flex', alignItems:'center', gap:10, padding:'8px', border:'none', background:'transparent', borderRadius:10, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)' }}>
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.nome_offerta}</div>
+                          <div style={{ fontSize:12, color:T.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{[o.cliente, currency(Number(o.importo_totale||o.importo_offerta_base||0))].filter(Boolean).join(' · ')}</div>
+                        </div>
+                        <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>{gg} gg</span>
+                      </button>
+                    ))}
+                    {ferme.length > 4 && (
+                      <button type="button" onClick={() => setFiltroStato('offerta')} style={{ marginTop:4, padding:'6px 8px', border:'none', background:'none', color:T.navy, fontSize:13, fontWeight:600, cursor:'pointer', textAlign:'left', fontFamily:'var(--font-ui)' }}>Vedi tutte le {nOfferte} in attesa →</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </aside>
+
+        <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
+      {/* Filtro stato: segmented con i conteggi */}
+      <div className="smart-stack asm-split-solo-mob" style={{ overflowX:'auto' }}>
+        <SlidingTabs
+          tabs={[
+            { key:'tutti', label:`Tutte · ${totaleAnno}` },
+            { key:'offerta', label:`In attesa · ${nOfferte}` },
+            { key:'accettata', label:`Accettate · ${nAccettate}` },
+            { key:'rifiutata', label:`Rifiutate · ${nRifiutate}` },
+          ]}
+          active={filtroStato}
+          onChange={setFiltroStato}
+        />
       </div>
 
-      {/* KPI — cliccabili come filtri */}
-      <GlidePills style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(5,1fr)', gap: 16 }} pillStyle={{ zIndex: 2, background: T.navyLight, boxShadow: `inset 0 0 0 2px ${T.navy}`, borderRadius: T.radius }}>
-        {[
-          { label:'Totale',      value:totaleAnno,  sub:currency(valTotale),    color:T.ink,   filtro:'tutti'     },
-          { label:'In attesa',   value:nOfferte,    sub:currency(valOfferte),   color:T.ink,   filtro:'offerta'   },
-          { label:'Accettate',   value:nAccettate,  sub:currency(valAccettate), color:T.green, filtro:'accettata' },
-          { label:'Rifiutate',   value:nRifiutate,  sub:currency(valRifiutate), color:T.muted, filtro:'rifiutata' },
-          { label:'Tasso accettazione', value: totaleAnno>0?`${Math.round((nAccettate/totaleAnno)*100)}%`:'—', sub:'', color:T.navy, filtro:null },
-        ].map((k,i)=>{
-          const isActive = k.filtro && filtroStato === k.filtro;
-          return (
-            <div key={i} data-glide-active={!!isActive}
-              onClick={() => k.filtro && setFiltroStato(k.filtro)}
-              className={k.filtro ? 'asm-card' : ''}
-              style={{
-                background: T.surface,
-                border: `1px solid ${T.border}`,
-                padding:'16px 20px', borderRadius:T.radius,
-                backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm,
-                boxShadow: isActive ? T.shadowMd : T.shadow,
-                cursor: k.filtro ? 'pointer' : 'default',
-                transition:'all 0.18s',
-              }}>
-              <div style={{ ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color: isActive ? T.navy : T.muted, marginBottom:8 }}>{k.label}</div>
-              <div style={{ fontSize:24, fontWeight:600, letterSpacing:'-0.03em', color: isActive ? T.navy : k.color }}>{k.value}</div>
-              {k.sub && <div style={{ ...mono, fontSize:10, color: isActive ? T.navy : T.muted, marginTop:4 }}>{k.sub}</div>}
-            </div>
-          );
-        })}
-      </GlidePills>
-
-      {/* Lista offerte */}
-      <div className="asm-list asm-fade-in" style={{ display:'grid', gridTemplateColumns:isMobile ? '1fr' : 'repeat(auto-fill,minmax(320px,1fr))', gap: 16 }}>
-        {visibili.length === 0 ? (
-          <div style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'56px 32px', textAlign:'center', gridColumn:'1/-1', borderRadius:T.radius, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
-            <div style={{ fontSize:32, opacity:0.25 }}>📄</div>
-            <div style={{ ...mono, fontSize:11, color:T.muted }}>{searchQuery ? `Nessuna offerta trovata per "${searchQuery}".` : 'Nessuna offerta trovata'}</div>
-            {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ marginTop:4, background:T.navy, color:T.bg, border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:'pointer' }}>+ Nuova offerta</button>}
-          </div>
-        ) : visibili.map(o => {
-          const st = STATI[o.stato]||STATI.offerta;
-          const valore = Number(o.importo_totale||o.importo_offerta_base||0);
-          return (
-            <div key={o.id} className="asm-card" onClick={() => navigate(`/offerte/${o.id}`)} style={{ background:T.surface, border:`1px solid ${T.border}`, padding:'20px 20px', display:'flex', flexDirection:'column', gap:10, height:'100%', borderRadius:T.radius, backdropFilter:T.blurSm, WebkitBackdropFilter:T.blurSm, boxShadow:T.shadow, cursor:'pointer' }}>
-              {/* Header card */}
-              <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8 }}>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:4 }}>{o.numero_offerta}</div>
-                  <div style={{ fontSize:14, fontWeight:600, color:T.ink, marginBottom:2 }}>{o.nome_offerta}</div>
-                  <div style={{ ...mono, fontSize:10, color:T.muted }}>{o.cliente}</div>
-                </div>
-                <span style={{ ...mono, fontSize:10, letterSpacing:'0.1em', textTransform:'uppercase', color:st.color, background:st.bg, padding:'4px 8px', flexShrink:0, borderRadius:2 }}>
-                  {st.label}
-                </span>
+      {/* Lista a righe, raggruppata per mese (come la vista elenco di Calendar) */}
+      {visibili.length === 0 ? (
+        <div className="glass-card" style={{ padding:'48px 32px', textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
+          <div style={{ fontSize:17, fontWeight:600, color:T.ink }}>{searchQuery ? `Nessun risultato per "${searchQuery}"` : filtroStato === 'offerta' ? 'Nessuna offerta in attesa' : 'Nessuna offerta'}</div>
+          <div style={{ fontSize:14, color:T.muted }}>{filtroStato === 'offerta' && !searchQuery ? 'Tutte le offerte hanno ricevuto risposta.' : 'Prova a cambiare anno o filtro.'}</div>
+          {!searchQuery && canManage && <button onClick={apriNuovaOfferta} style={{ ...pillPrimary, marginTop:4 }}>+ Nuova offerta</button>}
+        </div>
+      ) : (
+        <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+          {gruppiMese.map(g => (
+            <div key={g.id}>
+              <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', margin:'0 4px 8px' }}>
+                <div style={{ fontSize:15, fontWeight:650, color:T.ink, textTransform:'capitalize' }}>{g.label}</div>
+                <div style={{ fontSize:13, color:T.muted }}>{currency(g.totale)}</div>
               </div>
-
-              {/* Progetto */}
-              {o.project_name && (
-                <div style={{ ...mono, fontSize:10, color:T.muted }}>↳ {o.project_name}</div>
-              )}
-
-              {/* Valore */}
-              <div style={{ fontSize:20, fontWeight:600, letterSpacing:'-0.02em', color:T.navy }}>{currency(valore)}</div>
-
-              {/* Data */}
-              {o.data_offerta && (
-                <div style={{ ...mono, fontSize:10, color:T.muted }}>
-                  Data: {new Date(o.data_offerta).toLocaleDateString('it-IT')}
-                </div>
-              )}
-
-              {/* Azioni */}
-              <div onClick={e => e.stopPropagation()} style={{ display:'flex', flexWrap:'nowrap', alignItems:'center', gap:6, marginTop:'auto', paddingTop:10, borderTop:`0.5px solid ${T.border}` }}>
-                <button onClick={()=>setDocOfferta(o)} title="Genera documento offerta" style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.navy}`, background:'transparent', color:T.navy, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', lineHeight:1 }}>
-                  Doc
-                </button>
-                {canManage && (
-                  <button onClick={()=>handleDuplica(o)} disabled={!!duplicandoId} title="Duplica offerta: crea una copia modificabile con le stesse voci" style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.borderMd}`, background:'transparent', color:T.ink, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:duplicandoId?'wait':'pointer', lineHeight:1, opacity:duplicandoId===o.id?0.5:1 }}>
-                    <ProgressLabel busy={duplicandoId===o.id}>Duplica</ProgressLabel>
-                  </button>
-                )}
-                {o.stato==='offerta' && canManage && <>
-                  <button onClick={()=>openAccetta(o)} style={{ flex:1, minWidth:0, padding:'8px 6px', border:'none', background:T.green, color:'#fff', borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Accetta
-                  </button>
-                  <button onClick={()=>handleRifiuta(o)} style={{ flex:1, minWidth:0, padding:'8px 6px', border:`1px solid ${T.red}`, background:'transparent', color:T.red, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Rifiuta
-                  </button>
-                </>}
-                {o.stato==='accettata' && o.commessa_id && (
-                  <button onClick={e => { e.stopPropagation(); navigate(`/commesse/${o.commessa_id}`); }} style={{ flex:1, minWidth:0, padding:'8px 6px', border:`1px solid ${T.navy}`, background:'transparent', color:T.navy, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Vai a commessa
-                  </button>
-                )}
-                {o.stato==='rifiutata' && canManage && (
-                  <button onClick={()=>handleRipristina(o)} style={{ flex:1, minWidth:0, padding:'8px 6px', border:`1px solid ${T.borderMd}`, background:'transparent', color:T.muted, borderRadius:T.radiusSm, ...mono, fontSize:10, letterSpacing:'0.05em', textTransform:'uppercase', cursor:'pointer', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                    Ripristina
-                  </button>
-                )}
-                {canManage && <button onClick={()=>handleElimina(o)} style={{ flexShrink:0, padding:'8px 10px', border:`1px solid ${T.border}`, background:'transparent', color:T.muted, borderRadius:T.radiusSm, ...mono, fontSize:10, cursor:'pointer', lineHeight:1 }}>
-                  🗑
-                </button>}
+              <div className="glass-card" style={{ padding:'4px 0', overflow:'visible' }}>
+                {g.items.map((o, i) => {
+                  const valore = Number(o.importo_totale||o.importo_offerta_base||0);
+                  const col = o.stato === 'accettata' ? T.green : o.stato === 'rifiutata' ? T.borderHeavy : '#e0a030';
+                  const gg = o.stato === 'offerta' && o.data_offerta ? Math.floor((Date.now() - new Date(o.data_offerta)) / 86400000) : 0;
+                  const azione = !canManage && o.stato !== 'accettata' ? null
+                    : o.stato === 'offerta' ? (
+                      <div style={{ display:'flex', gap:6 }}>
+                        <button onClick={()=>openAccetta(o)} style={{ ...pillAzione, background:T.green, color:'#fff', border:'none' }}>Accetta</button>
+                        <button onClick={()=>handleRifiuta(o)} style={{ ...pillAzione, color:T.red }}>Rifiuta</button>
+                      </div>
+                    ) : o.stato === 'accettata' && o.commessa_id ? (
+                      <button onClick={()=>navigate(`/commesse/${o.commessa_id}`)} style={{ ...pillAzione, color:T.navy }}>Commessa →</button>
+                    ) : o.stato === 'rifiutata' ? (
+                      <button onClick={()=>handleRipristina(o)} style={{ ...pillAzione, color:T.muted }}>Ripristina</button>
+                    ) : null;
+                  return (
+                    <div key={o.id} className="glass-row" role="button" tabIndex={0}
+                      onClick={() => navigate(`/offerte/${o.id}`)}
+                      onKeyDown={e => { if (e.key === 'Enter') navigate(`/offerte/${o.id}`); }}
+                      style={isMobile
+                        ? { display:'flex', alignItems:'flex-start', gap:14, padding:'14px 16px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative', flexWrap:'wrap' }
+                        : { display:'grid', gridTemplateColumns:'10px minmax(0, 1fr) auto 172px 32px', alignItems:'center', columnGap:16, padding:'11px 16px', cursor:'pointer', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative' }}>
+                      <span style={{ width:10, height:10, borderRadius:99, background:col, flexShrink:0, marginTop: isMobile ? 6 : 0 }} title={STATI[o.stato]?.label} />
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
+                          <span style={{ fontSize:15, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.nome_offerta}</span>
+                          {gg >= 30 && <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>da {gg} gg</span>}
+                        </div>
+                        <div style={{ fontSize:13, color:T.muted, marginTop:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                          <span style={{ fontFamily:"var(--font-ui)", fontSize: 13 }}>{o.numero_offerta}</span>
+                          {o.cliente && ` · ${o.cliente}`}
+                          {o.data_offerta && ` · ${new Date(o.data_offerta).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}`}
+                        </div>
+                      </div>
+                      <div style={{ fontSize:16, fontWeight:650, letterSpacing:'-0.01em', textAlign:'right', color: o.stato === 'rifiutata' ? T.muted : T.ink, whiteSpace:'nowrap', textDecoration: o.stato === 'rifiutata' ? 'line-through' : 'none' }}>{currency(valore)}</div>
+                      <div onClick={e => e.stopPropagation()} style={{ display: isMobile ? 'flex' : 'contents', alignItems:'center', gap:6, width:'100%', paddingLeft:24, justifyContent:'space-between' }}>
+                        <div style={{ display:'flex', justifyContent:'flex-start' }}>{azione}</div>
+                        <div style={{ position:'relative' }}>
+                          <button aria-label="Altre azioni" onClick={() => setMenuId(menuId === o.id ? null : o.id)}
+                            style={{ width:32, height:32, borderRadius:99, border:'none', background: menuId === o.id ? T.navyLight : 'transparent', color:T.muted, cursor:'pointer', fontSize:16, lineHeight:1 }}>···</button>
+                          {menuId === o.id && (<>
+                            <div onClick={() => setMenuId(null)} style={{ position:'fixed', inset:0, zIndex:29 }} />
+                            <div className="asm-menu" style={{ position:'absolute', right:0, top:'calc(100% + 4px)', width:190, zIndex:30, background:T.glassBg, border:`1px solid ${T.glassBorder}`, borderRadius:14, boxShadow:T.shadowMd, overflow:'hidden', padding:4 }}>
+                              {[
+                                { l:'Documento PDF/Word', f:() => setDocOfferta(o) },
+                                canManage && { l: duplicandoId === o.id ? 'Duplico…' : 'Duplica', f:() => handleDuplica(o) },
+                                canManage && { l:'Elimina', f:() => handleElimina(o), red:true },
+                              ].filter(Boolean).map(it => (
+                                <button key={it.l} onClick={() => { setMenuId(null); it.f(); }}
+                                  style={{ display:'block', width:'100%', textAlign:'left', padding:'9px 12px', border:'none', background:'none', borderRadius:10, cursor:'pointer', fontSize:14, color: it.red ? T.red : T.ink }}>{it.l}</button>
+                              ))}
+                            </div>
+                          </>)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          );
-        })}
+          ))}
+        </div>
+      )}
+
+        </div>
       </div>
 
       {/* Pannello documento offerta */}
@@ -654,31 +784,31 @@ export default function OffertePage() {
       {/* Popup scelta tipo creazione */}
       {choiceOpen && (
         <div className="asm-modal-bg" style={{ position:'fixed', inset:0, zIndex:65, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-          <div className="asm-modal-content" style={{ width:'100%', maxWidth:540, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:T.radiusLg, padding:28 }}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-              <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Nuova offerta</div>
+          <div className="asm-modal-content" style={{ width:'100%', maxWidth:480, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:24, padding:24 }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+              <div style={{ fontSize:20, fontWeight:700, letterSpacing:'-0.02em', color:T.ink }}>Nuova offerta</div>
               <button onClick={()=>setChoiceOpen(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
             </div>
-            <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:20 }}>Come vuoi procedere?</div>
-            <div style={{ display:'grid', gridTemplateColumns:isMobile?'1fr':'1fr 1fr', gap:12 }}>
-              {/* Opzione 1: crea dal documento */}
-              <button onClick={()=>{ setChoiceOpen(false); setDocCreateOpen(true); }} className="asm-card"
-                style={{ textAlign:'left', display:'flex', flexDirection:'column', gap:8, padding:'20px 20px', background:T.surface, border:`1px solid ${T.navy}`, borderRadius:T.radius, cursor:'pointer' }}>
-                <div style={{ fontSize:22 }}>📄</div>
-                <div style={{ fontSize:14, fontWeight:600, color:T.navy }}>Crea offerta</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, lineHeight:1.6 }}>
-                  Compila il documento completo (sezioni, prezzi, testi). Le sezioni diventano le voci dell'offerta e puoi generare PDF/Word.
-                </div>
-              </button>
-              {/* Opzione 2: inserimento rapido */}
-              <button onClick={()=>{ setChoiceOpen(false); setModalOpen(true); }} className="asm-card"
-                style={{ textAlign:'left', display:'flex', flexDirection:'column', gap:8, padding:'20px 20px', background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.radius, cursor:'pointer' }}>
-                <div style={{ fontSize:22 }}>⚡</div>
-                <div style={{ fontSize:14, fontWeight:600, color:T.ink }}>Inserisci offerta</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, lineHeight:1.6 }}>
-                  Inserimento rapido: nome, cliente, voci e prezzi a mano. Come oggi.
-                </div>
-              </button>
+            <div style={{ fontSize:14, color:T.muted, marginBottom:18 }}>Come vuoi procedere?</div>
+            <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+              {[
+                { k:'doc', titolo:'Crea dal documento', sotto:'Sezioni, prezzi e testi già pronti. Genera il PDF/Word da inviare.', tag:'Consigliato', icona:'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', col:T.navy, f:()=>{ setChoiceOpen(false); setDocCreateOpen(true); } },
+                { k:'rapida', titolo:'Inserimento rapido', sotto:'Solo nome, cliente e importi, per un\'offerta già fatta fuori da ASM.', icona:'M13 10V3L4 14h7v7l9-11h-7z', col:'#b45309', f:()=>{ setChoiceOpen(false); setModalOpen(true); } },
+              ].map(o => (
+                <button key={o.k} onClick={o.f} className="glass-row"
+                  style={{ display:'flex', alignItems:'center', gap:14, textAlign:'left', padding:'16px', background:T.inputBg, border:`1px solid ${T.border}`, borderRadius:16, cursor:'pointer', fontFamily:'var(--font-ui)' }}>
+                  <span style={{ width:42, height:42, borderRadius:12, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background:`color-mix(in srgb, ${o.col} 12%, transparent)` }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={o.col} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={o.icona} /></svg>
+                  </span>
+                  <span style={{ flex:1, minWidth:0 }}>
+                    <span style={{ display:'flex', alignItems:'center', gap:8, fontSize:15, fontWeight:650, color:T.ink }}>{o.titolo}
+                      {o.tag && <span style={{ fontSize:11, fontWeight:600, color:T.navy, background:T.navyLight, borderRadius:99, padding:'2px 8px' }}>{o.tag}</span>}
+                    </span>
+                    <span style={{ display:'block', fontSize:13, color:T.muted, marginTop:3, lineHeight:1.45 }}>{o.sotto}</span>
+                  </span>
+                  <span style={{ color:T.muted, fontSize:18 }}>›</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -780,64 +910,67 @@ export default function OffertePage() {
       {/* Modal nuova offerta */}
       {modalOpen && (
         <div className="asm-modal-bg" style={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-          <div className="asm-modal-content" style={{ width:'100%', maxWidth:560, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:T.radiusLg, padding:28, maxHeight:'90vh', overflowY:'auto' }}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
-              <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Nuova offerta</div>
+          <div className="asm-modal-content" style={{ width:'100%', maxWidth:560, background: isDark ? T.glassBg : '#F2F3F7', backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, boxShadow:T.shadowLg, borderRadius:24, padding:24, maxHeight:'90vh', overflowY:'auto' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+              <div style={{ fontSize:13, fontWeight:600, color:T.muted }}>Inserimento rapido</div>
               <button onClick={()=>setModalOpen(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
             </div>
 
             <form onSubmit={handleSave} style={{ display:'flex', flexDirection:'column', gap:16 }}>
+              <input type="text" value={form.nome_offerta} onChange={e=>setForm(p=>({...p,nome_offerta:e.target.value}))} required autoFocus placeholder="Nome dell'offerta" aria-label="Nome offerta"
+                style={inputPiatto(T, { fontSize:24, fontWeight:700, letterSpacing:'-0.02em', padding:'4px 4px' })} />
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-                <div>
-                  <label style={labelSt}>N° Offerta</label>
-                  <input type="text" value={form.numero_offerta} onChange={e=>setForm(p=>({...p,numero_offerta:e.target.value}))} placeholder="OFF.001" style={inputSt}/>
-                </div>
-                <div>
-                  <label style={labelSt}>Data offerta</label>
-                  <input type="date" value={form.data_offerta} onChange={e=>setForm(p=>({...p,data_offerta:e.target.value}))} style={inputSt}/>
-                </div>
                 <div style={{ gridColumn:'span 2' }}>
-                  <label style={labelSt}>Nome offerta *</label>
-                  <input type="text" value={form.nome_offerta} onChange={e=>setForm(p=>({...p,nome_offerta:e.target.value}))} required autoFocus placeholder="Es. Ristrutturazione appartamento" style={inputSt}/>
-                </div>
-                <div style={{ gridColumn:'span 2', position:'relative' }}>
-                  <label style={labelSt}>Cliente *</label>
-                  <input type="text" value={form.cliente} autoComplete="off" required style={inputSt}
-                    onChange={e => {
-                      const val = e.target.value;
-                      setForm(p=>({...p, cliente: val}));
-                      const q = val.trim().toLowerCase();
-                      setClientSuggestions(q.length >= 2
-                        ? globalContacts.filter(c=>(c.full_name||'').toLowerCase().includes(q)).slice(0,8)
-                        : []);
-                    }}
-                    onBlur={() => setTimeout(()=>setClientSuggestions([]), 150)}
-                  />
-                  {clientSuggestions.length > 0 && (
-                    <div className="asm-menu asm-menu-t" style={{ position:'absolute', left:0, right:0, top:'100%', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, boxShadow:T.shadowMd, zIndex:50, maxHeight:200, overflowY:'auto' }}>
-                      {clientSuggestions.map(c => (
-                        <button key={c.id} type="button" onMouseDown={() => { setForm(p=>({...p,cliente:c.full_name})); setClientSuggestions([]); }}
-                          style={{ display:'block', width:'100%', padding:'10px 12px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontSize:13, color:T.ink, fontFamily:"var(--font-ui)" }}>
-                          {c.full_name}
-                        </button>
-                      ))}
+                <FormGroup>
+                  <FormRow icon="cliente">
+                    <input type="text" value={form.cliente} autoComplete="off" required placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setForm(p=>({...p, cliente: val}));
+                        const q = val.trim().toLowerCase();
+                        setClientSuggestions(q.length >= 2
+                          ? globalContacts.filter(c=>(c.full_name||'').toLowerCase().includes(q)).slice(0,8)
+                          : []);
+                      }}
+                      onBlur={() => setTimeout(()=>setClientSuggestions([]), 150)}
+                    />
+                    {clientSuggestions.length > 0 && (
+                      <div className="asm-menu asm-menu-t" style={{ position:'absolute', left:48, right:12, top:'100%', background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, boxShadow:T.shadowMd, zIndex:50, maxHeight:200, overflowY:'auto' }}>
+                        {clientSuggestions.map(c => (
+                          <button key={c.id} type="button" onMouseDown={() => { setForm(p=>({...p,cliente:c.full_name})); setClientSuggestions([]); }}
+                            style={{ display:'block', width:'100%', padding:'10px 14px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontSize:14, color:T.ink, fontFamily:"var(--font-ui)" }}>
+                            {c.full_name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </FormRow>
+                  <FormRow icon="numero">
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+                      <span style={{ fontSize:15, color:T.ink }}>N° offerta</span>
+                      <input type="text" value={form.numero_offerta} onChange={e=>setForm(p=>({...p,numero_offerta:e.target.value}))} placeholder="OFF.001" aria-label="Numero offerta"
+                        style={inputPiatto(T, { width:160, textAlign:'right', fontFamily:'var(--font-ui)', fontSize: 14 })}/>
                     </div>
-                  )}
-                </div>
-                <div style={{ gridColumn:'span 2' }}>
-                  <label style={labelSt}>Progetto</label>
-                  <select value={form.project_id} onChange={e=>setForm(p=>({...p,project_id:e.target.value}))} style={{...inputSt,cursor:'pointer'}}>
-                    <option value="">— Nessun progetto —</option>
-                    {progetti.map(p=><option key={p.id} value={p.id}>{p.name} — {p.client}</option>)}
-                  </select>
-                </div>
-                {/* Toggle crea progetto */}
-                <div style={{ gridColumn:'span 2', display:'flex', alignItems:'center', gap:10 }}>
-                  <Toggle size="sm" id="creaProgetto" checked={form.creaProgetto||false}
-                    onChange={v=>setForm(p=>({...p,creaProgetto:v, project_id:''}))}/>
-                  <label htmlFor="creaProgetto" style={{ ...mono, fontSize:11, color:T.ink, cursor:'pointer' }}>
-                    Crea nuovo progetto per questa offerta
-                  </label>
+                  </FormRow>
+                  <FormRow icon="data">
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+                      <span style={{ fontSize:15, color:T.ink }}>Data offerta</span>
+                      <input type="date" value={form.data_offerta} onChange={e=>setForm(p=>({...p,data_offerta:e.target.value}))} aria-label="Data offerta" style={inputPiatto(T, { width:'auto', textAlign:'right' })}/>
+                    </div>
+                  </FormRow>
+                  <FormRow icon="progetto" last={!!form.creaProgetto}>
+                    <select value={form.project_id} disabled={!!form.creaProgetto} onChange={e=>setForm(p=>({...p,project_id:e.target.value}))} aria-label="Progetto" style={inputPiatto(T, { cursor:'pointer', color: form.project_id ? T.ink : T.muted, opacity: form.creaProgetto ? 0.5 : 1 })}>
+                      <option value="">Collega a un progetto (facoltativo)</option>
+                      {progetti.map(p=><option key={p.id} value={p.id}>{p.name} — {p.client}</option>)}
+                    </select>
+                  </FormRow>
+                  <FormRow icon="gantt" last>
+                    <label htmlFor="creaProgetto" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, cursor:'pointer' }}>
+                      <span style={{ fontSize:15, color:T.ink }}>Crea un nuovo progetto</span>
+                      <Toggle size="sm" id="creaProgetto" checked={form.creaProgetto||false} onChange={v=>setForm(p=>({...p,creaProgetto:v, project_id:''}))}/>
+                    </label>
+                  </FormRow>
+                </FormGroup>
                 </div>
                 {form.creaProgetto && (
                   <div style={{ gridColumn:'span 2', display:'flex', flexDirection:'column', gap:10, padding:'16px', background:T.surface2, border:`1px solid ${T.border}` }}>
@@ -903,7 +1036,7 @@ export default function OffertePage() {
                       </div>
                     ))}
                     {(form.voci||[]).length===0 && (
-                      <div style={{padding:'16px',textAlign:'center',fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Nessuna voce — aggiungi dal preset o crea una riga</div>
+                      <div style={{padding:'16px',textAlign:'center',fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>Nessuna voce — aggiungi dal preset o crea una riga</div>
                     )}
                   </div>
                   {/* Preset template */}
@@ -911,14 +1044,14 @@ export default function OffertePage() {
                     <div style={{marginBottom:8,display:'flex',flexWrap:'wrap',gap:4}}>
                       {vociTemplates.filter(t=>!(form.voci||[]).some(v=>v.templateId===t.id)).map(t=>(
                         <button type="button" key={t.id} onClick={()=>setForm(p=>({...p,voci:[...(p.voci||[]),{id:`t${t.id}${Date.now()}`,templateId:t.id,nome:t.nome,prezzo:Number(t.prezzo_default)||0,attiva:true}]}))}
-                          style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:T.bg,color:T.ink,fontFamily:"var(--font-label)",fontSize:10,padding:'4px 10px',cursor:'pointer'}}>
+                          style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:T.bg,color:T.ink,fontFamily:"var(--font-ui)",fontSize: 12,padding:'4px 10px',cursor:'pointer'}}>
                           + {t.nome}
                         </button>
                       ))}
                     </div>
                   )}
                   <button type="button" onClick={()=>setForm(p=>({...p,voci:[...(p.voci||[]),{id:`c${Date.now()}`,nome:'',prezzo:'',attiva:true}]}))}
-                    style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:'transparent',color:T.muted,fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.06em',padding:'6px 12px',cursor:'pointer'}}>
+                    style={{border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,background:'transparent',color:T.muted,fontFamily:"var(--font-ui)",fontSize: 12, padding:'6px 12px',cursor:'pointer'}}>
                     + Aggiungi riga
                   </button>
                   {/* Sconto + Totale */}
@@ -933,32 +1066,32 @@ export default function OffertePage() {
                       <div style={{marginTop:10,paddingTop:8,borderTop:`0.5px solid ${T.border}`}}>
                         {/* Riga sconto % */}
                         <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:6}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO %</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO %</span>
                           <div style={{display:'flex',alignItems:'center',gap:4}}>
                             <input type="number" min={0} max={100} step={0.1} value={form.sconto} onChange={e=>setForm(p=>({...p,sconto:e.target.value}))}
                               placeholder="0" style={{...inputSt,width:70,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>%</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>%</span>
                           </div>
                         </div>
                         {/* Riga sconto fisso € */}
                         <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:8}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO €</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO €</span>
                           <div style={{display:'flex',alignItems:'center',gap:4}}>
                             <input type="number" min={0} step={0.01} value={form.sconto_fisso} onChange={e=>setForm(p=>({...p,sconto_fisso:e.target.value}))}
                               placeholder="0" style={{...inputSt,width:90,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>€</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>€</span>
                           </div>
                         </div>
                         {totaleSc > 0 && (
                           <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12,marginBottom:6}}>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE SCONTI</span>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.red}}>−{currency(totaleSc)}</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE SCONTI</span>
+                            <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.red}}>−{currency(totaleSc)}</span>
                           </div>
                         )}
                         {/* Totale */}
                         <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE OFFERTA</span>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE OFFERTA</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
                         </div>
                       </div>
                     );
@@ -1125,30 +1258,30 @@ export default function OffertePage() {
                   return (
                     <div style={{paddingTop:8}}>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:6}}>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO %</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO %</span>
                         <div style={{display:'flex',alignItems:'center',gap:4}}>
                           <input type="number" min={0} max={100} step={0.1} value={accettaForm.sconto||''} onChange={e=>setAccettaForm(p=>({...p,sconto:e.target.value}))}
                             placeholder="0" style={{...inputSt,width:70,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>%</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>%</span>
                         </div>
                       </div>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:10,marginBottom:8}}>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>SCONTO €</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>SCONTO €</span>
                         <div style={{display:'flex',alignItems:'center',gap:4}}>
                           <input type="number" min={0} step={0.01} value={accettaForm.sconto_fisso||''} onChange={e=>setAccettaForm(p=>({...p,sconto_fisso:e.target.value}))}
                             placeholder="0" style={{...inputSt,width:90,padding:'4px 8px',fontSize:12,textAlign:'right'}}/>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.muted}}>€</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.muted}}>€</span>
                         </div>
                       </div>
                       {totaleSc > 0 && (
                         <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12,marginBottom:6}}>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE SCONTI</span>
-                          <span style={{fontFamily:"var(--font-label)",fontSize:12,color:T.red}}>−{currency(totaleSc)}</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE SCONTI</span>
+                          <span style={{fontFamily:"var(--font-ui)",fontSize: 14,color:T.red}}>−{currency(totaleSc)}</span>
                         </div>
                       )}
                       <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:12}}>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>TOTALE COMMESSA</span>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>TOTALE COMMESSA</span>
+                        <span style={{fontFamily:"var(--font-ui)",fontSize: 16,fontWeight:700,color:T.navy}}>{currency(netto)}</span>
                       </div>
                     </div>
                   );

@@ -51,11 +51,11 @@ function Kpi({ label, value, sub, color, T, action }) {
   return (
     <div style={{ background: T.surface, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, padding: "16px 20px", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 6, marginBottom: 8 }}>
-        <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, flex: 1, minWidth: 0 }}>{label}</div>
+        <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, flex: 1, minWidth: 0 }}>{label}</div>
         {action}
       </div>
       <div style={{ fontFamily: "var(--font-ui)", fontSize: 24, fontWeight: 700, letterSpacing: "-0.03em", color: color || T.ink, lineHeight: 1 }}>{value}</div>
-      {sub && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 8 }}>{sub}</div>}
+      {sub && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 8 }}>{sub}</div>}
     </div>
   );
 }
@@ -69,14 +69,14 @@ function Panel({ title, right, children, T, style = {}, foot }) {
         </div>
       )}
       {children}
-      {foot && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2, lineHeight: 1.5 }}>{foot}</div>}
+      {foot && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, padding: "10px 20px", borderTop: `1px solid ${T.border}`, background: T.surface2, lineHeight: 1.5 }}>{foot}</div>}
     </div>
   );
 }
-const Vuoto = ({ T, children }) => <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, textAlign: "center", padding: 28 }}>{children}</div>;
+const Vuoto = ({ T, children }) => <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, textAlign: "center", padding: 28 }}>{children}</div>;
 const Caricamento = ({ T }) => <Vuoto T={T}>Caricamento…</Vuoto>;
 function Pill({ children, color, T }) {
-  return <span style={{ display: "inline-block", fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 600, color, background: `${color}1f`, borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap" }}>{children}</span>;
+  return <span style={{ display: "inline-block", fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600, color, background: `${color}1f`, borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap" }}>{children}</span>;
 }
 function Barra({ value, color, T, max = 1 }) {
   const w = Math.max(0, Math.min(1, value / max)) * 100;
@@ -87,12 +87,12 @@ function Barra({ value, color, T, max = 1 }) {
   );
 }
 const useStili = T => ({
-  th: { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" },
-  td: { fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` },
+  th: { fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap" },
+  td: { fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` },
   tdNome: { fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600 },
 });
 const griglia = (isMobile, min = 160) => ({ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : `repeat(auto-fit, minmax(${min}px, 1fr))`, gap: isMobile ? 8 : 12 });
-const tooltipStyle = T => ({ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, fontFamily: "var(--font-label)", fontSize: 11 });
+const tooltipStyle = T => ({ background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, fontFamily: "var(--font-ui)", fontSize: 13 });
 
 // ══ COMMESSE E INCASSI ════════════════════════════════════════════
 const PERIODO_KEY = "asm_stat_periodo_incassi";
@@ -136,7 +136,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
     : previsti.mesi.slice(0, periodoInc).reduce((s, b) => s + b.importo, 0);
   const selPeriodo = (
     <select value={periodoInc} onChange={e => setPeriodoInc(Number(e.target.value))} aria-label="Periodo"
-      style={{ fontFamily: "var(--font-label)", fontSize: 10, padding: "2px 4px", border: `1px solid ${T.border}`, background: T.surface, color: T.ink, borderRadius: T.radiusSm, outline: "none", cursor: "pointer", flexShrink: 0 }}>
+      style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, padding: "4px 12px", border: `0.5px solid ${T.borderMd}`, background: T.surface, color: T.ink, borderRadius: 99, outline: "none", cursor: "pointer", flexShrink: 0 }}>
       {PERIODI.map(p => <option key={p.v} value={p.v}>{p.label}</option>)}
     </select>
   );
@@ -147,7 +147,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
   const righeFatt = vistaFatt === "cliente" ? fatt.perCliente : fatt.perPrestazione;
   const maxFatt = Math.max(1, ...righeFatt.map(r => r.fatturato));
   const tabBtn = (k, l) => (
-    <button key={k} onClick={() => setVistaFatt(k)} style={{ border: "none", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 999, background: "transparent", color: vistaFatt === k ? "#fff" : T.muted, transition: "color 200ms ease" }} data-glide-active={vistaFatt === k}>{l}</button>
+    <button key={k} onClick={() => setVistaFatt(k)} style={{ border: "none", cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 12, padding: "5px 12px", borderRadius: 999, background: "transparent", color: vistaFatt === k ? "#fff" : T.muted, transition: "color 200ms ease" }} data-glide-active={vistaFatt === k}>{l}</button>
   );
 
   return (
@@ -171,8 +171,8 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartPrev} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={T.border} strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" interval={isMobile ? 1 : 0} tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={{ stroke: T.border }} tickLine={false} />
-                  <YAxis width={44} tickFormatter={eurK} tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="label" interval={isMobile ? 1 : 0} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={{ stroke: T.border }} tickLine={false} />
+                  <YAxis width={44} tickFormatter={eurK} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} />
                   <Tooltip cursor={{ fill: T.surface2 }} contentStyle={tooltipStyle(T)} formatter={v => [eur(v), "Da incassare"]} />
                   <Bar dataKey="importo" radius={[4, 4, 0, 0]} maxBarSize={36}>
                     {chartPrev.map(d => <Cell key={d.label} fill={d.scaduto ? T.red : T.navy} />)}
@@ -193,7 +193,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
                 <tbody>
                   {previsti.scadute.slice(0, 10).map(s => (
                     <tr key={s.id} onClick={() => s.commessaId && navigate(`/commesse/${s.commessaId}`)} style={{ cursor: s.commessaId ? "pointer" : "default" }}>
-                      <td style={{ ...st.td, ...st.tdNome }}>{s.cliente}<div style={{ fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 400, color: T.muted, marginTop: 2 }}>{s.commessa}</div></td>
+                      <td style={{ ...st.td, ...st.tdNome }}>{s.cliente}<div style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginTop: 2 }}>{s.commessa}</div></td>
                       <td style={{ ...st.td, color: T.muted }}>{s.numero}<div style={{ fontSize: 10 }}>scad. {dataIt(s.scadenza)}</div></td>
                       <td style={{ ...st.td, textAlign: "right", fontWeight: 600 }}>{eur(s.importo)}</td>
                       <td style={{ ...st.td, textAlign: "right", color: T.red, fontWeight: 600 }}>{s.giorni} gg</td>
@@ -213,7 +213,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
                 <tbody>
                   {previsti.daFatturare.slice(0, 10).map(r => (
                     <tr key={r.commessaId} onClick={() => navigate(`/commesse/${r.commessaId}`)} style={{ cursor: "pointer" }}>
-                      <td style={{ ...st.td, ...st.tdNome }}>{r.commessa}<div style={{ fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 400, color: T.muted, marginTop: 2 }}>{r.cliente}</div></td>
+                      <td style={{ ...st.td, ...st.tdNome }}>{r.commessa}<div style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginTop: 2 }}>{r.cliente}</div></td>
                       <td style={{ ...st.td, textAlign: "right", color: T.muted }}>{r.n}</td>
                       <td style={{ ...st.td, textAlign: "right", fontWeight: 600 }}>{eur(r.importo)}</td>
                     </tr>
@@ -230,10 +230,10 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={fatt.andamento} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke={T.border} strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" interval={isMobile ? 1 : 0} tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={{ stroke: T.border }} tickLine={false} />
-              <YAxis width={44} tickFormatter={eurK} tick={{ fill: T.muted, fontSize: 10, fontFamily: "var(--font-label)" }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="label" interval={isMobile ? 1 : 0} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={{ stroke: T.border }} tickLine={false} />
+              <YAxis width={44} tickFormatter={eurK} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} />
               <Tooltip cursor={{ fill: T.surface2 }} contentStyle={tooltipStyle(T)} formatter={(v, n) => [eur(v), n]} />
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontFamily: "var(--font-label)", fontSize: 10 }} />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontFamily: "var(--font-ui)", fontSize: 12 }} />
               <Bar dataKey="fatturato" name="Fatturato" fill={T.navy} radius={[4, 4, 0, 0]} maxBarSize={22} />
               <Bar dataKey="incassato" name="Incassato" fill={T.green} radius={[4, 4, 0, 0]} maxBarSize={22} />
             </BarChart>
@@ -259,7 +259,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
                 <tbody>
                   {righeFatt.slice(0, 15).map(r => (
                     <tr key={r.cliente || r.nome}>
-                      <td style={{ ...st.td, ...st.tdNome }}>{r.cliente || r.nome}{r.commesse ? <span style={{ fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 400, color: T.muted, marginLeft: 6 }}>{r.commesse} comm.</span> : null}</td>
+                      <td style={{ ...st.td, ...st.tdNome }}>{r.cliente || r.nome}{r.commesse ? <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginLeft: 6 }}>{r.commesse} comm.</span> : null}</td>
                       <td style={st.td}><Barra T={T} value={r.fatturato} max={maxFatt} color={T.navy} /></td>
                       <td style={{ ...st.td, textAlign: "right", fontWeight: 600 }}>{eur(r.fatturato)}</td>
                       <td style={{ ...st.td, textAlign: "right", color: T.green }}>{eur(r.incassato)}</td>
@@ -326,7 +326,7 @@ export function StatOre({ T, studioId, commesse, isMobile }) {
   if (!dati) return <Caricamento T={T} />;
   const righe = soloSfora ? res.righe.filter(r => r.sfora) : res.righe;
   const chk = (val, set, label) => (
-    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, cursor: "pointer", whiteSpace: "nowrap" }}>
+    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, cursor: "pointer", whiteSpace: "nowrap" }}>
       <Toggle size="sm" checked={val} onChange={v => set(v)} /> {label}
     </label>
   );
@@ -343,10 +343,10 @@ export function StatOre({ T, studioId, commesse, isMobile }) {
       <Panel T={T} title="Ore spese rispetto al valore della commessa" style={{ overflowX: "auto" }}
         right={
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
               Soglia
               <input type="number" min={0} step={5} value={soglia} onChange={e => setSoglia(e.target.value === "" ? "" : Number(e.target.value))}
-                style={{ width: 64, fontFamily: "var(--font-label)", fontSize: 11, padding: "5px 8px", border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.ink, borderRadius: T.radiusSm, outline: "none" }} />
+                style={{ width: 64, fontFamily: "var(--font-ui)", fontSize: 13, padding: "5px 8px", border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.ink, borderRadius: T.radiusSm, outline: "none" }} />
               €/ora
             </label>
             {chk(soloSfora, setSoloSfora, "Solo chi sfora")}
@@ -368,7 +368,7 @@ export function StatOre({ T, studioId, commesse, isMobile }) {
               <tbody>
                 {righe.map(r => (
                   <tr key={r.id} onClick={() => navigate(`/progetti/${r.id}`)} style={{ cursor: "pointer" }}>
-                    <td style={{ ...st.td, ...st.tdNome }}>{r.nome}<div style={{ fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 400, color: T.muted, marginTop: 2 }}>{r.cliente}{r.archiviato ? " · archiviato" : ""}</div></td>
+                    <td style={{ ...st.td, ...st.tdNome }}>{r.nome}<div style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginTop: 2 }}>{r.cliente}{r.archiviato ? " · archiviato" : ""}</div></td>
                     <td style={{ ...st.td, textAlign: "right" }}>{r.importo > 0 ? eur(r.importo) : "—"}</td>
                     <td style={{ ...st.td, textAlign: "right" }}>{num(r.ore, 1)}</td>
                     <td style={{ ...st.td, textAlign: "right", fontWeight: 700, color: r.sottoSoglia ? T.red : r.euroOra != null ? T.green : T.muted }}>{r.euroOra == null ? "—" : eur(r.euroOra)}</td>
@@ -446,7 +446,7 @@ export function StatCantieri({ T, studioId, isMobile }) {
       </div>
 
       <Panel T={T} title="Cantieri" style={{ overflowX: "auto" }}
-        right={<label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, cursor: "pointer" }}>
+        right={<label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, cursor: "pointer" }}>
           <Toggle size="sm" checked={mostraConclusi} onChange={v => setMostraConclusi(v)} /> Conclusi
         </label>}
         foot="Date dall'ultima versione del Gantt di ogni progetto. Avanzamento = tempo trascorso sul totale previsto (il Gantt non registra la % di lavoro fatto). Ultimo report = ultimo report di cantiere.">
@@ -467,7 +467,7 @@ export function StatCantieri({ T, studioId, isMobile }) {
                   const imprese = [...new Set(c.lavOggi.map(l => l.impresa).filter(Boolean))];
                   return (
                     <tr key={c.id} onClick={() => navigate(`/progetti/${c.id}`)} style={{ cursor: "pointer" }}>
-                      <td style={{ ...st.td, ...st.tdNome }}>{c.nome}<div style={{ fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 400, color: T.muted, marginTop: 2 }}>{c.cliente}</div></td>
+                      <td style={{ ...st.td, ...st.tdNome }}>{c.nome}<div style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginTop: 2 }}>{c.cliente}</div></td>
                       <td style={st.td}><Pill T={T} color={col(s.key)}>{s.label}</Pill></td>
                       <td style={st.td}>
                         {c.pctTempo == null ? <span style={{ color: T.muted }}>—</span> : (
@@ -527,7 +527,7 @@ export function StatCantieri({ T, studioId, isMobile }) {
                   <tbody>
                     {res.imprese.slice(0, 10).map(i => (
                       <tr key={i.impresa}>
-                        <td style={{ ...st.td, ...st.tdNome }}>{i.impresa}<div style={{ fontFamily: "var(--font-label)", fontSize: 10, fontWeight: 400, color: T.muted, marginTop: 2 }}>{i.cantieri.join(", ")}</div></td>
+                        <td style={{ ...st.td, ...st.tdNome }}>{i.impresa}<div style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginTop: 2 }}>{i.cantieri.join(", ")}</div></td>
                         <td style={{ ...st.td, textAlign: "right", fontWeight: 600 }}>{i.oggi || "—"}</td>
                         <td style={{ ...st.td, textAlign: "right", color: T.muted }}>{i.prossimi || "—"}</td>
                       </tr>

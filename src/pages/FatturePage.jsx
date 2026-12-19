@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import ProgressLabel from "../components/ProgressLabel";
-import Toggle from "../components/Toggle";
+import SlidingTabs from "../components/SlidingTabs";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
 import { useStudio } from "../hooks/useStudio";
@@ -26,17 +26,6 @@ function isOverdue(dataScadenza, pagato) {
   return new Date(dataScadenza) < new Date();
 }
 
-function KpiCard({ label, value, color, sub }) {
-  const { T } = useTheme();
-  return (
-    <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding:'16px 20px', minWidth:0, overflow:'hidden'}}>
-      <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.25em',textTransform:'uppercase',color:T.muted,marginBottom:8}}>{label}</div>
-      <div style={{fontSize:20,fontWeight:600,letterSpacing:'-0.03em',color:color||T.ink,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{value}</div>
-      {sub&&<div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:4}}>{sub}</div>}
-    </div>
-  );
-}
-
 export default function FatturePage() {
   const { T } = useTheme();
   const showToast = useToast();
@@ -50,7 +39,10 @@ export default function FatturePage() {
   const [fatture, setFatture]           = useState([]);
   const [commesse, setCommesse]         = useState([]);
   const [loading, setLoading]           = useState(true);
-  const [showPagate, setShowPagate]     = useState(true);
+  const [filtro, setFiltro]             = useState("tutte"); // aperte | scadute | pagate | tutte
+  const [cerca, setCerca]               = useState("");
+  const [menuId, setMenuId]             = useState(null);
+  const [meseSel, setMeseSel]           = useState(null); // barra selezionata nel grafico
   const [annoFiltro, setAnnoFiltro]     = useState(new Date().getFullYear());
   const [sortCol, setSortCol]           = useState("data_pagamento");
   const [sortAsc, setSortAsc]           = useState(false);
@@ -135,8 +127,6 @@ export default function FatturePage() {
       ? 0
       : fattureAnno.filter(f=>isOverdue(f.data_scadenza,f.pagato)).length;
 
-  const visibiliSRL = useMemo(() => showPagate ? proformeAnno : proformeAnno.filter(p=>!p.pagato), [proformeAnno, showPagate]);
-  const visibili    = useMemo(() => showPagate ? fattureAnno : fattureAnno.filter(f=>!f.pagato), [fattureAnno, showPagate]);
 
   const openNew = () => {
     setEditFattura(null);
@@ -242,269 +232,238 @@ export default function FatturePage() {
     setForm(p=>({...p,data_scadenza:d.toISOString().slice(0,10)}));
   };
 
-  const thSt = {fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,padding:'8px 16px',borderBottom:`0.5px solid ${T.border}`,textAlign:'left'};
+  const thSt = {fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,padding:'8px 16px',borderBottom:`0.5px solid ${T.border}`,textAlign:'left'};
   const tdSt = {padding:'10px 16px',borderBottom:`0.5px solid ${T.border}`,fontSize:12,color:T.ink};
   const inputSt = {width:'100%',padding:'8px 12px',boxSizing:'border-box',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:T.surface,color:T.ink,fontSize:13,fontFamily:"var(--font-ui)",outline:'none'};
-  const lbSt = {fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,marginBottom:6,display:'block'};
+  const lbSt = {fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,marginBottom:6,display:'block'};
 
-  if (!permissions.canViewFinancials) return (
-    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
+
+
+  // Righe normalizzate: stessa forma per le tre modalità di fatturazione
+  const modo = isFatturaSRL ? 'srl' : tipoFatturazione === 'proforma' ? 'proforma' : 'fatture';
+  const conStato = modo !== 'proforma';
+  const righeTutte = useMemo(() => {
+    if (modo === 'srl') return proformeTutte.map(p => ({ id:p.id, kind:'srl', raw:p, numero:p.numero_proforma, commessa_id:p.commessa_id, data:p.data_creazione || p.created_at, scadenza:p.data_scadenza, importo:Number(p.importo_totale)||0, pagato:!!p.pagato, data_pagamento:p.data_pagamento, anno:annoProforma(p) }));
+    if (modo === 'proforma') return proformePagate.map(p => ({ id:p.id, kind:'proforma', raw:p, numero:p.numero_proforma, fiscale:p.numero_fattura, commessa_id:p.commessa_id, data:p.data_pagamento, importo:Number(p.importo_totale)||0, pagato:true, data_pagamento:p.data_pagamento, anno:annoPagamento(p) }));
+    return fatture.map(f => ({ id:f.id, kind:'fattura', raw:f, numero:f.numero_fattura, fiscale:f.numero_fattura_fiscale, commessa_id:f.commessa_id, data:f.data_emissione || f.created_at, scadenza:f.data_scadenza, termini:f.termini_pagamento, importo:Number(f.importo_totale)||0, pagato:!!f.pagato, data_pagamento:f.data_pagamento, anno:annoFattura(f) }));
+  }, [modo, proformeTutte, proformePagate, fatture]); // eslint-disable-line react-hooks/exhaustive-deps
+  const righeAnno = useMemo(() => annoFiltro === 0 ? righeTutte : righeTutte.filter(r => r.anno === annoFiltro), [righeTutte, annoFiltro]);
+  const conteggi = {
+    aperte: righeAnno.filter(r => !r.pagato).length,
+    scadute: righeAnno.filter(r => isOverdue(r.scadenza, r.pagato)).length,
+    pagate: righeAnno.filter(r => r.pagato).length,
+    tutte: righeAnno.length,
+  };
+  const normT = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const elenco = useMemo(() => {
+    const q = normT(cerca.trim());
+    let l = q ? righeTutte : righeAnno;
+    if (conStato && filtro === 'aperte') l = l.filter(r => !r.pagato);
+    if (conStato && filtro === 'scadute') l = l.filter(r => isOverdue(r.scadenza, r.pagato));
+    if (conStato && filtro === 'pagate') l = l.filter(r => r.pagato);
+    if (q) l = l.filter(r => [r.numero, r.fiscale, commessaName(r.commessa_id), commessaCliente(r.commessa_id)].some(v => normT(v).includes(q)));
+    return [...l].sort((x, y) => (y.data ? new Date(y.data) : 0) - (x.data ? new Date(x.data) : 0));
+  }, [righeTutte, righeAnno, filtro, cerca, conStato, commesse]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gruppi = useMemo(() => {
+    const m = new Map();
+    for (const r of elenco) {
+      const dt = r.data ? new Date(r.data) : null;
+      const key = dt ? `${dt.getFullYear()}-${String(dt.getMonth()).padStart(2,'0')}` : 'senza';
+      if (!m.has(key)) m.set(key, { key, label: dt ? dt.toLocaleDateString('it-IT', { month:'long', year:'numeric' }) : 'Senza data', items: [], totale: 0 });
+      const g = m.get(key); g.items.push(r); g.totale += r.importo;
+    }
+    return [...m.values()];
+  }, [elenco]);
+  // Andamento mensile dell'anno scelto (solo con un anno selezionato)
+  const perMese = useMemo(() => {
+    if (!annoFiltro) return null;
+    const v = Array(12).fill(0);
+    for (const r of righeAnno) { const d = r.data ? new Date(r.data) : null; if (d) v[d.getMonth()] += r.importo; }
+    return v;
+  }, [righeAnno, annoFiltro]);
+
+  const pill = { fontFamily:"var(--font-ui)", fontSize:14, color:T.ink, background:'var(--glass-bg)', border:'1px solid var(--glass-edge)', borderRadius:99, padding:'8px 14px', cursor:'pointer', outline:'none', flexShrink:0 };
+  const chip = ({ txt, col }) => <span style={{ fontSize:12, fontWeight:600, color: col, background:`color-mix(in srgb, ${col} 12%, transparent)`, borderRadius:99, padding:'3px 10px', whiteSpace:'nowrap' }}>{txt}</span>;
+  const statoChip = (r) => {
+    if (r.pagato) return { txt: r.data_pagamento ? `Pagata il ${new Date(r.data_pagamento).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}` : 'Pagata', col: T.green };
+    if (!r.scadenza) return { txt:'In attesa', col: T.muted };
+    const o = new Date(); o.setHours(0,0,0,0); const x = new Date(r.scadenza); x.setHours(0,0,0,0); const g = Math.round((x - o) / 86400000);
+    if (g < 0) return { txt:`Scaduta da ${-g} gg`, col: T.red };
+    if (g <= 7) return { txt: g === 0 ? 'Scade oggi' : `Scade tra ${g} gg`, col:'#b45309' };
+    return { txt:`Scade il ${x.toLocaleDateString('it-IT', { day:'numeric', month:'short' })}`, col: T.muted };
+  };
+  const azioniRiga = (r) => {
+    if (r.kind === 'proforma') return [];
+    const pag = r.kind === 'srl' ? handleSRLPagata : handleSegnaComePagata;
+    const ann = r.kind === 'srl' ? handleSRLAnnulla : handleAnnullaPagamento;
+    const del = r.kind === 'srl' ? handleSRLDelete : handleDelete;
+    return [
+      r.kind === 'fattura' && { l:'Modifica', f:() => openEdit(r.raw) },
+      r.pagato ? { l:'Annulla pagamento', f:() => ann(r.raw) } : { l:'Segna pagata', f:() => pag(r.raw) },
+      { l:'Elimina', f:() => del(r.id), red:true },
+    ].filter(Boolean);
+  };
+  const MESI_BREVI = ['G','F','M','A','M','G','L','A','S','O','N','D'];
+
+  const campoCerca = (
+    <div style={{ position:'relative', flex: isMobile ? 1 : '0 1 260px', minWidth:120 }}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+      <input type="text" placeholder="Cerca numero, commessa o cliente" value={cerca} onChange={e=>setCerca(e.target.value)} onKeyDown={e=>{ if(e.key==='Escape') setCerca(''); }}
+        style={{ ...pill, width:'100%', boxSizing:'border-box', cursor:'text', padding:'9px 34px' }} />
+      {cerca && <button type="button" aria-label="Cancella ricerca" onClick={()=>setCerca('')} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', width:22, height:22, borderRadius:99, border:'none', background:T.borderMd, color:T.surface, cursor:'pointer', fontSize:12, lineHeight:'22px', padding:0 }}>✕</button>}
+    </div>
   );
+  const selAnno = (
+    <select className="asm-pill-select" value={annoFiltro} onChange={e=>{ setAnnoFiltro(Number(e.target.value)); setMeseSel(null); }} aria-label="Anno" style={{ ...pill, fontWeight:600, opacity: cerca ? 0.4 : 1 }}>
+      <option value={0}>Tutti gli anni</option>
+      {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
+    </select>
+  );
+  const btnNuova = tipoFatturazione === 'fattura' && !isFatturaSRL && (
+    <button onClick={openNew} style={{ display:'inline-flex', alignItems:'center', gap:6, flexShrink:0, whiteSpace:'nowrap', fontSize:14, fontWeight:600, color:'#fff', background:T.navy, border:'none', borderRadius:99, padding:'10px 18px', cursor:'pointer', fontFamily:"var(--font-ui)" }}>+ Nuova fattura</button>
+  );
+  const tabs = (cls) => conStato && (
+    <div className={`smart-stack ${cls}`} style={{ overflowX:'auto' }}>
+      <SlidingTabs tabs={[
+        { key:'tutte', label:`Tutte · ${conteggi.tutte}` },
+        { key:'aperte', label:`Da incassare · ${conteggi.aperte}` },
+        { key:'scadute', label:`Scadute · ${conteggi.scadute}` },
+        { key:'pagate', label:`Pagate · ${conteggi.pagate}` },
+      ]} active={filtro} onChange={setFiltro} />
+    </div>
+  );
+  const nome = modo === 'proforma' ? 'fatture emesse' : 'fatture';
 
-  if (loading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento fatture...</div>;
+  if (loading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-ui)",fontSize: 13,color:T.muted}}>Caricamento fatture...</div>;
+  if (!permissions.canViewFinancials) return (
+    <div style={{ border:`1px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface, padding:32, textAlign:'center', fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Non hai i permessi per accedere a questa sezione.</div>
+  );
 
   return (
     <div style={{display:'flex',flexDirection:'column',gap:16}}>
-
-      {/* Header */}
-      <div style={{display:'flex',alignItems:isMobile?'flex-start':'center',justifyContent:'space-between',flexWrap:'wrap',gap:10}}>
-        <div>
-          <div style={{fontSize: 26,fontWeight: 700,letterSpacing: '-0.025em',color:T.ink,marginBottom:4}}>Fatture</div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>
-            {isFatturaSRL
-              ? `${proformeAnno.length} fatture emesse`
-              : tipoFatturazione === 'proforma'
-                ? `${pagateAnno.length} proforma pagate — fatture emesse`
-                : `${fattureAnno.length} fatture emesse`
-            }
+      <div style={{ display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'space-between', gap:12 }}>
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1.1 }}>Fatture</div>
+          <div style={{ fontSize:14, color:T.muted, marginTop:6 }}>
+            {cerca.trim() ? `${elenco.length} risultati per "${cerca.trim()}" in tutti gli anni` : `${righeAnno.length} ${nome}${annoFiltro ? ` nel ${annoFiltro}` : ''}${modo === 'proforma' ? ' (proforma pagate)' : ''}`}
           </div>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-          <select value={annoFiltro} onChange={e=>setAnnoFiltro(Number(e.target.value))}
-            style={{ padding:'4px 8px', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-label)", fontSize:11, cursor:'pointer', outline:'none', appearance:'auto' }}>
-            <option value={0}>Tutti gli anni</option>
-            {anniDisponibili.map(a=><option key={a} value={a}>{a}</option>)}
-          </select>
-          {tipoFatturazione === 'fattura' && !isFatturaSRL && (
-            <button onClick={openNew} style={{background:T.navy,color:T.bg,border:'none',fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'10px 20px',cursor:'pointer'}}>
-              + Nuova fattura
-            </button>
+        {isMobile ? btnNuova : <div style={{ display:'flex', alignItems:'center', gap:8, justifyContent:'flex-end', flex:1, minWidth:0 }}>{campoCerca}{selAnno}{btnNuova}</div>}
+      </div>
+      {isMobile && <div style={{ display:'flex', gap:8 }}>{campoCerca}{selAnno}</div>}
+
+      {tabs('asm-split-solo-desk')}
+
+      {loading ? (
+        <div style={{ padding:'48px 0', textAlign:'center', fontSize:13, color:T.muted }}>Caricamento...</div>
+      ) : (
+      <div className="asm-split">
+        <aside className="asm-split-aside" style={{ '--aside-offset': gruppi.length ? '31px' : '0px' }}>
+          <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display:'flex', flexDirection:'column', gap:14 }}>
+            <div>
+              <div style={{ fontSize:13, color:T.muted, marginBottom:6 }}>Totale emesso{annoFiltro ? ` nel ${annoFiltro}` : ''}</div>
+              <div style={{ fontSize: isMobile ? 26 : 28, fontWeight:700, letterSpacing:'-0.03em', color:T.ink, lineHeight:1 }}>{currency(totaleEmesso)}</div>
+              <div style={{ fontSize:13, color:T.muted, marginTop:8 }}>
+                {righeAnno.length === 1 ? '1 fattura' : `${righeAnno.length} fatture`}
+                {conStato && scadute > 0 && <span style={{ color:T.red, fontWeight:600 }}> · {scadute} scadute</span>}
+              </div>
+            </div>
+            {conStato && (() => {
+              const pct = totaleEmesso ? Math.round(totalePagato / totaleEmesso * 100) : 0;
+              return (<>
+                <div style={{ height:10, borderRadius:99, background:T.border, overflow:'hidden' }}><div style={{ height:'100%', width:`${pct}%`, background:T.green, borderRadius:99 }} /></div>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+                  <div><div style={{ fontSize:12, color:T.muted }}>Pagato</div><div style={{ fontSize:15, fontWeight:650, color:T.ink, marginTop:2 }}>{currency(totalePagato)}</div></div>
+                  <div style={{ textAlign:'right' }}><div style={{ fontSize:12, color:T.muted }}>Da incassare</div><div style={{ fontSize:15, fontWeight:650, color: daIncassare > 0 ? T.red : T.ink, marginTop:2 }}>{currency(daIncassare)}</div></div>
+                </div>
+              </>);
+            })()}
+            {perMese && (() => {
+              const max = Math.max(...perMese, 1); const meseOggi = new Date().getFullYear() === annoFiltro ? new Date().getMonth() : 11;
+              const sel = meseSel ?? meseOggi;
+              const MESI_LUNGHI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+              return (
+                <div>
+                  <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:8, marginBottom:8 }}>
+                    <div style={{ fontSize:12, color:T.muted }}>Mese per mese</div>
+                    <div key={sel} className="asm-fade-in" style={{ fontSize:13, color:T.ink, fontWeight:600, whiteSpace:'nowrap' }}>
+                      <span style={{ color:T.muted, fontWeight:500 }}>{MESI_LUNGHI[sel]} </span>{currency(perMese[sel] || 0)}
+                    </div>
+                  </div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(12, 1fr)', gap:4, alignItems:'end', height:64 }}>
+                    {perMese.map((v, i) => (
+                      <button key={i} type="button" aria-label={`${MESI_LUNGHI[i]}: ${currency(v)}`} aria-pressed={i === sel}
+                        onClick={() => setMeseSel(i === meseSel ? null : i)}
+                        style={{ height:'100%', padding:0, border:'none', background:'transparent', cursor:'pointer', display:'flex', alignItems:'flex-end' }}>
+                        <span style={{ display:'block', width:'100%', height: v ? Math.max(4, v / max * 64) : 2, borderRadius:4, transition:'background .2s, transform .2s', transform: i === sel ? 'scaleY(1.04)' : 'none', transformOrigin:'bottom',
+                          background: i === sel ? T.navy : i > meseOggi ? T.border : `color-mix(in srgb, ${T.navy} 40%, transparent)` }} />
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(12, 1fr)', gap:4, marginTop:4 }}>
+                    {MESI_BREVI.map((m, i) => <div key={i} style={{ fontSize:10, color: i === (meseSel ?? (new Date().getFullYear() === annoFiltro ? new Date().getMonth() : 11)) ? T.ink : T.muted, fontWeight: i === (meseSel ?? (new Date().getFullYear() === annoFiltro ? new Date().getMonth() : 11)) ? 700 : 400, textAlign:'center' }}>{m}</div>)}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </aside>
+
+        <div className="asm-split-main" style={{ display:'flex', flexDirection:'column', gap:14, minWidth:0 }}>
+          {tabs('asm-split-solo-mob')}
+          {elenco.length === 0 ? (
+            <div className="glass-card" style={{ padding:'48px 32px', textAlign:'center' }}>
+              <div style={{ fontSize:17, fontWeight:600, color:T.ink }}>{cerca ? `Nessun risultato per "${cerca}"` : 'Nessuna fattura'}</div>
+              <div style={{ fontSize:14, color:T.muted, marginTop:8 }}>{modo === 'proforma' && !cerca ? 'Le proforma pagate compaiono qui come fatture emesse.' : 'Prova a cambiare anno o filtro.'}</div>
+            </div>
+          ) : (
+            <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+              {gruppi.map(g => (
+                <div key={g.key}>
+                  <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', margin:'0 4px 8px' }}>
+                    <div style={{ fontSize:15, fontWeight:650, color:T.ink, textTransform:'capitalize' }}>{g.label}</div>
+                    <div style={{ fontSize:13, color:T.muted }}>{currency(g.totale)}</div>
+                  </div>
+                  <div className="glass-card" style={{ padding:'4px 0', overflow:'visible' }}>
+                    {g.items.map((r, i) => {
+                      const azioni = azioniRiga(r);
+                      const dot = r.pagato ? T.green : isOverdue(r.scadenza, r.pagato) ? T.red : '#e0a030';
+                      const meta = [r.numero && <span key="n" style={{ fontFamily:'var(--font-ui)', fontSize: 13 }}>{r.numero}</span>, commessaCliente(r.commessa_id) !== '—' && commessaCliente(r.commessa_id), r.fiscale && `fatt. ${r.fiscale}`].filter(Boolean);
+                      return (
+                        <div key={r.id} className="glass-row" role="button" tabIndex={0} onClick={() => r.commessa_id && navigate(`/commesse/${r.commessa_id}`)}
+                          style={{ display:'grid', gridTemplateColumns: isMobile ? '10px minmax(0,1fr) auto' : `10px minmax(0,1fr) ${conStato ? '170px ' : ''}130px 32px`, alignItems:'center', columnGap: isMobile ? 12 : 16, rowGap:8, padding: isMobile ? '14px 16px' : '11px 16px', cursor: r.commessa_id ? 'pointer' : 'default', borderTop: i ? `0.5px solid ${T.border}` : 'none', position:'relative' }}>
+                          <span style={{ width:10, height:10, borderRadius:99, background:dot }} />
+                          <div style={{ minWidth:0 }}>
+                            <div style={{ fontSize:15, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.commessa_id ? commessaName(r.commessa_id) : 'Senza commessa'}</div>
+                            <div style={{ fontSize:13, color:T.muted, marginTop:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                              {meta.map((m, k) => <span key={k}>{k ? ' · ' : ''}{m}</span>)}
+                              {modo === 'proforma' && r.data_pagamento && ` · pagata il ${new Date(r.data_pagamento).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}`}
+                            </div>
+                            {isMobile && conStato && <div style={{ marginTop:8 }}>{chip(statoChip(r))}</div>}
+                          </div>
+                          {!isMobile && conStato && <div>{chip(statoChip(r))}</div>}
+                          <div style={{ fontSize:16, fontWeight:650, letterSpacing:'-0.01em', color:T.ink, textAlign:'right', whiteSpace:'nowrap' }}>{currency(r.importo)}</div>
+                          {!isMobile && (
+                            <div style={{ position:'relative' }} onClick={e => e.stopPropagation()}>
+                              {azioni.length > 0 && <button aria-label="Altre azioni" onClick={() => setMenuId(menuId === r.id ? null : r.id)} style={{ width:32, height:32, borderRadius:99, border:'none', background: menuId === r.id ? T.navyLight : 'transparent', color:T.muted, cursor:'pointer', fontSize:16, lineHeight:1 }}>···</button>}
+                              {menuId === r.id && (<>
+                                <div onClick={() => setMenuId(null)} style={{ position:'fixed', inset:0, zIndex:29 }} />
+                                <div className="asm-menu" style={{ position:'absolute', right:0, top:'calc(100% + 4px)', width:190, zIndex:30, background:T.glassBg, border:`1px solid ${T.glassBorder}`, borderRadius:14, boxShadow:T.shadowMd, padding:4 }}>
+                                  {azioni.map(it => <button key={it.l} onClick={() => { setMenuId(null); it.f(); }} style={{ display:'block', width:'100%', textAlign:'left', padding:'9px 12px', border:'none', background:'none', borderRadius:10, cursor:'pointer', fontSize:14, color: it.red ? T.red : T.ink, fontFamily:'var(--font-ui)' }}>{it.l}</button>)}
+                                </div>
+                              </>)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>
-
-      {/* KPI */}
-      <div style={{display:'grid',gridTemplateColumns:isMobile ? '1fr 1fr' : 'repeat(4,1fr)',gap: 16,minWidth:0}}>
-        <KpiCard label="Totale emesso"  value={currency(totaleEmesso)}  color={T.ink}
-          sub={isFatturaSRL ? `${proformeAnno.length} fatture` : tipoFatturazione==='proforma' ? `${pagateAnno.length} proforma pagate` : `${fattureAnno.length} fatture`}/>
-        <KpiCard label="Pagato"         value={currency(totalePagato)}  color={T.green}
-          sub={isFatturaSRL ? `${proformeAnno.filter(p=>p.pagato).length} pagate` : tipoFatturazione==='proforma' ? 'tutte incassate' : `${fattureAnno.filter(f=>f.pagato).length} pagate`}/>
-        <KpiCard label="Da incassare"   value={currency(daIncassare)}   color={daIncassare>0?T.red:T.muted}
-          sub={isFatturaSRL ? `${proformeAnno.filter(p=>!p.pagato).length} aperte` : tipoFatturazione==='proforma' ? '—' : `${fattureAnno.filter(f=>!f.pagato).length} aperte`}/>
-        <KpiCard label="Scadute"        value={scadute}                 color={scadute>0?T.red:T.muted} sub="non pagate"/>
-      </div>
-
-      {/* Tabella condizionale */}
-      {isFatturaSRL ? (
-        /* ── MODALITÀ SRL: mostra tutte le fatture (tabella proforma) ── */
-        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius,backdropFilter:T.blurSm,WebkitBackdropFilter:T.blurSm,boxShadow:T.shadow}}>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 16px',borderBottom:`0.5px solid ${T.border}`}}>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted}}>
-              {visibiliSRL.length} fatture
-            </div>
-            <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>
-              <Toggle size="sm" checked={showPagate} onChange={v=>setShowPagate(v)}/>
-              <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Mostra anche pagate</span>
-            </label>
-          </div>
-          <div style={{overflowX:'auto'}}>
-            <table style={{width:'100%',borderCollapse:'collapse'}}>
-              <thead>
-                <tr>
-                  {[['numero_proforma','N° Fattura'],['commessa','Commessa'],['cliente','Cliente'],['data_creazione','Data emissione'],['data_scadenza','Scadenza'],['importo_totale','Importo'],['stato','Stato']].map(([col,lbl])=>(
-                    <th key={col} style={{...thSt,cursor:'pointer',userSelect:'none'}} onClick={()=>handleSortF(col)}>
-                      <span style={{display:'inline-flex',alignItems:'center',gap:4,color:sortColF===col?T.navy:T.muted}}>
-                        {lbl}<span style={{fontSize:10,opacity:sortColF===col?1:0.3}}>{sortColF===col?(sortAscF?'↑':'↓'):'↕'}</span>
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visibiliSRL.length===0 ? (
-                  <tr><td colSpan={7} style={{...tdSt,textAlign:'center',color:T.muted,padding:'40px 0'}}>
-                    <div style={{fontSize:24,opacity:0.2,marginBottom:8}}>🧾</div>
-                    <div>Nessuna fattura</div>
-                  </td></tr>
-                ) : [...visibiliSRL].sort((a,b)=>{
-                    const v = r => {
-                      if(sortColF==='commessa') return (commessaName(r.commessa_id)||'').toLowerCase();
-                      if(sortColF==='cliente') return (commessaCliente(r.commessa_id)||'').toLowerCase();
-                      if(sortColF==='importo_totale') return Number(r.importo_totale)||0;
-                      if(sortColF==='data_creazione'||sortColF==='data_scadenza') return r[sortColF]?new Date(r[sortColF]).getTime():0;
-                      return (r[sortColF]||'').toString().toLowerCase();
-                    };
-                    const vA=v(a),vB=v(b);
-                    return vA<vB?(sortAscF?-1:1):vA>vB?(sortAscF?1:-1):0;
-                  }).map(p=>{
-                  const overdue = isOverdue(p.data_scadenza, p.pagato);
-                  return (
-                    <tr key={p.id} onClick={()=>p.commessa_id&&navigate(`/commesse/${p.commessa_id}`)}
-                      style={{cursor:p.commessa_id?'pointer':'default'}}>
-                      <td style={{...tdSt,fontWeight:600}}>{p.numero_proforma}</td>
-                      <td style={{...tdSt,color:T.navy}}>{p.commessa_id ? commessaName(p.commessa_id) : '—'}</td>
-                      <td style={{...tdSt,color:T.muted}}>{p.commessa_id?commessaCliente(p.commessa_id):'—'}</td>
-                      <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:11}}>{fmtDate(p.data_creazione)}</td>
-                      <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:11,color:overdue?T.red:T.ink}}>{fmtDate(p.data_scadenza)}</td>
-                      <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:12,color:T.navy,fontWeight:600}}>{currency(p.importo_totale)}</td>
-                      <td style={tdSt}>
-                        {p.pagato ? (
-                          <div>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.green,letterSpacing:'0.05em'}}>✓ PAGATA</span>
-                            <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{fmtDate(p.data_pagamento)}</div>
-                          </div>
-                        ) : (
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:overdue?T.red:T.muted,letterSpacing:'0.05em'}}>
-                            {overdue?'⚠ SCADUTA':'IN ATTESA'}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : tipoFatturazione === 'proforma' ? (
-        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius,backdropFilter:T.blurSm,WebkitBackdropFilter:T.blurSm,boxShadow:T.shadow}}>
-          <div style={{padding:'12px 16px',borderBottom:`0.5px solid ${T.border}`,fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted}}>
-            {pagateAnno.length} proforma pagate
-          </div>
-          <div style={{overflowX:'auto'}}>
-            <table style={{width:'100%',borderCollapse:'collapse'}}>
-              <thead>
-                <tr>
-                  {[['numero_proforma','N° Proforma'],['commessa','Commessa'],['cliente','Cliente'],['data_pagamento','Data pagamento'],['importo_totale','Importo'],['numero_fattura','N° Fattura fiscale']].map(([col,lbl])=>(
-                    <th key={col} style={{...thSt,cursor:'pointer',userSelect:'none'}} onClick={()=>handleSortP(col)}>
-                      <span style={{display:'inline-flex',alignItems:'center',gap:4,color:sortCol===col?T.navy:T.muted}}>
-                        {lbl}<span style={{fontSize:10,opacity:sortCol===col?1:0.3}}>{sortCol===col?(sortAsc?'↑':'↓'):'↕'}</span>
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {pagateAnno.length === 0 ? (
-                  <tr><td colSpan={6} style={{...tdSt,textAlign:'center',color:T.muted,padding:'32px 0'}}>
-                    Nessuna proforma pagata ancora — le proforma pagate appaiono qui come fatture emesse.
-                  </td></tr>
-                ) : [...pagateAnno].sort((a,b)=>{
-                    const v = r => {
-                      if(sortCol==='commessa') return (commessaName(r.commessa_id)||'').toLowerCase();
-                      if(sortCol==='cliente') return (commessaCliente(r.commessa_id)||'').toLowerCase();
-                      if(sortCol==='importo_totale') return Number(r.importo_totale)||0;
-                      if(sortCol==='data_pagamento') return r.data_pagamento?new Date(r.data_pagamento).getTime():0;
-                      return (r[sortCol]||'').toString().toLowerCase();
-                    };
-                    const vA=v(a),vB=v(b);
-                    return vA<vB?(sortAsc?-1:1):vA>vB?(sortAsc?1:-1):0;
-                  }).map(p => (
-                  <tr key={p.id} onClick={()=>p.commessa_id&&navigate(`/commesse/${p.commessa_id}`)}
-                    style={{cursor:p.commessa_id?'pointer':'default'}}>
-                    <td style={{...tdSt,fontWeight:600}}>{p.numero_proforma}</td>
-                    <td style={{...tdSt,color:T.navy}}>{p.commessa_id ? commessaName(p.commessa_id) : '—'}</td>
-                    <td style={{...tdSt,color:T.muted}}>{p.commessa_id ? commessaCliente(p.commessa_id) : '—'}</td>
-                    <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:11}}>{fmtDate(p.data_pagamento)}</td>
-                    <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:12,color:T.navy,fontWeight:600}}>{currency(p.importo_totale)}</td>
-                    <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>
-                      {p.numero_fattura || '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.radius,backdropFilter:T.blurSm,WebkitBackdropFilter:T.blurSm,boxShadow:T.shadow}}>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 16px',borderBottom:`0.5px solid ${T.border}`}}>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted}}>
-              {visibili.length} fatture
-            </div>
-            <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>
-              <Toggle size="sm" checked={showPagate} onChange={v=>setShowPagate(v)}/>
-              <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Mostra anche pagate</span>
-            </label>
-          </div>
-          <div style={{overflowX:'auto'}}>
-            <table style={{width:'100%',borderCollapse:'collapse'}}>
-              <thead>
-                <tr>
-                  {[['numero_fattura','N° Fattura'],['commessa','Commessa'],['cliente','Cliente'],['data_emissione','Data emissione'],['data_scadenza','Scadenza'],['importo','Importo'],['stato','Stato']].map(([col,lbl])=>(
-                    <th key={col} style={{...thSt,cursor:'pointer',userSelect:'none'}} onClick={()=>handleSortF(col)}>
-                      <span style={{display:'inline-flex',alignItems:'center',gap:4,color:sortColF===col?T.navy:T.muted}}>
-                        {lbl}<span style={{fontSize:10,opacity:sortColF===col?1:0.3}}>{sortColF===col?(sortAscF?'↑':'↓'):'↕'}</span>
-                      </span>
-                    </th>
-                  ))}
-                  <th style={thSt}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibili.length===0 ? (
-                  <tr><td colSpan={8} style={{...tdSt,textAlign:'center',color:T.muted,padding:'40px 0'}}>
-                    <div style={{fontSize:24,opacity:0.2,marginBottom:8}}>🧾</div>
-                    <div>Nessuna fattura</div>
-                  </td></tr>
-                ) : [...visibili].sort((a,b)=>{
-                    const v = r => {
-                      if(sortColF==='commessa') return (r.commessa_nome||'').toLowerCase();
-                      if(sortColF==='cliente') return (r.cliente||'').toLowerCase();
-                      if(sortColF==='importo') return Number(r.importo)||0;
-                      if(sortColF==='data_emissione'||sortColF==='data_scadenza') return r[sortColF]?new Date(r[sortColF]).getTime():0;
-                      return (r[sortColF]||'').toString().toLowerCase();
-                    };
-                    const vA=v(a),vB=v(b);
-                    return vA<vB?(sortAscF?-1:1):vA>vB?(sortAscF?1:-1):0;
-                  }).map(f=>{
-                  const overdue = isOverdue(f.data_scadenza, f.pagato);
-                  return (
-                    <tr key={f.id} onClick={()=>f.commessa_id&&navigate(`/commesse/${f.commessa_id}`)}
-                      style={{cursor:f.commessa_id?'pointer':'default'}}>
-                      <td style={{...tdSt,fontWeight:600}}>{f.numero_fattura}</td>
-                      <td style={{...tdSt,color:T.navy}}>{f.commessa_id ? commessaName(f.commessa_id) : '—'}</td>
-                      <td style={{...tdSt,color:T.muted}}>{f.commessa_id?commessaCliente(f.commessa_id):'—'}</td>
-                      <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:11}}>{fmtDate(f.data_emissione)}</td>
-                      <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:11,color:overdue?T.red:T.ink}}>
-                        {fmtDate(f.data_scadenza)}
-                        {f.termini_pagamento&&<div style={{fontSize:10,color:T.muted}}>({f.termini_pagamento}gg)</div>}
-                      </td>
-                      <td style={{...tdSt,fontFamily:"var(--font-label)",fontSize:12,color:T.navy,fontWeight:600}}>{currency(f.importo_totale)}</td>
-                      <td style={tdSt}>
-                        {f.pagato ? (
-                          <div>
-                            <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.green,letterSpacing:'0.05em'}}>✓ PAGATA</span>
-                            <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{fmtDate(f.data_pagamento)}</div>
-                          </div>
-                        ) : (
-                          <span style={{fontFamily:"var(--font-label)",fontSize:10,color:overdue?T.red:T.muted,letterSpacing:'0.05em'}}>
-                            {overdue?'⚠ SCADUTA':'IN ATTESA'}
-                          </span>
-                        )}
-                      </td>
-                      <td style={{...tdSt,whiteSpace:'nowrap'}} onClick={e=>e.stopPropagation()}>
-                        <div style={{display:'flex',gap:6}}>
-                          {!f.pagato && (
-                            <button onClick={()=>handleSRLPagata(f)} style={{background:T.green,border:'none',color:T.surface,fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.05em',padding:'4px 10px',cursor:'pointer'}}>
-                              Segna pagata
-                            </button>
-                          )}
-                          {f.pagato && (
-                            <button onClick={()=>handleSRLAnnulla(f)} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,color:T.muted,fontFamily:"var(--font-label)",fontSize:10,padding:'4px 10px',cursor:'pointer'}}>
-                              Annulla pag.
-                            </button>
-                          )}
-                          <button onClick={()=>handleSRLDelete(f.id)} style={{background:'none',border:`0.5px solid ${T.red}`, borderRadius: T.radiusSm,color:T.red,fontFamily:"var(--font-label)",fontSize:10,padding:'4px 10px',cursor:'pointer'}}>×</button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
       )}
 
       {/* Modal nuova/modifica fattura */}
@@ -544,7 +503,7 @@ export default function FatturePage() {
                 <div>
                   <label style={lbSt}>Data scadenza</label>
                   <input type="date" value={form.data_scadenza} onChange={e=>setForm(p=>({...p,data_scadenza:e.target.value}))} style={inputSt}/>
-                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:4}}>Calcolata automaticamente da emissione + termini</div>
+                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:4}}>Calcolata automaticamente da emissione + termini</div>
                 </div>
                 <div>
                   <label style={lbSt}>Importo totale (€)</label>
@@ -556,11 +515,11 @@ export default function FatturePage() {
                 </div>
               </div>
 
-              {formError && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red}}>{formError}</div>}
+              {formError && <div style={{fontFamily:"var(--font-ui)",fontSize: 13,color:T.red}}>{formError}</div>}
 
               <div style={{display:'flex',justifyContent:'flex-end',gap:10,paddingTop:16,borderTop:`0.5px solid ${T.border}`}}>
-                <button type="button" onClick={()=>setModalOpen(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
-                <button type="submit" disabled={saving} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
+                <button type="button" onClick={()=>setModalOpen(false)} style={{border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:'transparent',color:T.ink,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:'pointer'}}>Annulla</button>
+                <button type="submit" disabled={saving} style={{background:T.navy,border:'none',color:T.bg,fontFamily:"var(--font-ui)",fontSize: 13, padding:'8px 20px',cursor:saving?'not-allowed':'pointer',opacity:saving?0.6:1}}>
                   <ProgressLabel busy={saving} busyLabel="Salvataggio">{editFattura?'Aggiorna':'Crea fattura'}</ProgressLabel>
                 </button>
               </div>

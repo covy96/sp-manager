@@ -57,9 +57,25 @@ export function useProjectTool(key) {
  * Niente backdrop-filter/transform sulla scheda: i sotto-modali fixed
  * dentro restano a schermo intero anche su iOS.
  */
-export function ToolModal({ tool, overlayStyle, overlayProps, cardStyle, cardProps, inlineStyle, children }) {
-  const { T } = useTheme();
+export function ToolModal({ tool, overlayStyle, overlayProps, cardStyle, cardProps, inlineStyle, fullscreen = false, children }) {
+  const { T, isDark } = useTheme();
   if (!tool.open) return null;
+  // Scheda a parte, grande: per strumenti in compilazione (es. capitolato in modifica)
+  if (tool.inline && fullscreen) {
+    return (
+      <BodyPortal>
+        <div className="pd-tool-full" style={{ position: "fixed", inset: 0, zIndex: 70, background: "rgba(10,16,30,0.45)", display: "flex", padding: "max(12px, env(safe-area-inset-top)) 12px 12px" }}>
+          <div data-tool={tool.key} style={{
+            ...cardStyle,
+            backdropFilter: "none", WebkitBackdropFilter: "none",
+            flex: 1, width: "100%", maxWidth: "none", height: "auto", minHeight: 0, maxHeight: "none",
+            display: "flex", flexDirection: "column", overflow: "hidden",
+            background: isDark ? "#1b1e27" : "#f7f8fb", border: `1px solid ${T.border}`, borderRadius: 20, boxShadow: "0 24px 80px rgba(0,0,0,0.35)",
+          }}>{children}</div>
+        </div>
+      </BodyPortal>
+    );
+  }
   if (tool.inline) {
     if (!tool.slot) return null;
     return createPortal(

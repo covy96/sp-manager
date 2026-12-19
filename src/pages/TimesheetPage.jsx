@@ -35,7 +35,7 @@ function avatarColor(seed = "") {
 // ── SHARED UI ────────────────────────────────────────────────────
 function FieldLabel({ children }) {
   const { T } = useTheme();
-  return <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>{children}</div>;
+  return <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, color: T.muted, marginBottom: 6 }}>{children}</div>;
 }
 function Input({ value, onChange, type = "text", placeholder, style = {} }) {
   const { T } = useTheme();
@@ -50,9 +50,9 @@ function BtnPrimary({ children, onClick, disabled, type = "button", style = {} }
   const { T } = useTheme();
   return (
     <button type={type} onClick={onClick} disabled={disabled} style={{
-      background: T.navy, color: T.bg, border: 'none',
-      fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
-      padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1, ...style,
+      background: T.navy, color: '#fff', border: 'none', borderRadius: 99,
+      fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600,
+      padding: '9px 18px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1, ...style,
     }}>{children}</button>
   );
 }
@@ -60,9 +60,9 @@ function BtnGhost({ children, onClick, disabled, danger, style = {} }) {
   const { T } = useTheme();
   return (
     <button type="button" onClick={onClick} disabled={disabled} style={{
-      background: 'transparent', border: `1px solid ${danger ? T.red : T.ink20}`, borderRadius: T.radiusSm,
-      color: danger ? T.red : T.ink, fontFamily: "var(--font-label)", fontSize: 11,
-      letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px',
+      background: 'transparent', border: `1px solid ${danger ? T.red : T.ink20}`, borderRadius: 99,
+      color: danger ? T.red : T.ink, fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600,
+      padding: '9px 18px',
       cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...style,
     }}>{children}</button>
   );
@@ -72,9 +72,9 @@ function Modal({ open, onClose, title, children, width = 480 }) {
   if (!open) return null;
   return (
     <div className="asm-modal-bg" style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div className="asm-modal-content" style={{ width: '100%', maxWidth: width, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, boxShadow: T.shadowLg, borderRadius: T.radiusLg, padding: 28, maxHeight: '90vh', overflowY: 'auto' }}>
+      <div className="asm-modal-content" style={{ width: '100%', maxWidth: width, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, boxShadow: T.shadowLg, borderRadius: 24, padding: 24, maxHeight: '90vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>{title}</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: T.ink, letterSpacing: '-0.02em' }}>{title}</div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>
         </div>
         {children}
@@ -218,46 +218,72 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
     [columns, tableData]
   );
 
-  const mono = { fontFamily: "var(--font-label)" };
+  const mono = { fontFamily: "var(--font-ui)" };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', padding: 0, height: '100%', boxSizing: 'border-box', overflow: 'hidden' }}>
       {/* controlli */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '14px 16px 10px' }}>
         <SlidingTabs
           tabs={[{ key: 'settimana', label: 'Sett.' }, { key: 'mese', label: 'Mese' }]}
           active={mode}
           onChange={setMode}
         />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 0, border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, border: '1px solid var(--glass-edge)', background: 'var(--glass-bg)', borderRadius: 99, overflow: 'hidden' }}>
           <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', borderRight: `0.5px solid ${T.borderMd}`, cursor: 'pointer', color: T.ink, padding: '6px 10px', fontSize: 13, lineHeight: 1 }}>←</button>
-          <span style={{ ...mono, fontSize: 10, color: T.ink, whiteSpace: 'nowrap', padding: '0 12px', minWidth: 100, textAlign: 'center' }}>{label}</span>
+          <span style={{ ...mono, fontSize: 12, color: T.ink, whiteSpace: 'nowrap', padding: '0 12px', minWidth: 100, textAlign: 'center' }}>{label}</span>
           <button onClick={() => navigate(1)} style={{ background: 'none', border: 'none', borderLeft: `0.5px solid ${T.borderMd}`, cursor: 'pointer', color: T.ink, padding: '6px 10px', fontSize: 13, lineHeight: 1 }}>→</button>
         </div>
-        {loading && <span style={{ ...mono, fontSize: 10, color: T.muted }}>...</span>}
+        {loading && <span style={{ ...mono, fontSize: 12, color: T.muted }}>...</span>}
       </div>
 
-      {/* tabella */}
-      <div style={{ overflowX: 'auto', borderRadius: T.radiusSm, border: `1px solid ${T.ink10}`, background: T.surface, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow }}>
+      {/* telefono: una riga per progetto con le ore giorno per giorno sotto */}
+      {isMobile ? (
+        <div style={{ borderTop: `0.5px solid ${T.ink10}` }}>
+          {tableData.length === 0 && !loading && (
+            <div style={{ padding: '32px 16px', textAlign: 'center', fontSize: 14, color: T.muted }}>Nessuna registrazione in questo periodo.</div>
+          )}
+          {[...tableData, ...(tableData.length > 1 ? [{ id: '__tot', label: 'Totale', total: tableData.reduce((s, r) => s + r.total, 0), tot: true }] : [])].map(row => (
+            <div key={row.id} style={{ padding: '12px 16px', borderBottom: `0.5px solid ${T.ink10}`, background: row.tot ? T.bg : 'transparent' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                <span style={{ fontSize: 15, fontWeight: row.tot ? 700 : 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: T.navy, flexShrink: 0 }}>{formatOre(row.total)} h</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns.length}, minmax(0,1fr))`, gap: 4, marginTop: 8 }}>
+                {columns.map((col, ci) => {
+                  const val = row.tot ? totalByCol[ci] : col.getVal(row.byDay);
+                  return (
+                    <div key={col.key} style={{ textAlign: 'center', borderRadius: 8, padding: '4px 0', background: val > 0 ? `${row.tot ? T.navy : (row.color || T.navy)}1c` : "transparent" }}>
+                      <div style={{ fontSize: 10.5, color: col.isToday ? T.navy : T.muted, fontWeight: col.isToday ? 700 : 400, whiteSpace: 'nowrap' }}>{col.label}{col.sub !== undefined ? ` ${col.sub}` : ''}</div>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: val > 0 ? (row.tot ? T.navy : (row.color || T.navy)) : T.ink10, marginTop: 1 }}>{val > 0 ? formatOre(val) : '–'}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', flex: 1 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: mode === 'settimana' ? 500 : 400 }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${T.ink10}` }}>
-              <th style={{ padding: '10px 16px', textAlign: 'left', ...mono, fontSize: 8.5, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted, fontWeight: 400, width: isMobile ? 90 : 160 }}>
+              <th style={{ padding: '10px 16px', textAlign: 'left', ...mono, fontSize: 13,  color: T.muted, fontWeight: 400, width: isMobile ? 90 : 120 }}>
                 Progetto
               </th>
               {columns.map((col, ci) => (
-                <th key={col.key} style={{ padding: '10px 8px', textAlign: 'center', ...mono, fontSize: 8.5, color: col.isToday ? T.navy : col.isWeekend ? T.muted : T.ink, fontWeight: col.isToday ? 700 : 400, background: col.isWeekend ? T.bg : 'transparent', minWidth: 48 }}>
+                <th key={col.key} style={{ padding: '10px 4px', textAlign: 'center', ...mono, fontSize: 13, color: col.isToday ? T.navy : col.isWeekend ? T.muted : T.ink, fontWeight: col.isToday ? 700 : 400, background: col.isWeekend ? T.bg : 'transparent', minWidth: 38 }}>
                   <div>{col.label}</div>
                   {col.sub !== undefined && <div style={{ fontSize: 10, color: col.isToday ? T.navy : T.muted, marginTop: 1 }}>{col.sub}</div>}
                 </th>
               ))}
-              <th style={{ padding: '10px 12px', textAlign: 'right', ...mono, fontSize: 8.5, letterSpacing: '0.1em', textTransform: 'uppercase', color: T.navy, fontWeight: 700, minWidth: 52 }}>Tot</th>
+              <th style={{ padding: '10px 12px', textAlign: 'right', ...mono, fontSize: 13,  color: T.navy, fontWeight: 700, minWidth: 52 }}>Tot</th>
             </tr>
           </thead>
           <tbody>
             {tableData.length === 0 && !loading ? (
               <tr>
-                <td colSpan={columns.length + 2} style={{ padding: '32px 16px', textAlign: 'center', ...mono, fontSize: 11, color: T.muted }}>
+                <td colSpan={columns.length + 2} style={{ padding: '32px 16px', textAlign: 'center', ...mono, fontSize: 13, color: T.muted }}>
                   Nessuna registrazione in questo periodo.
                 </td>
               </tr>
@@ -268,23 +294,23 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
               >
                 {/* label */}
                 <td style={{ padding: '10px 16px' }}>
-                  <span style={{ fontSize: isMobile ? 10 : 11, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: isMobile ? 70 : 120, display: 'block' }}>{row.label}</span>
+                  <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: isMobile ? 80 : 140, display: 'block' }}>{row.label}</span>
                 </td>
                 {/* celle ore */}
                 {columns.map(col => {
                   const val = col.getVal(row.byDay);
                   return (
-                    <td key={col.key} style={{ padding: '10px 8px', textAlign: 'center', background: col.isWeekend ? T.bg : 'transparent' }}>
+                    <td key={col.key} style={{ padding: '10px 4px', textAlign: 'center', background: col.isWeekend ? T.bg : 'transparent' }}>
                       {val > 0
-                        ? <span style={{ display: 'inline-flex', minWidth: 32, height: 22, background: `${row.color}20`, borderRadius: 5, ...mono, fontSize: 10, color: row.color, fontWeight: 700, alignItems: 'center', justifyContent: 'center', padding: '0 6px' }}>{formatOre(val)}h</span>
-                        : <span style={{ ...mono, fontSize: 10, color: 'rgba(14,14,13,0.18)' }}>—</span>
+                        ? <span style={{ display: 'inline-flex', minWidth: 32, height: 22, background: `${row.color}20`, borderRadius: 5, ...mono, fontSize: 12, color: row.color, fontWeight: 700, alignItems: 'center', justifyContent: 'center', padding: '0 6px' }}>{formatOre(val)}h</span>
+                        : <span style={{ ...mono, fontSize: 12, color: 'rgba(14,14,13,0.18)' }}>—</span>
                       }
                     </td>
                   );
                 })}
                 {/* totale riga */}
                 <td style={{ padding: '10px 12px', textAlign: 'right' }}>
-                  <span style={{ ...mono, fontSize: 11, fontWeight: 700, color: T.navy }}>{formatOre(row.total)}h</span>
+                  <span style={{ ...mono, fontSize: 13, fontWeight: 700, color: T.navy }}>{formatOre(row.total)}h</span>
                 </td>
               </tr>
             ))}
@@ -293,16 +319,16 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
           {tableData.length > 0 && (
             <tfoot>
               <tr style={{ borderTop: `1px solid ${T.ink10}`, background: T.bg }}>
-                <td style={{ padding: '8px 16px', ...mono, fontSize: 8.5, letterSpacing: '0.1em', textTransform: 'uppercase', color: T.muted }}>Totale</td>
+                <td style={{ padding: '8px 16px', ...mono, fontSize: 13,  color: T.muted }}>Totale</td>
                 {totalByCol.map((tot, ci) => (
-                  <td key={columns[ci].key} style={{ padding: '8px 8px', textAlign: 'center', background: columns[ci].isWeekend ? T.bg : 'transparent' }}>
+                  <td key={columns[ci].key} style={{ padding: '8px 4px', textAlign: 'center', background: columns[ci].isWeekend ? T.bg : 'transparent' }}>
                     {tot > 0
-                      ? <span style={{ ...mono, fontSize: 10, fontWeight: 700, color: T.navy }}>{formatOre(tot)}h</span>
-                      : <span style={{ ...mono, fontSize: 10, color: 'rgba(14,14,13,0.18)' }}>—</span>
+                      ? <span style={{ ...mono, fontSize: 12, fontWeight: 700, color: T.navy }}>{formatOre(tot)}h</span>
+                      : <span style={{ ...mono, fontSize: 12, color: 'rgba(14,14,13,0.18)' }}>—</span>
                     }
                   </td>
                 ))}
-                <td style={{ padding: '8px 12px', textAlign: 'right', ...mono, fontSize: 11, fontWeight: 700, color: T.navy }}>
+                <td style={{ padding: '8px 12px', textAlign: 'right', ...mono, fontSize: 13, fontWeight: 700, color: T.navy }}>
                   {formatOre(tableData.reduce((s, r) => s + r.total, 0))}h
                 </td>
               </tr>
@@ -310,6 +336,7 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
           )}
         </table>
       </div>
+      )}
     </div>
   );
 }
@@ -328,6 +355,7 @@ export default function TimesheetPage() {
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState("");
   const [teamRefreshKey, setTeamRefreshKey] = useState(0);
+  const [oreSettimana, setOreSettimana]     = useState({}); // data → ore (utente corrente)
 
   const [projectSearch, setProjectSearch]   = useState("");
   const [selectedProject, setSelectedProject] = useState(null);
@@ -364,6 +392,15 @@ export default function TimesheetPage() {
   }, [studioId]);
 
   useEffect(() => { if (studioId && currentMember?.id) loadEntries(selectedDate); }, [selectedDate, studioId, currentMember?.id]);
+
+  // Ore della settimana del giorno scelto, per la striscia dei giorni
+  const lunediSel = getMonday(selectedDate);
+  useEffect(() => {
+    if (!studioId || !currentMember?.id) return;
+    supabase.from("timesheet").select("date,hours").eq("studio", studioId).eq("team_member", currentMember.id)
+      .gte("date", lunediSel).lte("date", addDays(lunediSel, 6)).is("deleted_at", null)
+      .then(({ data }) => { const m = {}; (data || []).forEach(r => { m[r.date] = (m[r.date] || 0) + (Number(r.hours) || 0); }); setOreSettimana(m); });
+  }, [studioId, currentMember?.id, lunediSel, teamRefreshKey]);
 
   useEffect(() => {
     function handler(e) { if (searchRef.current && !searchRef.current.contains(e.target)) setShowDrop(false); }
@@ -444,195 +481,166 @@ export default function TimesheetPage() {
   const selectSt = { width: '100%', padding: '8px 12px', border: `1px solid ${T.ink20}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-ui)", outline: 'none', appearance: 'none' };
 
   if (!studioId) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
   );
 
   const isMobile = window.innerWidth < 768;
 
+  const OBIETTIVO = 8;
+  const oggiISO = getTodayDate();
+  const giorniSett = Array.from({ length: 7 }, (_, i) => addDays(lunediSel, i));
+  const totSett = giorniSett.reduce((t, d) => t + (d === selectedDate ? totalHours : (oreSettimana[d] || 0)), 0);
+  const mancano = Math.max(0, OBIETTIVO - totalHours);
+  const pctGiorno = Math.min(100, totalHours / OBIETTIVO * 100);
+  const pill = { fontFamily: "var(--font-ui)", fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px', outline: 'none', boxSizing: 'border-box' };
+  const ORE_RAPIDE = [0.5, 1, 2, 4, 8];
+  const frase = totalHours === 0
+    ? (selectedDate > oggiISO ? 'Giorno futuro: puoi già segnare le ore.' : selectedDate === oggiISO ? 'Non hai ancora segnato ore oggi.' : 'Nessuna ora segnata in questo giorno.')
+    : totalHours >= OBIETTIVO ? 'Giornata completa.' : `Mancano ${formatOre(mancano)} h per arrivare a ${OBIETTIVO} h.`;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-      {/* Header globale */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+      {/* Header: titolo + navigazione giorno */}
+      <div style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Timesheet</div>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2, letterSpacing: '0.05em', textTransform: 'capitalize' }}>
-            {formatDateDisplay(selectedDate)}
-          </div>
+          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing: '-0.03em', color: T.ink, lineHeight: 1.1 }}>Timesheet</div>
+          <div style={{ fontSize: 14, color: T.muted, marginTop: 6, textTransform: 'capitalize' }}>{formatDateDisplay(selectedDate)}</div>
         </div>
-        {/* Date navigator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, border: `1px solid ${T.ink20}`, borderRadius: T.radiusSm, padding: '4px 8px', background: T.surface }}>
-          <button onClick={() => navigateDate(-1)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 16, padding: '2px 6px' }}>←</button>
-          <input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)}
-            style={{ background: 'transparent', border: 'none', color: T.ink, fontSize: 12, fontFamily: "var(--font-label)", outline: 'none', cursor: 'pointer' }} />
-          <button onClick={() => navigateDate(1)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 16, padding: '2px 6px' }}>→</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {selectedDate !== oggiISO && <button onClick={() => setSelectedDate(oggiISO)} style={{ ...pill, cursor: 'pointer', fontWeight: 600 }}>Oggi</button>}
+          <div style={{ display: 'flex', alignItems: 'center', ...pill, padding: '4px 6px' }}>
+            <button onClick={() => navigateDate(-1)} aria-label="Giorno precedente" style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 18, padding: '2px 8px' }}>‹</button>
+            <input type="date" value={selectedDate} onChange={e => e.target.value && setSelectedDate(e.target.value)}
+              style={{ background: 'transparent', border: 'none', color: T.ink, fontSize: 14, fontFamily: "var(--font-ui)", outline: 'none', cursor: 'pointer' }} />
+            <button onClick={() => navigateDate(1)} aria-label="Giorno successivo" style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 18, padding: '2px 8px' }}>›</button>
+          </div>
         </div>
       </div>
 
-      {/* Layout a due colonne */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, alignItems: 'start' }}>
+      {/* Striscia della settimana: un tocco per cambiare giorno */}
+      <div className="glass-card" style={{ padding: isMobile ? 12 : '14px 18px', display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 16 }}>
+        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: isMobile ? 4 : 8 }}>
+          {giorniSett.map((d, i) => {
+            const ore = d === selectedDate ? totalHours : (oreSettimana[d] || 0);
+            const sel = d === selectedDate; const weekend = i >= 5; const oggi = d === oggiISO;
+            return (
+              <button key={d} type="button" onClick={() => setSelectedDate(d)}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: isMobile ? '8px 2px' : '10px 4px', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)', background: sel ? T.navy : 'transparent', color: sel ? '#fff' : weekend ? T.muted : T.ink, transition: 'background .2s' }}>
+                <span style={{ fontSize: 12, opacity: sel ? 0.8 : 1 }}>{IT_DAYS_SHORT[i]}</span>
+                <span style={{ fontSize: isMobile ? 16 : 18, fontWeight: 700, lineHeight: 1 }}>{new Date(d).getDate()}{oggi && !sel && <span style={{ display: 'block', width: 4, height: 4, borderRadius: 99, background: T.navy, margin: '3px auto 0' }} />}</span>
+                <span style={{ width: '70%', height: 4, borderRadius: 99, background: sel ? 'rgba(255,255,255,0.25)' : T.border, overflow: 'hidden' }}>
+                  <span style={{ display: 'block', height: '100%', width: `${Math.min(100, ore / OBIETTIVO * 100)}%`, background: sel ? '#fff' : ore >= OBIETTIVO ? T.green : T.navy, borderRadius: 99 }} />
+                </span>
+                <span style={{ fontSize: 11, opacity: ore ? 1 : 0.5 }}>{ore ? `${formatOre(ore)}h` : '—'}</span>
+              </button>
+            );
+          })}
+        </div>
+        {!isMobile && (
+          <div style={{ textAlign: 'right', paddingLeft: 16, borderLeft: `0.5px solid ${T.border}`, minWidth: 110 }}>
+            <div style={{ fontSize: 12, color: T.muted }}>Settimana</div>
+            <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: T.ink }}>{formatOre(totSett)} h</div>
+            <div style={{ fontSize: 12, color: T.muted }}>di {OBIETTIVO * 5} h</div>
+          </div>
+        )}
+      </div>
 
-        {/* ── COLONNA SINISTRA: giornaliero ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {/* sezione label */}
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted }}>
-            Registra ore
+      {/* Layout a due colonne */}
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,0.85fr) minmax(0,1.15fr)', gap: 16, alignItems: isMobile ? 'start' : 'stretch' }}>
+
+        {/* ── COLONNA SINISTRA: il giorno scelto ── */}
+        <div className="glass-card" style={{ padding: isMobile ? 16 : 20, display: 'flex', flexDirection: 'column', gap: 16, overflow: 'visible' }}>
+          {/* Riepilogo del giorno: cambia in base alle ore segnate */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <svg width="52" height="52" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+              <circle cx="18" cy="18" r="15" fill="none" stroke={T.border} strokeWidth="3.5" />
+              <circle cx="18" cy="18" r="15" fill="none" stroke={totalHours >= OBIETTIVO ? T.green : T.navy} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${pctGiorno * 0.9425} 94.25`} transform="rotate(-90 18 18)" style={{ transition: 'stroke-dasharray .4s' }} />
+              {totalHours >= OBIETTIVO && <path d="M12 18.5l4 4 8-9" fill="none" stroke={T.green} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+            </svg>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: T.ink }}>{formatOre(totalHours)} h <span style={{ fontSize: 14, fontWeight: 500, color: T.muted }}>di {OBIETTIVO} h</span></div>
+              <div style={{ fontSize: 13, color: totalHours >= OBIETTIVO ? T.green : T.muted, marginTop: 2 }}>{frase}</div>
+            </div>
           </div>
 
-          {/* Add entry form */}
-          <form onSubmit={handleAddEntry} style={{ background: T.surface, border: `1px solid ${T.ink10}`, borderRadius: T.radiusSm, padding: isMobile ? '16px 16px' : '16px 20px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 90px' : '1fr 90px 1fr auto', gap: 10, alignItems: 'end' }}>
-              {/* Project search */}
-              <div ref={searchRef} style={{ position: 'relative' }}>
-                <FieldLabel>Progetto</FieldLabel>
-                <div style={{ position: 'relative' }}>
-                  <input type="text" value={projectSearch}
-                    onChange={e => { setProjectSearch(e.target.value); setShowDrop(true); if (selectedProject && e.target.value !== selectedProject.name) setSelectedProject(null); }}
-                    onFocus={() => setShowDrop(true)}
-                    placeholder="Cerca progetto..."
-                    style={{ ...selectSt, paddingLeft: 12, paddingRight: selectedProject ? 32 : 12 }}
-                  />
-                  {selectedProject && (
-                    <button type="button" onClick={handleClearProject}
-                      style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 16 }}>×</button>
-                  )}
-                </div>
-                {selectedProject?.archived && (
-                  <div style={{ marginTop: 4, fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: T.yellow, display: 'flex', alignItems: 'center', gap: 4 }}>
-                    ⚠ Progetto archiviato
-                  </div>
-                )}
-                {showDrop && filteredProjects.isEmpty && (
-                  <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, padding: '12px 16px', marginTop: 2, fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
-                    Nessun progetto trovato
-                  </div>
-                )}
-                {showDrop && !filteredProjects.isEmpty && (filteredProjects.active.length > 0 || filteredProjects.archived.length > 0) && (
-                  <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, maxHeight: 220, overflowY: 'auto', marginTop: 2 }}>
-                    {filteredProjects.active.map(p => (
-                      <button key={p.id} type="button" onClick={() => handleSelectProject(p)}
-                        style={{ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', borderBottom: `0.5px solid ${T.ink10}` }}
-                        onMouseEnter={e => e.currentTarget.style.background = T.bg}
-                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                      >
-                        <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>{p.name}</div>
-                        {p.client && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{p.client}</div>}
-                      </button>
-                    ))}
-                    {filteredProjects.archived.length > 0 && (
-                      <>
-                        <div style={{ padding: '6px 12px 4px', fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: T.muted, borderTop: filteredProjects.active.length > 0 ? `0.5px solid ${T.ink10}` : 'none' }}>Archiviati</div>
-                        {filteredProjects.archived.map(p => (
-                          <button key={p.id} type="button" onClick={() => handleSelectProject(p)}
-                            style={{ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', borderBottom: `0.5px solid ${T.ink10}` }}
-                            onMouseEnter={e => e.currentTarget.style.background = T.bg}
-                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                          >
-                            <div style={{ fontSize: 12, fontWeight: 600, color: T.muted }}>{p.name}</div>
-                            {p.client && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{p.client}</div>}
-                          </button>
-                        ))}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Ore */}
-              <div>
-                <FieldLabel>Ore</FieldLabel>
-                <select value={hours} onChange={e => setHours(Number(e.target.value))} style={selectSt}>
-                  {HOURS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </div>
-
-              {/* Note — solo desktop nella griglia */}
-              {!isMobile && (
-                <div>
-                  <FieldLabel>Note (opzionale)</FieldLabel>
-                  <input type="text" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Descrizione attività..."
-                    style={{ ...selectSt }} />
-                </div>
+          {/* Aggiungi ore */}
+          <form onSubmit={handleAddEntry} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div ref={searchRef} style={{ position: 'relative' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 13, top: 13 }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+              <input type="text" value={projectSearch}
+                onChange={e => { setProjectSearch(e.target.value); setShowDrop(true); if (selectedProject && e.target.value !== selectedProject.name) setSelectedProject(null); }}
+                onFocus={() => setShowDrop(true)}
+                placeholder="Su quale progetto hai lavorato?"
+                style={{ ...pill, width: '100%', paddingLeft: 36, paddingRight: selectedProject ? 34 : 14, fontWeight: selectedProject ? 600 : 400 }} />
+              {selectedProject && (
+                <button type="button" onClick={handleClearProject} aria-label="Togli progetto"
+                  style={{ position: 'absolute', right: 8, top: 9, width: 22, height: 22, borderRadius: 99, border: 'none', background: T.borderMd, color: T.surface, cursor: 'pointer', fontSize: 12, lineHeight: '22px', padding: 0 }}>✕</button>
               )}
-
-              {/* Add button — solo desktop nella griglia */}
-              {!isMobile && (
-                <BtnPrimary type="submit" disabled={adding || !selectedProject} style={{ padding: '0', width: 36, height: 36, fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  +
-                </BtnPrimary>
+              {selectedProject?.archived && <div style={{ marginTop: 6, fontSize: 12, fontWeight: 600, color: '#b45309' }}>Progetto archiviato</div>}
+              {showDrop && filteredProjects.isEmpty && (
+                <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 14, boxShadow: T.shadowMd, padding: '12px 16px', marginTop: 4, fontSize: 13, color: T.muted }}>Nessun progetto trovato</div>
+              )}
+              {showDrop && !filteredProjects.isEmpty && (filteredProjects.active.length > 0 || filteredProjects.archived.length > 0) && (
+                <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 14, boxShadow: T.shadowMd, maxHeight: 260, overflowY: 'auto', marginTop: 4, padding: 4 }}>
+                  {[...filteredProjects.active.map(p => [p, false]), ...filteredProjects.archived.map(p => [p, true])].map(([p, arch], k) => (
+                    <div key={p.id}>
+                      {arch && k === filteredProjects.active.length && <div style={{ padding: '8px 12px 4px', fontSize: 12, fontWeight: 600, color: T.muted }}>Archiviati</div>}
+                      <button type="button" onClick={() => handleSelectProject(p)}
+                        style={{ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = T.navyLight}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: arch ? T.muted : T.ink }}>{p.name}</div>
+                        {p.client && <div style={{ fontSize: 12, color: T.muted }}>{p.client}</div>}
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-
-            {/* Note + submit su mobile — seconda riga */}
-            {isMobile && (
-              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div>
-                  <FieldLabel>Note (opzionale)</FieldLabel>
-                  <input type="text" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Descrizione attività..."
-                    style={{ ...selectSt }} />
-                </div>
-                <BtnPrimary type="submit" disabled={adding || !selectedProject} style={{ width: '100%', padding: '10px', justifyContent: 'center', display: 'flex', alignItems: 'center', fontSize: 13, letterSpacing: '0.08em' }}>
-                  <ProgressLabel busy={adding}>+ Aggiungi</ProgressLabel>
-                </BtnPrimary>
-              </div>
-            )}
-
-            {error && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginTop: 10 }}>{error}</div>}
+            <div style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 6 } : { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              {ORE_RAPIDE.map(h => (
+                <button key={h} type="button" onClick={() => setHours(h)}
+                  style={{ ...pill, padding: '7px 12px', cursor: 'pointer', fontWeight: 600, fontSize: 13, background: hours === h ? T.navy : pill.background, color: hours === h ? '#fff' : T.ink, border: hours === h ? '1px solid transparent' : pill.border }}>{formatOre(h)} h</button>
+              ))}
+              <select className="asm-pill-select" value={hours} onChange={e => setHours(Number(e.target.value))} aria-label="Ore" style={{ ...pill, minWidth: 0, fontSize: 13, fontWeight: ORE_RAPIDE.includes(hours) ? 400 : 600 }}>
+                {!ORE_RAPIDE.includes(hours) ? null : <option value={hours} hidden>Altro…</option>}
+                {HOURS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label} h</option>)}
+              </select>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input type="text" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Cosa hai fatto? (facoltativo)" style={{ ...pill, flex: 1, minWidth: 0 }} />
+              <button type="submit" disabled={adding || !selectedProject}
+                style={{ flexShrink: 0, fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 600, color: '#fff', background: T.navy, border: 'none', borderRadius: 99, padding: '10px 18px', cursor: adding || !selectedProject ? 'default' : 'pointer', opacity: adding || !selectedProject ? 0.45 : 1 }}>
+                <ProgressLabel busy={adding}>Aggiungi</ProgressLabel>
+              </button>
+            </div>
+            {error && <div style={{ fontSize: 13, color: T.red }}>{error}</div>}
           </form>
 
-          {/* Entries */}
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '48px 0', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
-      ) : entries.length === 0 ? (
-        <div style={{ background: T.surface, border: `1px solid ${T.ink10}`, borderRadius: T.radiusSm, padding: '48px 0', textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
-          Nessuna registrazione per questa data.
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {entries.map(en => (
-            <button key={en.id} onClick={() => { setEditingEntry(en); setEditHours(en.hours); setEditNotes(en.notes || ""); }}
-              style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, cursor: 'pointer', textAlign: 'left', width: '100%', transition: 'background 0.1s' }}
-              onMouseEnter={e => e.currentTarget.style.background = T.bg}
-              onMouseLeave={e => e.currentTarget.style.background = T.surface}
-            >
-              {/* Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {getProjectName(en.project_id) || en.project_name || '—'}
-                </div>
-                {getClientName(en.project_id) && (
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>{getClientName(en.project_id)}</div>
-                )}
-                {en.notes && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>{en.notes}</div>}
-              </div>
-              {/* Hours */}
-              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontSize: isMobile ? 16 : 20, fontWeight: 600, color: T.navy, fontFamily: "var(--font-ui)", letterSpacing: '-0.03em' }}>{formatOre(en.hours)} h</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-
-          {/* Totale */}
-          {entries.length > 0 && (
-            <div style={{ background: T.surface, border: `1px solid ${T.ink10}`, borderRadius: T.radiusSm, padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                Totale {new Date(selectedDate).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}
-              </div>
-              <div style={{ fontSize: 24, fontWeight: 600, color: T.navy, letterSpacing: '-0.04em', fontFamily: "var(--font-ui)" }}>{formatOre(totalHours)} h</div>
+          {/* Ore registrate nel giorno */}
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '24px 0', fontSize: 13, color: T.muted }}>Caricamento...</div>
+          ) : entries.length > 0 && (
+            <div style={{ margin: '0 -8px' }}>
+              {entries.map((en, i) => (
+                <button key={en.id} className="glass-row" onClick={() => { setEditingEntry(en); setEditHours(en.hours); setEditNotes(en.notes || ""); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 8px', background: 'none', border: 'none', borderTop: i ? `0.5px solid ${T.border}` : 'none', borderRadius: 10, cursor: 'pointer', textAlign: 'left', width: '100%', fontFamily: 'var(--font-ui)' }}>
+                  <span style={{ width: 4, alignSelf: 'stretch', borderRadius: 99, background: T.navy, opacity: 0.6 }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getProjectName(en.project_id) || en.project_name || '—'}</div>
+                    <div style={{ fontSize: 12, color: T.muted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[getClientName(en.project_id), en.notes].filter(Boolean).join(' · ') || 'Nessuna nota'}</div>
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: T.ink, letterSpacing: '-0.01em', flexShrink: 0 }}>{formatOre(en.hours)} h</div>
+                </button>
+              ))}
             </div>
           )}
         </div>{/* fine colonna sinistra */}
 
         {/* ── COLONNA DESTRA: visualizza ore ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted }}>
-            Visualizza ore
-          </div>
-          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            <VistaTeam studioId={studioId} projects={projects} currentMemberId={currentMember?.id} refreshKey={teamRefreshKey} />
-          </div>
+        <div style={{ minWidth: 0 }}>
+          <VistaTeam studioId={studioId} projects={projects} currentMemberId={currentMember?.id} refreshKey={teamRefreshKey} />
         </div>
 
       </div>{/* fine grid */}

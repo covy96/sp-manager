@@ -646,3 +646,36 @@ button:has(> .asm-prog) { position: relative; overflow: hidden; isolation: isola
   to   { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pd-tool-sheet { animation: none; } }
+
+/* ── SmartStack: box a slide (Dashboard) ── */
+.smart-stack { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.smart-stack::-webkit-scrollbar { display: none; }
+@keyframes dash-done { 0% { transform: scale(1); } 40% { transform: scale(0.96); } 100% { transform: scale(1); } }
+
+/* Offerte: elenco a sinistra, riepilogo a destra su schermi larghi */
+.asm-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.asm-split-aside { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1100px) {
+  .asm-split { grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+  .asm-split-aside { grid-column: 2; grid-row: 1; position: sticky; top: 16px; }
+  .asm-split-main { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 1099px) { .asm-split-solo-desk { display: none; } }
+@media (min-width: 1100px) {
+  .asm-split-solo-mob { display: none; }
+  /* L'offset serve solo ad allineare in partenza: quando il riquadro resta fermo scorrendo, sale come nelle altre pagine */
+  .asm-split-aside { padding-top: var(--aside-offset, 0px); top: calc(16px - var(--aside-offset, 0px)); }
+}
+.asm-no-spin::-webkit-outer-spin-button, .asm-no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.asm-no-spin { -moz-appearance: textfield; appearance: textfield; }
+/* Select a pillola: stessa altezza dei campi accanto, freccia nostra (Safari altrimenti la fa piccola) */
+.asm-pill-select {
+  -webkit-appearance: none; appearance: none;
+  padding-top: 9px !important; padding-bottom: 9px !important; padding-right: 34px !important;
+  line-height: 20px; min-height: 40px; min-width: 112px; box-sizing: border-box;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 12px !important;
+}
+
+/* Select a pillola in griglia su mobile: occupano la cella e tagliano il testo con … */
+.asm-sel-grid > select { width: 100%; min-width: 0; text-overflow: ellipsis; }

@@ -3,6 +3,7 @@ import Toggle from "./Toggle";
 import ProgressLabel from "./ProgressLabel";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../contexts/ThemeContext";
+import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 import { useToast } from "../contexts/ToastContext";
 import { useEscKey } from "../hooks/useEscKey";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
@@ -103,7 +104,7 @@ export default function OffertaDocumentPanel({
   progetti = [], globalContacts: globalContactsProp = [], serviceTemplates = [], teamMembers = [],
   onCreate, canManage = true,
 }) {
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const showToast = useToast();
   const isCreate = mode === "create";
   // Popup "Calcola compenso" PM + DL: con il popup aperto Esc chiude solo quello.
@@ -240,15 +241,15 @@ export default function OffertaDocumentPanel({
     background: T.surface, color: T.ink, fontSize: 12,
     fontFamily: "var(--font-ui)", outline: "none",
   };
-  const labelSt = { ...mono, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: T.muted, marginBottom: 6 };
-  const cardSt = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, padding: "16px 20px", marginBottom: 12 };
+  const labelSt = { fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, color: T.muted, marginBottom: 8 };
+  const cardSt = { background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, padding: "16px 18px", marginBottom: 14 };
   const btn = (primary, extra = {}) => ({
     background: primary ? T.navy : "transparent",
     color: primary ? T.bg : T.ink,
     border: primary ? "none" : `0.5px solid ${T.borderMd}`,
-    borderRadius: T.radiusSm, ...mono, fontSize: 11,
-    letterSpacing: "0.08em", textTransform: "uppercase",
-    padding: "10px 20px", cursor: "pointer", ...extra,
+    borderRadius: 99, fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600,
+    padding: "10px 18px", cursor: "pointer", whiteSpace: "nowrap",
+    boxShadow: primary ? "0 4px 14px rgba(19,49,92,0.25)" : "none", ...extra,
   });
 
   // ── mutatori ───────────────────────────────────────────────────────────────
@@ -550,16 +551,16 @@ export default function OffertaDocumentPanel({
     <div className="asm-modal-bg" style={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div className="asm-modal-content" style={{
         width: "100%", maxWidth: 860, maxHeight: "92vh", display: "flex", flexDirection: "column",
-        background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
-        border: `1px solid ${T.glassBorder}`, boxShadow: T.shadowLg, borderRadius: T.radiusLg,
+        background: isDark ? T.glassBg : "#F2F3F7", backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
+        border: `1px solid ${T.glassBorder}`, boxShadow: T.shadowLg, borderRadius: 24, overflow: "hidden",
       }}>
         {/* Testata */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 28px 16px", borderBottom: `0.5px solid ${T.border}` }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 4 }}>{isCreate ? "Nuova offerta" : "Documento offerta"}</div>
+            {!isCreate && <div style={{ ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 4 }}>Documento offerta</div>}
             <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {isCreate
-                ? (ana.nome_offerta || "Crea offerta dal documento")
+                ? <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em" }}>Nuova offerta</span>
                 : `${numeroEdit.trim() || offerta?.numero_offerta} — ${nomeEdit.trim() || offerta?.nome_offerta}`}
             </div>
           </div>
@@ -576,46 +577,48 @@ export default function OffertaDocumentPanel({
         {/* Corpo scrollabile */}
         <div style={{ flex: 1, overflowY: "auto", padding: "20px 28px" }}>
 
-          {/* Anagrafica offerta — solo in creazione */}
+          {/* Anagrafica offerta — solo in creazione, stile "nuovo evento" */}
           {isCreate && (
-            <div style={{ ...cardSt, border: `1px solid ${T.navy}` }}>
-              <div style={{ ...labelSt, marginBottom: 12, color: T.navy }}>Dati offerta</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <div style={labelSt}>N° Offerta</div>
-                  <input value={ana.numero_offerta} onChange={e => setAna(p => ({ ...p, numero_offerta: e.target.value }))} placeholder="OFF.001" style={inputSt} />
-                </div>
-                <div>
-                  <div style={labelSt}>Data offerta</div>
-                  <input type="date" value={ana.data_offerta} onChange={e => setAna(p => ({ ...p, data_offerta: e.target.value }))} style={inputSt} />
-                </div>
-                <div style={{ gridColumn: "span 2" }}>
-                  <div style={labelSt}>Nome offerta *</div>
-                  <input value={ana.nome_offerta} onChange={e => setAna(p => ({ ...p, nome_offerta: e.target.value }))} autoFocus placeholder="Es. Ristrutturazione appartamento" style={inputSt} />
-                </div>
-                <div style={{ gridColumn: "span 2", position: "relative" }}>
-                  <div style={labelSt}>Cliente *</div>
-                  <input value={ana.cliente} autoComplete="off" style={inputSt}
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 20 }}>
+              <input value={ana.nome_offerta} onChange={e => setAna(p => ({ ...p, nome_offerta: e.target.value }))} autoFocus
+                placeholder="Nome dell'offerta" aria-label="Nome offerta"
+                style={inputPiatto(T, { fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", padding: "4px 4px" })} />
+              <FormGroup>
+                <FormRow icon="cliente">
+                  <input value={ana.cliente} autoComplete="off" placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)}
                     onChange={e => onClienteChange(e.target.value)}
                     onBlur={() => setTimeout(() => setClientSuggestions([]), 150)} />
                   {clientSuggestions.length > 0 && (
-                    <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 0, right: 0, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
+                    <div className="asm-menu asm-menu-t" style={{ position: "absolute", left: 48, right: 12, top: "100%", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 50, maxHeight: 200, overflowY: "auto" }}>
                       {clientSuggestions.map(c => (
                         <button key={c.id} type="button" onMouseDown={() => { onClienteChange(c.full_name); setClientSuggestions([]); }}
-                          style={{ display: "block", width: "100%", padding: "10px 12px", textAlign: "left", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink, fontFamily: "var(--font-ui)" }}>
+                          style={{ display: "block", width: "100%", padding: "10px 14px", textAlign: "left", background: "none", border: "none", cursor: "pointer", fontSize: 14, color: T.ink, fontFamily: "var(--font-ui)" }}>
                           {c.full_name}
                         </button>
                       ))}
                     </div>
                   )}
-                </div>
-                <div style={{ gridColumn: "span 2" }}>
-                  <div style={labelSt}>Note</div>
-                  <input value={ana.note} onChange={e => setAna(p => ({ ...p, note: e.target.value }))} placeholder="Note aggiuntive…" style={inputSt} />
-                </div>
-              </div>
-              <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 12, lineHeight: 1.5 }}>
-                Le sezioni attive qui sotto diventano le voci dell'offerta. Compila prezzi e testi, poi premi <b>Crea offerta</b>. Dopo potrai collegare un progetto.
+                </FormRow>
+                <FormRow icon="numero">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ fontSize: 15, color: T.ink }}>N° offerta</span>
+                    <input value={ana.numero_offerta} onChange={e => setAna(p => ({ ...p, numero_offerta: e.target.value }))} placeholder="OFF.001" aria-label="Numero offerta"
+                      style={inputPiatto(T, { width: 160, textAlign: "right", fontFamily: "var(--font-label)", fontSize: 14 })} />
+                  </div>
+                </FormRow>
+                <FormRow icon="data">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ fontSize: 15, color: T.ink }}>Data offerta</span>
+                    <input type="date" value={ana.data_offerta} onChange={e => setAna(p => ({ ...p, data_offerta: e.target.value }))} aria-label="Data offerta"
+                      style={inputPiatto(T, { width: "auto", textAlign: "right" })} />
+                  </div>
+                </FormRow>
+                <FormRow icon="note" last>
+                  <input value={ana.note} onChange={e => setAna(p => ({ ...p, note: e.target.value }))} placeholder="Aggiungi una nota" aria-label="Note" style={inputPiatto(T)} />
+                </FormRow>
+              </FormGroup>
+              <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.5, margin: "0 4px" }}>
+                Qui sotto scegli le prestazioni e compili prezzi e testi. Poi premi <b>Crea offerta</b>; il progetto si collega dopo.
               </div>
             </div>
           )}
@@ -824,23 +827,24 @@ export default function OffertaDocumentPanel({
               )}
             </div>
           </div>
-          {SEZIONI.map(sez => {
+          <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: "hidden", marginBottom: 14 }}>
+          {SEZIONI.map((sez, iSez) => {
             const cfgS = doc.sezioni[sez.id];
             const aperta = aperte[sez.id] ?? false;
             const imp = importoSezione(sez, doc);
             return (
-              <div key={sez.id} style={{ ...cardSt, padding: "12px 16px", opacity: cfgS.attiva ? 1 : 0.62 }}>
+              <div key={sez.id} style={{ padding: "12px 16px", borderTop: iSez ? `0.5px solid ${T.border}` : "none", background: cfgS.attiva ? "transparent" : "color-mix(in srgb, " + T.border + " 25%, transparent)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <Check checked={cfgS.attiva} onChange={() => { setSez(sez.id, { attiva: !cfgS.attiva }); setAperte(a => ({ ...a, [sez.id]: !cfgS.attiva })); }} />
                   <div style={{ flex: 1, minWidth: 0, cursor: "pointer" }} onClick={() => setAperte(a => ({ ...a, [sez.id]: !aperta }))}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sez.titolo}</div>
-                    <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: cfgS.attiva ? T.ink : T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sez.titolo}</div>
+                    <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>
                       {sez.modoPrezzo === "voci" ? "prezzo per voce" : "prezzo forfettario"}
                     </div>
                   </div>
                   {SEZ_CALCOLO[sez.id] && (
                     <button type="button" onClick={() => setCalcoloAperto(true)} title="Calcola compenso PM e DL (D.M. 17/06/2016)" aria-label="Calcola compenso PM e DL"
-                      style={{ ...mono, fontSize: 9.5, letterSpacing: "0.08em", fontWeight: 600, color: T.navy, background: T.navyLight || T.surface2, border: `1px solid ${T.navy}`, borderRadius: 999, padding: isMobile ? 0 : "5px 10px", width: isMobile ? 30 : "auto", height: isMobile ? 30 : "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, color: T.navy, background: T.navyLight || T.surface2, border: "none", borderRadius: 999, padding: isMobile ? 0 : "6px 12px", width: isMobile ? 30 : "auto", height: isMobile ? 30 : "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="8" y1="11" x2="8" y2="11.01" /><line x1="12" y1="11" x2="12" y2="11.01" /><line x1="16" y1="11" x2="16" y2="11.01" /><line x1="8" y1="15" x2="8" y2="15.01" /><line x1="12" y1="15" x2="12" y2="15.01" /><line x1="16" y1="15" x2="16" y2="18" /><line x1="8" y1="18" x2="12" y2="18" />
                       </svg>
@@ -850,13 +854,13 @@ export default function OffertaDocumentPanel({
                   {sez.modoPrezzo === "forfait" ? (
                     <input type="number" value={cfgS.prezzo} onChange={e => setSez(sez.id, { prezzo: e.target.value })}
                       disabled={!cfgS.attiva} placeholder="€"
-                      style={{ ...inputSt, width: 110, padding: "6px 8px", fontSize: 12, textAlign: "right" }} />
+                      className="asm-no-spin" style={{ ...inputSt, width: 120, padding: "7px 10px", fontSize: 14, fontWeight: 600, textAlign: "right", borderRadius: 10 }} />
                   ) : (
-                    <div style={{ ...mono, fontSize: 12, color: T.navy, fontWeight: 600, width: 110, textAlign: "right" }}>{euro(imp)}</div>
+                    <div style={{ fontSize: 14, color: T.ink, fontWeight: 600, width: 120, textAlign: "right" }}>{euro(imp)}</div>
                   )}
                   <button onClick={() => setAperte(a => ({ ...a, [sez.id]: !aperta }))}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 11, padding: "2px 4px" }}>
-                    {aperta ? "▲" : "▼"}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 14, padding: "2px 4px" }}>
+                    <span style={{ display: "inline-block", transform: aperta ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span>
                   </button>
                 </div>
 
@@ -935,13 +939,14 @@ export default function OffertaDocumentPanel({
               </div>
             );
           })}
+          </div>
 
           {/* Testi fissi */}
           <div style={{ ...labelSt, marginTop: 20, marginBottom: 8 }}>Testi fissi</div>
           <div style={cardSt}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 24px" }}>
               {BLOCCHI_FISSI.map(b => (
-                <label key={b.id} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", ...mono, fontSize: 11, color: T.ink }}>
+                <label key={b.id} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 14, color: T.ink }}>
                   <Check checked={doc.blocchi[b.id]} onChange={() => toggleBlocco(b.id)} /> {b.titolo}
                 </label>
               ))}
@@ -1062,26 +1067,26 @@ export default function OffertaDocumentPanel({
           <div style={{ ...labelSt, marginTop: 20, marginBottom: 8 }}>Compensi e oneri</div>
           <div style={cardSt}>
             {tot.righe.length === 0 && (
-              <div style={{ ...mono, fontSize: 11, color: T.muted, textAlign: "center", padding: "10px 0" }}>Nessuna prestazione selezionata</div>
+              <div style={{ fontSize: 14, color: T.muted, textAlign: "center", padding: "10px 0" }}>Accendi una prestazione qui sopra per vedere i compensi.</div>
             )}
             {tot.righe.map(r => (
               <div key={r.lettera} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: `0.5px solid ${T.border}` }}>
-                <span style={{ ...mono, fontSize: 10, color: T.muted, width: 24 }}>({r.lettera})</span>
-                <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: T.ink }}>{r.titolo}</span>
-                <span style={{ ...mono, fontSize: 12, color: T.ink }}>{euro(r.importo)}</span>
+                <span style={{ fontSize: 12, color: T.muted, width: 24 }}>({r.lettera})</span>
+                <span style={{ flex: 1, fontSize: 14, fontWeight: 500, color: T.ink }}>{r.titolo}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>{euro(r.importo)}</span>
               </div>
             ))}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, paddingTop: 10 }}>
-              <span style={{ ...mono, fontSize: 10, color: T.muted }}>IMPONIBILE</span>
-              <span style={{ ...mono, fontSize: 12, color: T.ink }}>{euro(tot.lordo)}</span>
+              <span style={{ fontSize: 13, color: T.muted }}>Imponibile</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>{euro(tot.lordo)}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-              <span style={{ ...mono, fontSize: 10, color: T.muted }}>SCONTO %</span>
+              <span style={{ fontSize: 13, color: T.muted }}>Sconto %</span>
               <input type="number" min={0} max={100} step={0.1} value={doc.sconto} onChange={e => set({ sconto: e.target.value })}
                 style={{ ...inputSt, width: 90, padding: "4px 8px", fontSize: 11.5, textAlign: "right" }} />
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
-              <span style={{ ...mono, fontSize: 10, color: T.muted }}>SCONTO €</span>
+              <span style={{ fontSize: 13, color: T.muted }}>Sconto €</span>
               <input type="number" min={0} step={0.01} value={doc.scontoFisso} onChange={e => set({ scontoFisso: e.target.value })}
                 style={{ ...inputSt, width: 90, padding: "4px 8px", fontSize: 11.5, textAlign: "right" }} />
             </div>
@@ -1091,19 +1096,23 @@ export default function OffertaDocumentPanel({
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, marginTop: 12, paddingTop: 10, borderTop: `0.5px solid ${T.borderMd}` }}>
-              <span style={{ ...mono, fontSize: 10, letterSpacing: "0.14em", color: T.muted }}>TOTALE PARCELLA</span>
-              <span style={{ ...mono, fontSize: 15, fontWeight: 700, color: T.navy }}>{euro(tot.totale)}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>Totale parcella</span>
+              <span style={{ fontSize: 18, fontWeight: 700, color: T.ink }}>{euro(tot.totale)}</span>
             </div>
           </div>
         </div>
 
         {/* Barra azioni */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "16px 28px", borderTop: `0.5px solid ${T.border}`, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <button onClick={onClose} style={btn(false)}>Annulla</button>
-            {createError && <span style={{ ...mono, fontSize: 11, color: T.red }}>{createError}</span>}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0 }}>
+            <div>
+              <div style={{ fontSize: 12, color: T.muted }}>Totale parcella</div>
+              <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: T.ink, lineHeight: 1.15 }}>{euro(tot.totale)}</div>
+            </div>
+            {createError && <span style={{ fontSize: 13, color: T.red }}>{createError}</span>}
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button onClick={onClose} style={btn(false, { border: "none", color: T.muted })}>Annulla</button>
             <button onClick={generaWord} disabled={!!busy} style={btn(false, { borderColor: T.navy, color: T.navy, opacity: busy ? 0.6 : 1 })}>
               <ProgressLabel busy={busy === "docx"} busyLabel="Genero">Genera Word</ProgressLabel>
             </button>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
 import { createPortal } from "react-dom";
@@ -79,7 +80,7 @@ function sortTasksForColumn(tasks) {
 
 // ── TASK EDIT POPUP ───────────────────────────────────────────────
 function TaskEditPopup({ task, teamMembers, categories, onSave, onDelete, onClose, isSubtask }) {
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const isMobile = useIsMobile();
   const ref = useRef(null);
   const [form, setForm] = useState({
@@ -119,119 +120,97 @@ function TaskEditPopup({ task, teamMembers, categories, onSave, onDelete, onClos
     setDeleting(true); await onDelete(task); setDeleting(false); onClose();
   };
 
-  const inputSt = {
-    width: '100%', padding: '6px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm,
-    background: T.surface, color: T.ink, fontSize: 12,
-    fontFamily: "var(--font-ui)", outline: 'none', boxSizing: 'border-box',
-  };
-  const labelSt = { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted, display: 'block', marginBottom: 4 };
 
-  // Form condiviso tra mobile e desktop
+  // Form condiviso tra mobile e desktop (stile "nuovo evento" di Google Calendar)
+  const PRIORITA = [{id:"", label:"Normale", color:"#6b7280"},{id:"bassa", label:"Bassa", color:"#2563eb"},{id:"media", label:"Media", color:"#d97706"},{id:"alta", label:"Alta", color:"#dc2626"}];
+  const selPiatto = inputPiatto(T, { appearance:'none', WebkitAppearance:'none', cursor:'pointer', padding:'2px 0', borderRadius:0 });
   const formContent = (
-    <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-      <div>
-        <label style={labelSt}>Nome</label>
-        <input type="text" value={form.title} onChange={e=>setForm(p=>({...p,title:e.target.value}))} style={inputSt} autoFocus/>
-      </div>
-      {!isSubtask && categories.length > 0 && (
-        <div>
-          <label style={labelSt}>Categoria</label>
-          <select value={form.categoria} onChange={e=>setForm(p=>({...p,categoria:e.target.value}))} style={inputSt}>
-            <option value="">Nessuna</option>
-            {categories.map(c=><option key={c} value={c}>{c}</option>)}
+    <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+      <input type="text" aria-label="Nome task" placeholder="Nome del task" value={form.title} onChange={e=>setForm(p=>({...p,title:e.target.value}))} autoFocus
+        style={inputPiatto(T, { fontSize:20, fontWeight:700, letterSpacing:'-0.01em', padding:'4px 2px', borderBottom:`1.5px solid ${T.navy}`, borderRadius:0 })}/>
+      <FormGroup>
+        {!isSubtask && categories.length > 0 && (
+          <FormRow icon="servizi">
+            <select aria-label="Categoria" value={form.categoria} onChange={e=>setForm(p=>({...p,categoria:e.target.value}))} style={selPiatto}>
+              <option value="">Nessuna categoria</option>
+              {categories.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+          </FormRow>
+        )}
+        <FormRow icon="team">
+          <select aria-label="Assegnato a" value={form.assigned_member} onChange={e=>setForm(p=>({...p,assigned_member:e.target.value}))} style={selPiatto}>
+            <option value="">Non assegnato</option>
+            {teamMembers.map(m=><option key={m.id} value={m.id}>{m.user_name||m.user_email||"Membro"}</option>)}
           </select>
-        </div>
-      )}
-      <div>
-        <label style={labelSt}>Assegnato a</label>
-        <select value={form.assigned_member} onChange={e=>setForm(p=>({...p,assigned_member:e.target.value}))} style={inputSt}>
-          <option value="">Non assegnato</option>
-          {teamMembers.map(m=><option key={m.id} value={m.id}>{m.user_name||m.user_email||"Membro"}</option>)}
-        </select>
-      </div>
-      <div style={{ display:'flex', gap:8 }}>
-        <div style={{ flex:1 }}>
-          <label style={labelSt}>Data pianificata</label>
-          <input type="date" value={form.data_pianificata} onChange={e=>setForm(p=>({...p,data_pianificata:e.target.value}))} style={inputSt}/>
-        </div>
-        <div style={{ width:100 }}>
-          <label style={labelSt}>Ora</label>
-          <input type="time" value={form.ora_pianificata} disabled={!form.data_pianificata}
-            onChange={e=>setForm(p=>({...p,ora_pianificata:e.target.value}))}
-            style={{...inputSt, opacity: form.data_pianificata ? 1 : 0.5}}
-            title={form.data_pianificata ? "Ti avviso a quest'ora" : "Imposta prima la data"}/>
-        </div>
-      </div>
+        </FormRow>
+        <FormRow icon="data">
+          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+            <input type="date" aria-label="Data pianificata" value={form.data_pianificata} onChange={e=>setForm(p=>({...p,data_pianificata:e.target.value}))} style={inputPiatto(T, { flex:1, minWidth:0 })}/>
+            <input type="time" aria-label="Ora" value={form.ora_pianificata} disabled={!form.data_pianificata}
+              onChange={e=>setForm(p=>({...p,ora_pianificata:e.target.value}))}
+              style={inputPiatto(T, { width:88, flex:'none', opacity: form.data_pianificata ? 1 : 0.4 })}
+              title={form.data_pianificata ? "Ti avviso a quest'ora" : "Imposta prima la data"}/>
+          </div>
+        </FormRow>
+        <FormRow icon="note" alignTop last={isSubtask}>
+          <textarea rows={2} aria-label="Note" placeholder="Note" value={form.note} onChange={e=>setForm(p=>({...p,note:e.target.value}))} style={inputPiatto(T, { resize:'vertical', fontFamily:'var(--font-ui)', lineHeight:1.5 })}/>
+        </FormRow>
+        {!isSubtask && (<>
+          <FormRow icon="gantt" last={!form.is_recurring}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10 }}>
+              <span style={{ fontSize:15, color:T.ink }}>Si ripete</span>
+              <Toggle size="sm" checked={!!(form.is_recurring)} onChange={()=>setForm(p=>({...p,is_recurring:!p.is_recurring}))} label="Si ripete" />
+            </div>
+          </FormRow>
+          {form.is_recurring && (
+            <FormRow icon="data" last>
+              <div style={{ display:'flex', gap:10, alignItems:'center', flexWrap:'wrap' }}>
+                <select aria-label="Frequenza" value={form.recurrence_rule} onChange={e=>setForm(p=>({...p,recurrence_rule:e.target.value}))} style={{ ...selPiatto, width:'auto', flex:1, minWidth:120 }}>
+                  <option value="daily">Ogni giorno</option>
+                  <option value="weekly">Ogni settimana</option>
+                  <option value="biweekly">Ogni 2 settimane</option>
+                  <option value="monthly">Ogni mese</option>
+                </select>
+                <span style={{ fontSize:13, color:T.muted }}>fino al</span>
+                <input type="date" aria-label="Termina il" value={form.recurrence_end} onChange={e=>setForm(p=>({...p,recurrence_end:e.target.value}))} style={inputPiatto(T, { width:'auto', flex:1, minWidth:120 })}/>
+              </div>
+            </FormRow>
+          )}
+        </>)}
+      </FormGroup>
       {/* Priorità */}
       <div>
-        <label style={labelSt}>Priorità</label>
+        <div style={{ fontSize:13, fontWeight:600, color:T.muted, margin:'0 2px 6px' }}>Priorità</div>
         <div style={{ display:'flex', gap:6 }}>
-          {[{id:"", label:"Normale", color:"#6b7280"},{id:"bassa", label:"Bassa", color:"#2563eb"},{id:"media", label:"Media", color:"#d97706"},{id:"alta", label:"Alta", color:"#dc2626"}].map(p => (
-            <button key={p.id} type="button" onClick={()=>setForm(f=>({...f,priority:p.id}))}
-              style={{ flex:1, padding:'6px 0', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.05em',
-                border:`0.5px solid ${form.priority===p.id ? p.color : T.border}`,
-                borderRadius:T.radiusSm, cursor:'pointer',
-                background: form.priority===p.id ? p.color+"22" : "transparent",
-                color: form.priority===p.id ? p.color : T.muted }}>
-              {p.label}
-            </button>
-          ))}
+          {PRIORITA.map(p => {
+            const on = form.priority===p.id;
+            return (
+              <button key={p.id} type="button" onClick={()=>setForm(f=>({...f,priority:p.id}))}
+                style={{ flex:1, height:34, fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600,
+                  border:`1px solid ${on ? p.color : T.border}`, cursor:'pointer',
+                  background: on ? p.color+"1f" : "transparent", color: on ? p.color : T.muted }}>
+                {p.label}
+              </button>
+            );
+          })}
         </div>
       </div>
-      <div>
-        <label style={labelSt}>Note</label>
-        <textarea rows={2} value={form.note} onChange={e=>setForm(p=>({...p,note:e.target.value}))} style={{...inputSt,resize:'vertical'}}/>
-      </div>
-      {/* Ricorrenza */}
-      {!isSubtask && (
-        <div style={{ borderTop:`0.5px solid ${T.border}`, paddingTop:10 }}>
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: form.is_recurring ? 8 : 0 }}>
-            <label style={labelSt}>Ricorrente</label>
-            <Toggle size="sm" checked={!!(form.is_recurring)} onChange={()=>setForm(p=>({...p,is_recurring:!p.is_recurring}))} />
-          </div>
-          {form.is_recurring && (
-            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              <select value={form.recurrence_rule} onChange={e=>setForm(p=>({...p,recurrence_rule:e.target.value}))} style={inputSt}>
-                <option value="daily">Ogni giorno</option>
-                <option value="weekly">Ogni settimana</option>
-                <option value="biweekly">Ogni 2 settimane</option>
-                <option value="monthly">Ogni mese</option>
-              </select>
-              <div>
-                <label style={labelSt}>Termina il (opzionale)</label>
-                <input type="date" value={form.recurrence_end} onChange={e=>setForm(p=>({...p,recurrence_end:e.target.value}))} style={inputSt}/>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      <div style={{ display:'flex', gap:8, paddingTop:4 }}>
-        <button onClick={handleSave} disabled={saving||!form.title.trim()} style={{ flex:1, padding:'8px 0', background:T.navy, color:T.bg, border:'none', cursor:saving?'not-allowed':'pointer', fontSize:11, fontFamily:"var(--font-label)", letterSpacing:'0.08em', opacity:saving||!form.title.trim()?0.6:1 }}><ProgressLabel busy={saving} busyLabel="Salvo">Salva</ProgressLabel></button>
-        <button onClick={handleDelete} disabled={deleting} style={{ padding:'8px 12px', background:T.red, color:T.surface, border:'none', cursor:'pointer', fontSize:11, fontFamily:"var(--font-label)" }}><ProgressLabel busy={deleting}>Elimina</ProgressLabel></button>
+      <div style={{ display:'flex', gap:8, alignItems:'center', paddingTop:2 }}>
+        <button onClick={handleDelete} disabled={deleting} style={{ height:40, padding:'0 14px', background:'transparent', color:T.red, border:'none', cursor:'pointer', fontSize:14, fontWeight:600, fontFamily:"var(--font-ui)" }}><ProgressLabel busy={deleting}>Elimina</ProgressLabel></button>
+        <button onClick={handleSave} disabled={saving||!form.title.trim()} style={{ marginLeft:'auto', height:40, padding:'0 22px', background:T.navy, color:'#fff', border:'none', cursor:saving?'not-allowed':'pointer', fontSize:14, fontWeight:600, fontFamily:"var(--font-ui)", opacity:saving||!form.title.trim()?0.6:1 }}><ProgressLabel busy={saving} busyLabel="Salvo">Salva</ProgressLabel></button>
       </div>
     </div>
   );
 
-  // Su mobile: modal centrato fullscreen. Portal su <body>: le colonne hanno
-  // backdrop-filter, che altrimenti farebbe da riferimento al position:fixed.
-  if (isMobile) return createPortal(
-    <div onClick={onClose} style={{ position:'fixed', inset:0, zIndex:60, background:'rgba(14,14,13,0.5)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-      <div ref={ref} onClick={e=>e.stopPropagation()} style={{ width:'100%', maxWidth:380, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, boxShadow:T.shadowLg, padding:20, maxHeight:'85vh', overflowY:'auto' }}>
+  // Modal centrato (mobile e desktop). Portal su <body>: le colonne hanno
+  // backdrop-filter e overflow, che altrimenti taglierebbero il popup.
+  return createPortal(
+    <div onClick={onClose} style={{ position:'fixed', inset:0, zIndex:60, background:'rgba(14,14,13,0.45)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+      <div ref={ref} className="asm-fade-in" onClick={e=>e.stopPropagation()} style={{ width:'100%', maxWidth: isMobile ? 400 : 440, background: isDark ? T.surface : '#F2F3F7', border:`1px solid ${T.glassBorder}`, borderRadius:24, boxShadow:T.shadowLg, padding: isMobile ? 20 : 24, maxHeight:'88vh', overflowY:'auto' }}>
         {formContent}
       </div>
     </div>,
     document.body
-  );
-
-  // Desktop: dropdown assoluto
-  return (
-    <div ref={ref} className="asm-menu asm-menu-tl" onClick={e=>e.stopPropagation()} style={{
-      position:'absolute', left:0, top:'100%', zIndex:50, marginTop:4,
-      width:280, background:T.surface, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,
-      padding:16, boxShadow:`0 4px 16px ${T.border}`,
-    }}>
-      {formContent}
-    </div>
   );
 }
 
@@ -255,7 +234,7 @@ function DueChip({ task, T }) {
   const isToday = task.data_pianificata === today;
   const color = overdue ? '#ff3b30' : isToday ? '#ff9500' : T.muted;
   return (
-    <span title={task.data_pianificata} style={{ fontFamily: "var(--font-label)", fontSize: 10, color, flexShrink: 0, whiteSpace: 'nowrap' }}>
+    <span title={task.data_pianificata} style={{ fontSize: 12, fontWeight: 600, color, flexShrink: 0, whiteSpace: 'nowrap' }}>
       {isToday ? "Oggi" : formatShortDate(task.data_pianificata)}{task.ora_pianificata ? ` · ${String(task.ora_pianificata).slice(0,5)}` : ""}
     </span>
   );
@@ -347,8 +326,8 @@ function TaskRow({ task, teamMembers, categories, subtasks, subtaskInput, subtas
           {(task.data_pianificata || task.is_recurring || subtasks.length > 0) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, marginLeft: priorityColor ? 12 : 0 }}>
               <DueChip task={task} T={T} />
-              {task.is_recurring && <span title={`Ricorrente: ${task.recurrence_rule}`} style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.navy }}>↻ ricorrente</span>}
-              {subtasks.length > 0 && <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>☰ {subDone}/{subtasks.length}</span>}
+              {task.is_recurring && <span title={`Ricorrente: ${task.recurrence_rule}`} style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.navy }}>↻ ricorrente</span>}
+              {subtasks.length > 0 && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>☰ {subDone}/{subtasks.length}</span>}
             </div>
           )}
         </div>
@@ -884,16 +863,16 @@ export default function ProjectDetailPage() {
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     cursor: 'pointer', position: 'relative', overflow: 'hidden',
   };
-  const kicker = { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted };
-  const statValue = { marginTop: 6, fontFamily: "var(--font-label)", fontSize: 15, fontWeight: 600, color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  const kicker = { fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted };
+  const statValue = { marginTop: 2, fontFamily: "var(--font-ui)", fontSize: isMobile ? 18 : 16, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const menuItem = (color) => ({ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color });
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
       Caricamento progetto...
     </div>
   );
   if (error && !project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, color: T.red, fontSize: 13 }}>Errore: {error}</div>;
-  if (!project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Progetto non trovato.</div>;
+  if (!project) return <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Progetto non trovato.</div>;
 
   // Desktop: riquadro del progetto + barra strumenti restano fermi in alto,
   // scorre solo la sezione scelta (altezza = area visibile del layout).
@@ -901,20 +880,20 @@ export default function ProjectDetailPage() {
   return (
     <div style={fixedTop ? { height: 'calc(100dvh - 112px)', display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}>
       {/* PROJECT HEADER — titolo, team e indicatori chiave (stile schermata commessa) */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadow, padding: isMobile ? '16px' : '20px 24px', marginBottom: 16, flexShrink: 0 }}>
+      <div className="glass-card" style={{ padding: isMobile ? '16px' : '14px 22px', marginBottom: isMobile ? 16 : 12, flexShrink: 0, overflow: 'visible' }}>
         <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
           <div style={{ minWidth: 0 }}>
             <div style={kicker}>
               {[project.client, project.address].filter(Boolean).join(" · ") || "Progetto"}
             </div>
-            <div style={{ marginTop: 6, fontSize: isMobile ? 22 : 26, fontWeight: 700, letterSpacing:'-0.02em', color: T.ink, lineHeight: 1.15 }}>
+            <div style={{ marginTop: 0, fontSize: isMobile ? 26 : 24, fontWeight: 700, letterSpacing:'-0.025em', color: T.ink, lineHeight: 1.15 }}>
               {project.name ?? "Progetto"}
             </div>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:12, flexShrink: 0 }}>
             {/* Chi sta guardando ora (presenza realtime) */}
             {othersPresent.length > 0 && !isMobile && (
-              <span style={{ display:'flex', alignItems:'center', gap:6, fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+              <span style={{ display:'flex', alignItems:'center', gap:6, fontSize:13, color:T.muted }}>
                 <span style={{ width:6, height:6, borderRadius:'50%', background:'#34c759' }}/>
                 {othersPresent.length === 1 ? `${othersPresent[0].name?.split(" ")[0]} sta guardando` : `${othersPresent.length} persone qui`}
               </span>
@@ -934,7 +913,7 @@ export default function ProjectDetailPage() {
                   </span>
                 ))}
                 {teamAvatars.length > 5 && (
-                  <span style={{ marginLeft:-8, width:28, height:28, borderRadius:'50%', background:T.borderMd, display:'inline-flex', alignItems:'center', justifyContent:'center', fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>
+                  <span style={{ marginLeft:-8, width:28, height:28, borderRadius:'50%', background:T.borderMd, display:'inline-flex', alignItems:'center', justifyContent:'center', fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>
                     +{teamAvatars.length - 5}
                   </span>
                 )}
@@ -968,7 +947,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Indicatori: avanzamento, ore, incassi, prossima scadenza */}
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: `0.5px solid ${T.borderMd}`, display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: isMobile ? 16 : 24 }}>
+        <div style={{ marginTop: isMobile ? 16 : 10, paddingTop: isMobile ? 16 : 10, borderTop: `0.5px solid ${T.borderMd}`, display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: isMobile ? 16 : 24 }}>
           {/* Avanzamento task */}
           <div style={{ minWidth: 0 }}>
             <div style={kicker}>Avanzamento</div>
@@ -990,7 +969,7 @@ export default function ProjectDetailPage() {
                   Ore
                   {over && <span style={{ color:'#ff3b30', border:'0.5px solid #ff3b30', borderRadius:4, padding:'0 4px', letterSpacing:'0.08em' }}>Sforato</span>}
                   <button onClick={() => { setBudgetInput(String(budget||"")); setBudgetEditOpen(v=>!v); }}
-                    style={{ marginLeft:'auto', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:"var(--font-label)", fontSize:10, color:T.navy, letterSpacing:'0.04em', textTransform:'none' }}>
+                    style={{ marginLeft:'auto', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, color:T.navy }}>
                     {budget > 0 ? "Modifica" : "Imposta budget"}
                   </button>
                 </div>
@@ -998,11 +977,11 @@ export default function ProjectDetailPage() {
                   <div style={{ display:'flex', gap:6, marginTop:6, alignItems:'center', minWidth:0 }}>
                     <input type="number" min="0" value={budgetInput} onChange={e=>setBudgetInput(e.target.value)}
                       placeholder="Es. 120" autoFocus
-                      style={{ flex:'1 1 auto', minWidth:0, width:80, boxSizing:'border-box', padding:'4px 8px', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.inputBg, color:T.ink, fontFamily:"var(--font-label)", fontSize:12, outline:'none' }}
+                      style={{ flex:'1 1 auto', minWidth:0, width:80, boxSizing:'border-box', padding:'4px 8px', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.inputBg, color:T.ink, fontFamily:"var(--font-ui)", fontSize: 14, outline:'none' }}
                       onKeyDown={e=>{ if(e.key==='Enter') handleSaveBudgetOre(); if(e.key==='Escape') setBudgetEditOpen(false); }}/>
-                    {!isMobile && <span style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted }}>ore</span>}
-                    <button onClick={handleSaveBudgetOre} style={{ flexShrink:0, padding:'4px 10px', background:T.navy, color:'#fff', border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-label)", fontSize:10, cursor:'pointer' }}>Salva</button>
-                    <button onClick={()=>setBudgetEditOpen(false)} aria-label="Annulla" style={{ flexShrink:0, padding:'4px 6px', background:'transparent', color:T.muted, border:'none', cursor:'pointer', fontFamily:"var(--font-label)", fontSize:12 }}>×</button>
+                    {!isMobile && <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>ore</span>}
+                    <button onClick={handleSaveBudgetOre} style={{ flexShrink:0, padding:'4px 10px', background:T.navy, color:'#fff', border:'none', borderRadius:T.radiusSm, fontFamily:"var(--font-ui)", fontSize: 12, cursor:'pointer' }}>Salva</button>
+                    <button onClick={()=>setBudgetEditOpen(false)} aria-label="Annulla" style={{ flexShrink:0, padding:'4px 6px', background:'transparent', color:T.muted, border:'none', cursor:'pointer', fontFamily:"var(--font-ui)", fontSize: 14 }}>×</button>
                   </div>
                 ) : (
                   <>
@@ -1042,7 +1021,7 @@ export default function ProjectDetailPage() {
                   {formatShortDate(nextDeadline.data_pianificata)}
                   {nextDeadline.ora_pianificata && <span style={{ color: T.muted, fontWeight: 500 }}> · {String(nextDeadline.ora_pianificata).slice(0,5)}</span>}
                 </div>
-                <div style={{ marginTop: 4, fontSize: 12, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ marginTop: isMobile ? 4 : 6, fontSize: 12, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>
                   {nextDeadline.title ?? nextDeadline.name}
                 </div>
               </>
@@ -1089,7 +1068,7 @@ export default function ProjectDetailPage() {
         <ProjectNotes projectId={id} studioId={studioId} currentMemberId={teamMember.id} currentMemberName={teamMember.user_name || teamMember.user_email} teamMembers={teamMembers} />
       )}
 
-      {error && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginBottom: 12 }}>{error}</div>}
+      {error && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginBottom: 12 }}>{error}</div>}
 
       {/* EDIT MODAL */}
       {editOpen && (
@@ -1116,37 +1095,37 @@ export default function ProjectDetailPage() {
               />
               {selectedServices.filter(s => completedCategories[s]).length > 0 && (
                 <div style={{ marginTop: 16 }}>
-                  <label style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted, display: 'block', marginBottom: 6 }}>Servizi completati</label>
+                  <label style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, display: 'block', marginBottom: 6 }}>Servizi completati</label>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {selectedServices.filter(s => completedCategories[s]).map(cat => (
                       <button key={cat} type="button" onClick={() => handleToggleCategory(cat)}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 12px', border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: 'transparent', cursor: 'pointer' }}
                         onMouseEnter={e => e.currentTarget.style.background = T.border}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <span style={{ fontFamily: "var(--font-label)", fontSize: 12, color: T.muted, textDecoration: 'line-through' }}>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 14, color: T.muted, textDecoration: 'line-through' }}>
                           {cat === "__uncategorized__" ? "Generali" : cat}
                         </span>
-                        <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.navy, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Riattiva</span>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.navy, }}>Riattiva</span>
                       </button>
                     ))}
                   </div>
-                  <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 6 }}>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 6 }}>
                     Nascosti dalla board. Clicca per riattivarli.
                   </div>
                 </div>
               )}
               <div style={{ marginTop: 16 }}>
-                <label style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted, display: 'block', marginBottom: 4 }}>Commesse collegate</label>
+                <label style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, display: 'block', marginBottom: 4 }}>Commesse collegate</label>
                 <LinkedCommesseField
                   selectedIds={editForm.selectedCommessaIds}
                   commesseList={commesseList}
                   onChange={ids => setEditForm(p => ({ ...p, selectedCommessaIds: ids }))}
                 />
               </div>
-              {editError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red }}>{editError}</div>}
+              {editError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red }}>{editError}</div>}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 8, borderTop: `0.5px solid ${T.border}` }}>
-                <button type="button" onClick={() => setEditOpen(false)} disabled={editSaving} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, padding: '8px 20px', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer' }}>Annulla</button>
-                <button type="submit" disabled={editSaving} style={{ border: 'none', background: T.navy, color: T.bg, padding: '8px 20px', fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer' }}><ProgressLabel busy={editSaving} busyLabel="Salvataggio">Salva</ProgressLabel></button>
+                <button type="button" onClick={() => setEditOpen(false)} disabled={editSaving} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, padding: '8px 20px', fontFamily: "var(--font-ui)", fontSize: 13,  cursor: 'pointer' }}>Annulla</button>
+                <button type="submit" disabled={editSaving} style={{ border: 'none', background: T.navy, color: T.bg, padding: '8px 20px', fontFamily: "var(--font-ui)", fontSize: 13,  cursor: 'pointer' }}><ProgressLabel busy={editSaving} busyLabel="Salvataggio">Salva</ProgressLabel></button>
               </div>
             </form>
           </div>
@@ -1165,13 +1144,13 @@ export default function ProjectDetailPage() {
         <button onClick={() => setAddColOpen(true)} style={{
           marginLeft: 'auto', height: 32, padding: '0 14px', borderRadius: 999,
           border: `0.5px solid ${T.borderMd}`, background: 'transparent', color: T.navy, cursor: 'pointer',
-          fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.04em',
+          fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, height: 40, padding: '0 16px', background: T.surface,
         }}>+ Colonna</button>
       </div>
 
       {/* KANBAN COLUMNS */}
       {selectedServices.filter(s => !completedCategories[s]).length === 0 && !addColOpen ? (
-        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
           {selectedServices.length === 0
             ? "Nessun servizio selezionato per questo progetto."
             : "Tutti i servizi sono completati. Riattivali da “Modifica progetto”."}
@@ -1279,14 +1258,14 @@ export default function ProjectDetailPage() {
                       style={{ fontSize: 13, color: T.muted, cursor: 'grab', userSelect: 'none', flexShrink: 0, lineHeight: 1, touchAction: 'none', opacity: 0.6 }}>
                       ⠿
                     </span>
-                    <span style={{ fontFamily: "var(--font-label)", fontSize: 11, fontWeight: 600, color: T.ink, letterSpacing: '0.08em', textTransform: 'uppercase', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 650, color: T.ink, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {group.category === "__uncategorized__" ? "Generali" : group.category}
                     </span>
-                    <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
-                      {group.completedCount}/{group.totalCount}
+                    <span style={{ fontSize: 13, color: T.muted }}>
+                      {group.completedCount} di {group.totalCount}
                     </span>
                     <button onClick={() => handleToggleCategory(group.category)} title="Segna il servizio come completato (lo nasconde dalla board)"
-                      style={{ height: 24, padding: '0 8px', borderRadius: 999, border: `0.5px solid ${T.borderMd}`, background: 'transparent', color: T.muted, cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 10, flexShrink: 0 }}>
+                      style={{ height: 28, padding: '0 12px', borderRadius: 999, border: `0.5px solid ${T.borderMd}`, background: 'transparent', color: T.muted, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 500, flexShrink: 0 }}>
                       ✓ Chiudi
                     </button>
                   </div>
@@ -1325,7 +1304,7 @@ export default function ProjectDetailPage() {
                         title="Ora (facoltativa): ti avviso a quest'ora"
                         style={{ width: 84, height: 32, flexShrink: 0, boxSizing: 'border-box', padding: '0 6px',
                           border: `0.5px solid ${newTaskTimes[group.category] ? T.navy : T.borderMd}`, borderRadius: 999,
-                          background: T.inputBg, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none' }} />
+                          background: T.inputBg, color: T.ink, fontFamily: "var(--font-ui)", fontSize: 13, outline: 'none' }} />
                     )}
                     <button onClick={() => createTaskForCategory(group.category)} disabled={creatingCategory === group.category} aria-label="Aggiungi task"
                       style={{ width: 32, height: 32, borderRadius: '50%', background: T.navy, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 18, fontWeight: 500, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1379,10 +1358,10 @@ export default function ProjectDetailPage() {
               <div style={{ flexShrink: 0, padding: 12, borderBottom: `0.5px solid ${T.border}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 13, color: T.muted }}>📥</span>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 11, fontWeight: 500, color: T.muted, letterSpacing: '0.05em', flex: 1 }}>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 650, color: T.ink, flex: 1 }}>
                     Backlog
                   </span>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>
+                  <span style={{ fontSize: 12, color: T.muted }}>
                     {backlogTasks.filter(t=>t.status!=="completed").length} senza data
                   </span>
                 </div>
@@ -1427,7 +1406,7 @@ export default function ProjectDetailPage() {
               height: isMobile ? 'auto' : 'fit-content',
               padding: 16, gap: 8, alignSelf: 'flex-start',
             }}>
-              <span style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted }}>Nome nuova colonna</span>
+              <span style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted }}>Nome nuova colonna</span>
               <input autoFocus type="text" value={addColInput}
                 onChange={e => setAddColInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddColumn(); } if (e.key === 'Escape') { setAddColOpen(false); setAddColInput(""); } }}
@@ -1435,11 +1414,11 @@ export default function ProjectDetailPage() {
                 style={{ padding:'8px 10px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.bg, color:T.ink, fontSize:12, fontFamily:"var(--font-ui)", outline:'none' }} />
               <div style={{ display:'flex', gap:6 }}>
                 <button onClick={handleAddColumn}
-                  style={{ flex:1, padding:'8px 0', background:T.navy, color:T.bg, border:'none', cursor:'pointer', fontSize:11, fontFamily:"var(--font-label)" }}>
+                  style={{ flex:1, padding:'8px 0', background:T.navy, color:T.bg, border:'none', cursor:'pointer', fontSize: 13, fontFamily:"var(--font-ui)" }}>
                   Crea
                 </button>
                 <button onClick={() => { setAddColOpen(false); setAddColInput(""); }}
-                  style={{ flex:1, padding:'8px 0', background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, cursor:'pointer', fontSize:11, fontFamily:"var(--font-label)" }}>
+                  style={{ flex:1, padding:'8px 0', background:'transparent', color:T.muted, border:`0.5px solid ${T.border}`, cursor:'pointer', fontSize: 13, fontFamily:"var(--font-ui)" }}>
                   Annulla
                 </button>
               </div>

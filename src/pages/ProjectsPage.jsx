@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import ProgressLabel from "../components/ProgressLabel";
 import Toggle from "../components/Toggle";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ import { formatOre } from "../lib/utils";
 import { useEscKey } from "../hooks/useEscKey";
 import LinkedCommesseField from "../components/LinkedCommesseField";
 import { conferma } from "../lib/conferma";
+import SlidingTabs from "../components/SlidingTabs";
 
 // ── HELPERS ──────────────────────────────────────────────────────
 function getInitials(name) {
@@ -38,8 +40,7 @@ function BtnPrimary({ children, onClick, disabled, type = "button", style = {} }
   return (
     <button type={type} onClick={onClick} disabled={disabled} style={{
       background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm,
-      fontFamily: "var(--font-label)", fontSize: 11,
-      letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+      fontFamily: "var(--font-ui)", fontSize: 13,  whiteSpace: 'nowrap',
       padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer',
       opacity: disabled ? 0.6 : 1, ...style,
     }}>{children}</button>
@@ -51,8 +52,7 @@ function BtnGhost({ children, onClick, disabled, danger, style = {} }) {
     <button type="button" onClick={onClick} disabled={disabled} style={{
       background: 'transparent', border: `1px solid ${danger ? T.red : T.borderMd}`, borderRadius: T.radiusSm,
       color: danger ? T.red : T.ink,
-      fontFamily: "var(--font-label)", fontSize: 11,
-      letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+      fontFamily: "var(--font-ui)", fontSize: 13,  whiteSpace: 'nowrap',
       padding: '8px 20px', cursor: disabled ? 'not-allowed' : 'pointer',
       opacity: disabled ? 0.5 : 1, ...style,
     }}>{children}</button>
@@ -63,8 +63,7 @@ function FieldLabel({ children }) {
   const { T } = useTheme();
   return (
     <div style={{
-      fontFamily: "var(--font-label)", fontSize: 10,
-      letterSpacing: '0.2em', textTransform: 'uppercase',
+      fontFamily: "var(--font-ui)", fontSize: 12, 
       color: T.muted, marginBottom: 6,
     }}>{children}</div>
   );
@@ -111,7 +110,7 @@ function CheckRow({ checked, onChange, disabled, label, avatar, dim }) {
 
 // ── MODAL WRAPPER ────────────────────────────────────────────────
 function Modal({ open, onClose, title, subtitle, children, width = 520 }) {
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   if (!open) return null;
   return (
     <div style={{
@@ -121,14 +120,14 @@ function Modal({ open, onClose, title, subtitle, children, width = 520 }) {
     }}>
       <div style={{
         width: '100%', maxWidth: width,
-        background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
-        border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, padding: 28,
+        background: isDark ? T.glassBg : '#F2F3F7', backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
+        border: `1px solid ${T.glassBorder}`, borderRadius: 24, padding: 24,
         maxHeight: '90vh', overflowY: 'auto', boxShadow: T.shadowLg,
       }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>{title}</div>
-            {subtitle && <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 4, letterSpacing: '0.05em' }}>{subtitle}</div>}
+            {subtitle && <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 4, }}>{subtitle}</div>}
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 18, lineHeight: 1, padding: 0 }}>×</button>
         </div>
@@ -154,15 +153,21 @@ function ScrollBox({ children, maxHeight = 160 }) {
 }
 
 // ── PROJECT CARD ─────────────────────────────────────────────────
-function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers, onEdit, onArchive, onDelete, navigate, draggable, isDragging, isDragOver, onDragStart, onDragOver, onDrop, onDragEnd }) {
+// Stato di avanzamento ricavato dalle task (content-aware: guida filtri e riepilogo)
+function statoProgetto(t) {
+  if (!t || !t.total) return 'da_iniziare';
+  if (t.completed >= t.total) return 'completati';
+  if (t.completed === 0) return 'da_iniziare';
+  return t.completed / t.total >= 0.8 ? 'quasi' : 'in_corso';
+}
+
+function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers, onEdit, onArchive, onDelete, navigate, draggable, isDragging, isDragOver, onDragStart, onDragOver, onDrop, onDragEnd, first, isMobile }) {
   const { T } = useTheme();
   const hours = timesheetByProject[project.id] || 0;
   const tasks = tasksByProject[project.id] || { total: 0, completed: 0 };
   const progress = getProgress(tasks.completed, tasks.total);
   const assignedMembers = (project.assigned_users || []).map(id => teamMembers.find(m => m.id === id)).filter(Boolean);
-
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hover, setHover] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -171,219 +176,170 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const voceMenu = { display: 'block', width: '100%', padding: '9px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 14 };
+  const menu = (
+    <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+      <button type="button" aria-label="Azioni progetto" onClick={() => setMenuOpen(!menuOpen)} style={{
+        width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: menuOpen ? T.surface2 : 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 18, lineHeight: 1,
+      }}>···</button>
+      {menuOpen && (
+        <div className="asm-menu" style={{
+          position: 'absolute', right: 0, top: '100%', background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
+          border: `1px solid ${T.glassBorder}`, borderRadius: 14, width: 170, zIndex: 20, marginTop: 4, padding: 4, boxShadow: T.shadowMd,
+        }}>
+          <button onClick={() => { setMenuOpen(false); onEdit(project); }} style={{ ...voceMenu, color: T.ink }}>Modifica</button>
+          <button onClick={e => { setMenuOpen(false); onArchive(project, e); }} style={{ ...voceMenu, color: '#b45309' }}>Archivia</button>
+          <button onClick={() => { setMenuOpen(false); onDelete(project); }} style={{ ...voceMenu, color: T.red }}>Elimina</button>
+        </div>
+      )}
+    </div>
+  );
+
+  const titolo = (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.name || "Progetto senza nome"}</div>
+      <div style={{ fontSize: 13, color: T.muted, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {[project.client, project.address].filter(Boolean).join(' · ') || '—'}
+      </div>
+    </div>
+  );
+  const fatto = progress === 100;
+  const barra = (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: T.muted, marginBottom: 6 }}>
+        <span>{tasks.total ? `${tasks.completed} di ${tasks.total} task` : 'Nessuna task'}</span>
+        <span style={{ fontWeight: 600, color: fatto ? T.green : T.ink }}>{progress}%</span>
+      </div>
+      <div style={{ height: 6, background: T.border, borderRadius: 99, overflow: 'hidden' }}>
+        <div style={{ height: '100%', background: fatto ? T.green : T.navy, width: `${progress}%`, borderRadius: 99, transition: 'width 0.3s' }} />
+      </div>
+    </div>
+  );
+  const avatar = (
+    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {assignedMembers.slice(0, 4).map((m, i) => (
+        <div key={m.id} title={m.user_name || m.user_email} style={{
+          width: 26, height: 26, borderRadius: '50%', background: avatarColor(m), border: `1.5px solid ${T.surface}`,
+          marginLeft: i > 0 ? -8 : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: '#fff',
+        }}>{getInitials(m.user_name || m.user_email)}</div>
+      ))}
+      {assignedMembers.length > 4 && (
+        <div style={{ width: 26, height: 26, borderRadius: '50%', background: T.muted, border: `1.5px solid ${T.surface}`, marginLeft: -8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#fff' }}>+{assignedMembers.length - 4}</div>
+      )}
+    </div>
+  );
+  const ore = <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatOre(hours)} h</div>;
+
+  const vai = () => navigate(`/progetti/${project.id}`);
+  const base = {
+    cursor: draggable ? 'grab' : 'pointer', position: 'relative',
+    borderTop: first ? 'none' : `0.5px solid ${T.border}`,
+    opacity: isDragging ? 0.35 : 1,
+    outline: isDragOver ? `2px dashed ${T.navy}` : 'none', outlineOffset: -2,
+  };
+  const drag = draggable ? {
+    draggable: true,
+    onDragStart: e => { e.dataTransfer.effectAllowed = "move"; onDragStart(); },
+    onDragOver: e => { e.preventDefault(); onDragOver(); },
+    onDrop: e => { e.preventDefault(); onDrop(); },
+    onDragEnd,
+  } : {};
+
+  if (isMobile) return (
+    <div className="glass-row" role="button" tabIndex={0} onClick={vai} {...drag} style={{ ...base, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}><div style={{ flex: 1, minWidth: 0 }}>{titolo}</div>{ore}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ flex: 1, minWidth: 0 }}>{barra}</div>{avatar}{menu}</div>
+    </div>
+  );
   return (
-    <div className="asm-card"
-      draggable={draggable}
-      onDragStart={draggable ? e => { e.dataTransfer.effectAllowed = "move"; onDragStart(); } : undefined}
-      onDragOver={draggable ? e => { e.preventDefault(); onDragOver(); } : undefined}
-      onDrop={draggable ? e => { e.preventDefault(); onDrop(); } : undefined}
-      onDragEnd={draggable ? onDragEnd : undefined}
-      style={{
-        background: hover ? T.surface2 : T.surface,
-        border: `1px solid ${isDragOver ? T.navy : T.border}`,
-        borderRadius: T.radius,
-        padding: 20, position: 'relative', transition: 'all 0.15s',
-        backdropFilter: T.blurSm,
-        WebkitBackdropFilter: T.blurSm,
-        boxShadow: isDragOver ? T.shadowMd : hover ? T.shadowMd : T.shadow,
-        display: 'flex', flexDirection: 'column',
-        opacity: isDragging ? 0.35 : 1,
-        cursor: draggable ? 'grab' : 'default',
-        outline: isDragOver ? `2px dashed ${T.navy}` : 'none',
-        outlineOffset: 2,
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-      {/* Menu */}
-      <div ref={menuRef} style={{ position: 'absolute', right: 12, top: 12 }}>
-        <button onClick={e => { e.stopPropagation(); setMenuOpen(!menuOpen); }} style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          color: T.muted, fontSize: 18, lineHeight: 1, padding: '2px 6px',
-        }}>···</button>
-        {menuOpen && (
-          <div className="asm-menu" style={{
-            position: 'absolute', right: 0, top: '100%',
-            background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
-            border: `1px solid ${T.glassBorder}`, borderRadius: 12,
-            width: 160, zIndex: 20, marginTop: 4, overflow: 'hidden',
-            boxShadow: T.shadowMd,
-          }}>
-            <button onClick={e => { e.stopPropagation(); setMenuOpen(false); onEdit(project); }} style={{
-              display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
-              background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-label)", fontSize: 11, color: T.ink,
-              letterSpacing: '0.05em',
-            }}>Modifica</button>
-            <button onClick={e => { e.stopPropagation(); onArchive(project, e); }} style={{
-              display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
-              background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-label)", fontSize: 11, color: '#b45309',
-              letterSpacing: '0.05em',
-            }}>Archivia</button>
-            <button onClick={e => { e.stopPropagation(); setMenuOpen(false); onDelete(project); }} style={{
-              display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
-              background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-label)", fontSize: 11, color: T.red,
-              letterSpacing: '0.05em',
-            }}>Elimina</button>
-          </div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div onClick={() => navigate(`/progetti/${project.id}`)} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', height: '100%' }}>
-
-        {/* Parte alta: nome + cliente + indirizzo (cresce) */}
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em', paddingRight: 24, marginBottom: 4 }}>
-            {project.name || "Progetto senza nome"}
-          </div>
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.05em', marginBottom: 4 }}>
-            {project.client || "—"}
-          </div>
-          {project.address && (
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.02em' }}>
-              {project.address}
-            </div>
-          )}
-        </div>
-
-        {/* Parte bassa: ore + task + barra + avatars (sempre in fondo) */}
-        <div style={{ marginTop: 16 }}>
-          {/* Ore e task */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
-              {formatOre(hours)} h
-            </span>
-            <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
-              Task {tasks.completed}/{tasks.total}
-            </span>
-          </div>
-
-          {/* Progress bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <div style={{ flex: 1, height: 2, background: T.border }}>
-              <div style={{ height: 2, background: T.navy, width: `${progress}%`, transition: 'width 0.3s' }} />
-            </div>
-            <span style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>{progress}%</span>
-          </div>
-        </div>
-
-        {/* Avatars */}
-        {assignedMembers.length > 0 ? (
-          <div style={{ display: 'flex' }}>
-            {assignedMembers.slice(0, 5).map((m, i) => (
-              <div key={m.id} title={m.user_name || m.user_email} style={{
-                width: 24, height: 24, borderRadius: '50%',
-                background: avatarColor(m), border: `1.5px solid ${T.surface}`,
-                marginLeft: i > 0 ? -8 : 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 10, fontWeight: 600, color: T.surface,
-              }}>{getInitials(m.user_name || m.user_email)}</div>
-            ))}
-            {assignedMembers.length > 5 && (
-              <div style={{
-                width: 24, height: 24, borderRadius: '50%', background: T.muted,
-                border: `1.5px solid ${T.surface}`, marginLeft: -8,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 10, color: T.surface,
-              }}>+{assignedMembers.length - 5}</div>
-            )}
-          </div>
-        ) : (
-          <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted }}>
-            Nessun membro assegnato
-          </div>
-        )}
-      </div>
+    <div className="glass-row" role="button" tabIndex={0} onClick={vai} onKeyDown={e => { if (e.key === 'Enter') vai(); }} {...drag}
+      style={{ ...base, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(130px,180px) 78px 64px 32px', alignItems: 'center', columnGap: 20, padding: '12px 16px' }}>
+      {titolo}{barra}{ore}{avatar}{menu}
     </div>
   );
 }
 
 // ── FORM PROGETTO (riutilizzato per nuovo e modifica) ─────────────
+// Riga del modulo stile "nuovo evento" di Calendar: icona a sinistra, contenuto a destra
 export function ProjectForm({ data, onChange, teamMembers, serviceTemplates, globalContacts, currentMemberId, isEdit = false, onToggleMember, onToggleService, clientSuggestions, onSelectClient, onGanttChange }) {
   const { T } = useTheme();
   const { isPro, isStudio } = usePlan();
+  const sezione = (txt) => <div style={{ fontSize: 13, fontWeight: 600, color: T.muted, margin: '4px 4px 8px' }}>{txt}</div>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div>
-        <FieldLabel>Nome progetto *</FieldLabel>
-        <Input value={data.name} onChange={onChange('name')} required />
-      </div>
-      <div style={{ position: 'relative' }}>
-        <FieldLabel>Cliente *</FieldLabel>
-        <Input value={data.client} onChange={onChange('client')} required autoComplete="off" />
-        {clientSuggestions?.length > 0 && (
-          <div className="asm-menu asm-menu-t" style={{
-            position: 'absolute', left: 0, right: 0, top: '100%',
-            background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 40,
-          }}>
-            {clientSuggestions.map(c => (
-              <button key={c.id} onMouseDown={() => onSelectClient(c.full_name)} style={{
-                display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left',
-                background: 'none', border: 'none', cursor: 'pointer',
-                fontSize: 12, color: T.ink, fontFamily: "var(--font-ui)",
-              }}>{c.full_name}</button>
-            ))}
+      {/* Nome grande in cima, come il titolo dell'evento */}
+      <input value={data.name} onChange={onChange('name')} required placeholder="Nome del progetto" aria-label="Nome progetto"
+        style={inputPiatto(T, { fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', padding: '4px 4px' })} />
+
+      <FormGroup>
+        <FormRow icon="cliente">
+          <input value={data.client} onChange={onChange('client')} required autoComplete="off" placeholder="Cliente" aria-label="Cliente" style={inputPiatto(T)} />
+          {clientSuggestions?.length > 0 && (
+            <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 48, right: 12, top: '100%', background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, zIndex: 40, overflow: 'hidden' }}>
+              {clientSuggestions.map(c => (
+                <button key={c.id} type="button" onMouseDown={() => onSelectClient(c.full_name)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: T.ink }}>{c.full_name}</button>
+              ))}
+            </div>
+          )}
+        </FormRow>
+        <FormRow icon="indirizzo">
+          <input value={data.address} onChange={onChange('address')} placeholder="Aggiungi indirizzo" aria-label="Indirizzo" style={inputPiatto(T)} />
+        </FormRow>
+        <FormRow icon="data" last={!(isPro || isStudio)}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: 15, color: T.ink }}>Data inizio</span>
+            <input type="date" value={data.startDate || data.start_date || ''} onChange={onChange(isEdit ? 'start_date' : 'startDate')} aria-label="Data inizio"
+              style={{ border: 'none', background: T.surface2, borderRadius: 8, padding: '6px 10px', fontSize: 14, color: T.ink, outline: 'none' }} />
           </div>
-        )}
-      </div>
-      <div>
-        <FieldLabel>Indirizzo</FieldLabel>
-        <Input value={data.address} onChange={onChange('address')} />
-      </div>
-      <div>
-        <FieldLabel>Data inizio</FieldLabel>
-        <Input type="date" value={data.startDate || data.start_date || ''} onChange={onChange(isEdit ? 'start_date' : 'startDate')} />
-      </div>
-      <div>
-        <FieldLabel>Servizi</FieldLabel>
-        <ScrollBox maxHeight={140}>
-          {serviceTemplates.length === 0
-            ? <div style={{ fontSize: 11, color: T.muted }}>Nessun servizio disponibile</div>
-            : serviceTemplates.map(s => {
-                const label = s.service_name ?? "Servizio";
-                return (
-                  <CheckRow
-                    key={s.id ?? label}
-                    checked={(data.selectedServices || []).includes(label)}
-                    onChange={() => onToggleService(label)}
-                    label={label}
-                  />
-                );
-              })
-          }
-        </ScrollBox>
+        </FormRow>
         {(isPro || isStudio) && (
-          <div style={{ display:'flex', alignItems:'center', gap:10, marginTop:8 }}>
-            <Toggle size="sm" id="gantt_enabled" checked={!!data.gantt_enabled}
-              onChange={v => onGanttChange({ target: { checked: __on } })}/>
-            <label htmlFor="gantt_enabled" style={{ fontFamily:"var(--font-label)", fontSize:11, color: T.ink, cursor:'pointer' }}>
-              Abilita Gantt per questo progetto
-            </label>
-          </div>
+          <FormRow icon="gantt" last>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <label htmlFor="gantt_enabled" style={{ fontSize: 15, color: T.ink, cursor: 'pointer' }}>Gantt del progetto</label>
+              <Toggle id="gantt_enabled" checked={!!data.gantt_enabled} onChange={v => onGanttChange({ target: { checked: v } })} />
+            </div>
+          </FormRow>
         )}
-      </div>
+      </FormGroup>
+
+      {/* Team: chip con avatar, come gli invitati */}
       <div>
-        <FieldLabel>Membri del team</FieldLabel>
-        <ScrollBox maxHeight={130}>
-          {teamMembers.length === 0
-            ? <div style={{ fontSize: 11, color: T.muted }}>Nessun membro disponibile</div>
-            : teamMembers.map(m => {
-                const isMe = m.id === currentMemberId;
-                return (
-                  <CheckRow
-                    key={m.id}
-                    checked={(data.selectedMembers || []).includes(m.id)}
-                    onChange={() => onToggleMember(m.id)}
-                    label={`${m.user_name || m.user_email}${isMe ? ' (tu)' : ''}`}
-                    avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
-                  />
-                );
-              })
-          }
-        </ScrollBox>
+        {sezione("Team")}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {teamMembers.length === 0 && <span style={{ fontSize: 13, color: T.muted }}>Nessun membro disponibile</span>}
+          {teamMembers.map(m => {
+            const on = (data.selectedMembers || []).includes(m.id);
+            const isMe = m.id === currentMemberId;
+            return (
+              <button key={m.id} type="button" onClick={() => onToggleMember(m.id)} aria-pressed={on}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 12px 4px 4px', borderRadius: 99, cursor: 'pointer', fontSize: 14, fontWeight: on ? 600 : 500, color: on ? T.ink : T.muted, background: on ? T.navyLight : 'transparent', border: `1px solid ${on ? 'transparent' : T.border}`, opacity: on ? 1 : 0.85, transition: 'background .2s, color .2s' }}>
+                <span style={{ width: 26, height: 26, borderRadius: 99, background: avatarColor(m), color: '#fff', fontSize: 10, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', filter: on ? 'none' : 'grayscale(0.6)', opacity: on ? 1 : 0.6 }}>{getInitials(m.user_name || m.user_email)}</span>
+                {isMe ? "Tu" : (m.user_name || m.user_email || "").split(/\s+/)[0]}
+                {on && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={T.navy} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Servizi: pillole con pallino, come i calendari */}
+      <div>
+        {sezione("Servizi")}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {serviceTemplates.length === 0 && <span style={{ fontSize: 13, color: T.muted }}>Nessun servizio disponibile</span>}
+          {serviceTemplates.map(sv => {
+            const label = sv.service_name ?? "Servizio";
+            const on = (data.selectedServices || []).includes(label);
+            return (
+              <button key={sv.id ?? label} type="button" onClick={() => onToggleService(label)} aria-pressed={on}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderRadius: 99, cursor: 'pointer', fontSize: 14, fontWeight: on ? 600 : 500, color: on ? T.navy : T.ink, background: on ? T.navyLight : T.inputBg, border: `1px solid ${on ? 'transparent' : T.border}`, transition: 'background .2s, color .2s' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 99, background: on ? T.navy : T.borderMd }} />
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -415,6 +371,7 @@ export default function ProjectsPage() {
   const [userFilterReady, setUserFilterReady]   = useState(false);
   const [clientFilter, setClientFilter]         = useState("");
   const [sortBy, setSortBy]                     = useState("recenti");
+  const [statoFiltro, setStatoFiltro]           = useState("tutti");
   const [customOrder, setCustomOrder]           = useState([]);
   const [dragId, setDragId]                     = useState(null);
   const [dragOverId, setDragOverId]             = useState(null);
@@ -529,6 +486,7 @@ export default function ProjectsPage() {
         if (t.status === "completed") acc[t.project_id].completed += 1;
         return acc;
       }, {}));
+
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   };
@@ -610,6 +568,24 @@ export default function ProjectsPage() {
     for (let i = 0; i < 5; i++) anni.add(currentYear - i);
     return Array.from(anni).sort((a, b) => b - a);
   }, [projects]);
+
+  // Stato di avanzamento per filtri e riepilogo (calcolato sui progetti già filtrati per anno/cliente/persone)
+  const perStato = useMemo(() => {
+    const g = { da_iniziare: [], in_corso: [], quasi: [], completati: [] };
+    filteredProjectsOrdered.forEach(p => g[statoProgetto(tasksByProject[p.id])].push(p));
+    return g;
+  }, [filteredProjectsOrdered, tasksByProject]);
+  const elencoProgetti = statoFiltro === 'tutti' ? filteredProjectsOrdered : (perStato[statoFiltro] || []);
+  const riepilogo = useMemo(() => {
+    let ore = 0, tot = 0, fatte = 0;
+    filteredProjectsOrdered.forEach(p => {
+      ore += Number(timesheetByProject[p.id]) || 0;
+      const t = tasksByProject[p.id]; if (t) { tot += t.total; fatte += t.completed; }
+    });
+    const piuOre = [...filteredProjectsOrdered].filter(p => (timesheetByProject[p.id] || 0) > 0)
+      .sort((a, b) => (timesheetByProject[b.id] || 0) - (timesheetByProject[a.id] || 0)).slice(0, 4);
+    return { ore, tot, fatte, pct: tot ? Math.round(fatte / tot * 100) : 0, piuOre };
+  }, [filteredProjectsOrdered, timesheetByProject, tasksByProject]);
 
   const resetForm = () => {
     setFormData({ name: "", client: "", address: "", startDate: "", selectedServices: [], selectedMembers: teamMember?.id ? [teamMember.id] : [], createInlineCommessa: false, numero_offerta: "", importo_offerta_base: "", selectedCommessaId: "" });
@@ -800,7 +776,7 @@ export default function ProjectsPage() {
   };
 
   if (studioLoading || !studioId) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
       Caricamento...
     </div>
   );
@@ -809,91 +785,53 @@ export default function ProjectsPage() {
     <div>
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
-        {isMobile ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <div>
-                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Progetti</div>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2 }}>Panoramica dei progetti attivi</div>
-              </div>
-              <input type="text" placeholder="Cerca progetto o cliente..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                style={{ flex: '1 1 0', minWidth: 0, maxWidth: 200, padding: '8px 12px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none', opacity: searchQuery ? 0.4 : 1 }}>
-                {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
-              </select>
-              {clientiDisponibili.length > 0 && (
-                <select value={clientFilter} onChange={e => setClientFilter(e.target.value)}
-                  style={{ padding: '8px 10px', border: `1px solid ${clientFilter ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: clientFilter ? T.navy : T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                  <option value="">Tutti i clienti</option>
-                  {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              )}
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                <option value="recenti">Più recenti</option>
-                <option value="nome">Nome A–Z</option>
-                <option value="completamento">% Completamento</option>
-              </select>
-              <div ref={filterRef} style={{ position: 'relative' }}>
-                <BtnGhost onClick={() => setFilterOpen(!filterOpen)}>Utenti ({selectedUserIds.length})</BtnGhost>
-                {filterOpen && (
-                  <div className="asm-menu asm-menu-tl" style={{ position: 'absolute', left: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
-                    <div style={{ padding: 8, maxHeight: 240, overflowY: 'auto' }}>
-                      {teamMembers.map(m => (
-                        <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
-                          onChange={() => setSelectedUserIds(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id])}
-                          label={`${m.user_name || m.user_email}${m.id === teamMember?.id ? ' (io)' : ''}`}
-                          avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
-                        />
-                      ))}
-                    </div>
-                    <div style={{ borderTop: `0.5px solid ${T.border}`, padding: 8 }}>
-                      <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.red, letterSpacing: '0.05em' }}>Rimuovi tutti i filtri</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              {permissions.canCreateProjects && (
-                <BtnPrimary onClick={() => { resetForm(); setIsModalOpen(true); }}>+ Nuovo</BtnPrimary>
-              )}
+        <div style={{ display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'space-between', gap: 12, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+          <div style={{ minWidth: 0, flex: isMobile ? undefined : '0 1 300px' }}>
+            <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing: '-0.03em', color: T.ink, lineHeight: 1.1 }}>Progetti</div>
+            <div style={{ fontSize: 14, color: T.muted, marginTop: 6 }}>
+              {loading ? "Caricamento…" : filteredProjectsOrdered.length === 0 ? "Nessun progetto attivo con questi filtri." : `${filteredProjectsOrdered.length === 1 ? "1 progetto attivo" : `${filteredProjectsOrdered.length} progetti attivi`}${perStato.in_corso.length + perStato.quasi.length ? `, ${perStato.in_corso.length + perStato.quasi.length} in lavorazione` : ""}${perStato.quasi.length ? ` e ${perStato.quasi.length} quasi finiti` : ""}.`}
             </div>
           </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ flexShrink: 0 }}>
-              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: T.ink }}>Progetti</div>
-              <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, marginTop: 2, letterSpacing: '0.05em' }}>Panoramica dei progetti attivi</div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-              <input type="text" placeholder="Cerca progetto o cliente..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                style={{ flex: '1 1 160px', minWidth: 0, maxWidth: 240, padding: '8px 12px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, outline: 'none', boxSizing: 'border-box' }}
-              />
-              <select value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none', appearance: 'auto', opacity: searchQuery ? 0.4 : 1 }}>
+          {isMobile ? (
+            permissions.canCreateProjects && (
+              <button type="button" onClick={() => { resetForm(); setIsModalOpen(true); }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap', fontSize: 14, fontWeight: 600, color: '#fff', background: T.navy, border: 'none', borderRadius: 99, padding: '10px 18px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(19,49,92,0.25)' }}>
+                <span style={{ fontSize: 18, lineHeight: 1, marginTop: -1 }}>+</span> Nuovo progetto
+              </button>
+            )
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', justifyContent: 'flex-end', minWidth: 0, flex: 1 }}>
+              {!isMobile && (
+              <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 130, maxWidth: 260 }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+                <input type="text" placeholder="Cerca progetto o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                  style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
+              </div>
+              )}
+              <select className="asm-pill-select" value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))} aria-label="Anno"
+                style={{ flexShrink: 0, fontSize: 14, fontWeight: 600, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', opacity: searchQuery ? 0.4 : 1 }}>
                 {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
               {clientiDisponibili.length > 0 && (
-                <select value={clientFilter} onChange={e => setClientFilter(e.target.value)}
-                  style={{ padding: '8px 10px', border: `1px solid ${clientFilter ? T.navy : T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: clientFilter ? T.navy : T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
+                <select className="asm-pill-select" value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
+                  style={{ flexShrink: 0, fontSize: 14, color: clientFilter ? T.navy : T.ink, fontWeight: clientFilter ? 600 : 500, background: clientFilter ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', maxWidth: 170 }}>
                   <option value="">Tutti i clienti</option>
                   {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               )}
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                style={{ padding: '8px 10px', border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontFamily: "var(--font-label)", fontSize: 11, cursor: 'pointer', outline: 'none' }}>
-                <option value="recenti">Più recenti</option>
-                <option value="nome">Nome A–Z</option>
-                <option value="completamento">% Completamento</option>
-              </select>
-              <div ref={filterRef} style={{ position: 'relative' }}>
-                <BtnGhost onClick={() => setFilterOpen(!filterOpen)}>Utenti ({selectedUserIds.length})</BtnGhost>
+              <div ref={filterRef} style={{ position: 'relative', flexShrink: 0 }}>
+                <button type="button" onClick={() => setFilterOpen(!filterOpen)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: selectedUserIds.length ? T.navy : T.ink, fontWeight: selectedUserIds.length ? 600 : 500, background: selectedUserIds.length ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '5px 14px 5px 6px', cursor: 'pointer' }}>
+                  <span style={{ display: 'inline-flex' }}>
+                    {(selectedUserIds.length ? teamMembers.filter(m => selectedUserIds.includes(m.id)) : teamMembers).slice(0, 3).map((m, i) => (
+                      <span key={m.id} style={{ width: 24, height: 24, borderRadius: 99, background: avatarColor(m), color: '#fff', fontSize: 9, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginLeft: i ? -7 : 0, border: `1.5px solid ${T.surface}` }}>{getInitials(m.user_name || m.user_email)}</span>
+                    ))}
+                  </span>
+                  {selectedUserIds.length ? `${selectedUserIds.length} ${selectedUserIds.length === 1 ? 'persona' : 'persone'}` : 'Tutti'}
+                </button>
                 {filterOpen && (
-                  <div className="asm-menu" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 220, background: T.surface, border: `1px solid ${T.borderMd}`, zIndex: 20 }}>
-                    <div style={{ padding: 8, maxHeight: 240, overflowY: 'auto' }}>
+                  <div className={`asm-menu ${isMobile ? 'asm-menu-tl' : ''}`} style={{ position: isMobile ? 'fixed' : 'absolute', left: isMobile ? 16 : 'auto', right: isMobile ? 16 : 0, top: isMobile ? 'auto' : '100%', marginTop: 6, width: isMobile ? 'auto' : 240, background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: 14, zIndex: 20, boxShadow: T.shadowMd }}>
+                    <div style={{ padding: 8, maxHeight: 260, overflowY: 'auto' }}>
                       {teamMembers.map(m => (
                         <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
                           onChange={() => setSelectedUserIds(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id])}
@@ -903,56 +841,196 @@ export default function ProjectsPage() {
                       ))}
                     </div>
                     <div style={{ borderTop: `0.5px solid ${T.border}`, padding: 8 }}>
-                      <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-label)", fontSize: 11, color: T.red, letterSpacing: '0.05em' }}>Rimuovi tutti i filtri</button>
+                      <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: T.red }}>Rimuovi tutti i filtri</button>
                     </div>
                   </div>
                 )}
               </div>
               {permissions.canCreateProjects && (
-                <BtnPrimary onClick={() => { resetForm(); setIsModalOpen(true); }}>+ Nuovo</BtnPrimary>
+                <button type="button" onClick={() => { resetForm(); setIsModalOpen(true); }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap', fontSize: 14, fontWeight: 600, color: '#fff', background: T.navy, border: 'none', borderRadius: 99, padding: '10px 18px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(19,49,92,0.25)' }}>
+                  <span style={{ fontSize: 18, lineHeight: 1, marginTop: -1 }}>+</span> Nuovo progetto
+                </button>
               )}
             </div>
+          )}
+        </div>
+        {isMobile && (
+          <div style={{ position: 'relative', marginTop: 18 }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <input type="text" placeholder="Cerca progetto o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
+          </div>
+        )}
+        {/* Filtri (mobile): pillole che scorrono */}
+        {isMobile && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+          {!isMobile && (
+          <div style={{ position: 'relative', flex: '0 1 240px', minWidth: 120 }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <input type="text" placeholder="Cerca progetto o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
+          </div>
+          )}
+          <select className="asm-pill-select" value={annoFiltro} onChange={e => setAnnoFiltro(Number(e.target.value))} aria-label="Anno"
+            style={{ flexShrink: 0, fontSize: 14, fontWeight: 600, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', opacity: searchQuery ? 0.4 : 1 }}>
+            {anniDisponibili.map(a => <option key={a} value={a}>{a}</option>)}
+          </select>
+          {clientiDisponibili.length > 0 && (
+            <select className="asm-pill-select" value={clientFilter} onChange={e => setClientFilter(e.target.value)} aria-label="Cliente"
+              style={{ flexShrink: 0, fontSize: 14, color: clientFilter ? T.navy : T.ink, fontWeight: clientFilter ? 600 : 500, background: clientFilter ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none', maxWidth: 170 }}>
+              <option value="">Tutti i clienti</option>
+              {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          )}
+          <select className="asm-pill-select" value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
+            style={{ flexShrink: 0, maxWidth: 150, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none' }}>
+            <option value="recenti">Più recenti</option>
+            <option value="nome">Nome A–Z</option>
+            <option value="completamento">% Completamento</option>
+          </select>
+          <div ref={filterRef} style={{ position: 'relative', flexShrink: 0 }}>
+            <button type="button" onClick={() => setFilterOpen(!filterOpen)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: selectedUserIds.length ? T.navy : T.ink, fontWeight: selectedUserIds.length ? 600 : 500, background: selectedUserIds.length ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '5px 14px 5px 6px', cursor: 'pointer' }}>
+              <span style={{ display: 'inline-flex' }}>
+                {(selectedUserIds.length ? teamMembers.filter(m => selectedUserIds.includes(m.id)) : teamMembers).slice(0, 3).map((m, i) => (
+                  <span key={m.id} style={{ width: 24, height: 24, borderRadius: 99, background: avatarColor(m), color: '#fff', fontSize: 9, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginLeft: i ? -7 : 0, border: `1.5px solid ${T.surface}` }}>{getInitials(m.user_name || m.user_email)}</span>
+                ))}
+              </span>
+              {selectedUserIds.length ? `${selectedUserIds.length} ${selectedUserIds.length === 1 ? 'persona' : 'persone'}` : 'Tutti'}
+            </button>
+            {filterOpen && (
+              <div className={`asm-menu ${isMobile ? 'asm-menu-tl' : ''}`} style={{ position: isMobile ? 'fixed' : 'absolute', left: isMobile ? 16 : 'auto', right: isMobile ? 16 : 0, top: isMobile ? 'auto' : '100%', marginTop: 6, width: isMobile ? 'auto' : 240, background: T.glassBg, border: `1px solid ${T.glassBorder}`, borderRadius: 14, zIndex: 20, boxShadow: T.shadowMd }}>
+                <div style={{ padding: 8, maxHeight: 260, overflowY: 'auto' }}>
+                  {teamMembers.map(m => (
+                    <CheckRow key={m.id} checked={selectedUserIds.includes(m.id)}
+                      onChange={() => setSelectedUserIds(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id])}
+                      label={`${m.user_name || m.user_email}${m.id === teamMember?.id ? ' (io)' : ''}`}
+                      avatar={{ bg: avatarColor(m), initials: getInitials(m.user_name || m.user_email) }}
+                    />
+                  ))}
+                </div>
+                <div style={{ borderTop: `0.5px solid ${T.border}`, padding: 8 }}>
+                  <button onClick={() => { setSelectedUserIds([]); setClientFilter(""); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: T.red }}>Rimuovi tutti i filtri</button>
+                </div>
+              </div>
+            )}
+          </div>
           </div>
         )}
         {permissions.canCreateProjects && !canAddProject(projects.length) && (
-          <div style={{ fontFamily:"var(--font-label)", fontSize:10, color: T.red, marginTop:8 }}>
-            Limite {plan.maxProjects} progetti attivi raggiunto — archivia i completati o <button onClick={() => navigate('/impostazioni/piano')} style={{ background:'none', border:'none', cursor:'pointer', color: T.navy, fontFamily:"var(--font-label)", fontSize:10, textDecoration:'underline' }}>fai l'upgrade</button>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color: T.red, marginTop:8 }}>
+            Limite {plan.maxProjects} progetti attivi raggiunto — archivia i completati o <button onClick={() => navigate('/impostazioni/piano')} style={{ background:'none', border:'none', cursor:'pointer', color: T.navy, fontFamily:"var(--font-ui)", fontSize: 12, textDecoration:'underline' }}>fai l'upgrade</button>
           </div>
         )}
       </div>
 
       {/* Grid */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 64, fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>Caricamento...</div>
+        <div style={{ textAlign: 'center', padding: 64, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
       ) : error ? (
         <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 32, textAlign: 'center', color: T.red, fontSize: 13 }}>Errore: {error}</div>
       ) : filteredProjectsOrdered.length === 0 ? (
-        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-label)", fontSize: 11, color: T.muted }}>
+        <div style={{ border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.surface, padding: 48, textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
           {searchQuery ? `Nessun progetto trovato per "${searchQuery}".` : selectedUserIds.length > 0 ? "Nessun progetto per gli utenti selezionati." : "Nessun progetto disponibile."}
         </div>
       ) : (
         <>
-          {sortBy === "recenti" && !isMobile && (
-            <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: T.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
-              ↕ Trascina per riordinare
+          <div className="asm-split" style={{ '--aside-offset': '58px' }}>
+            <aside className="asm-split-aside">
+              <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <svg width="76" height="76" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+                    <circle cx="18" cy="18" r="15" fill="none" stroke={T.border} strokeWidth="3.5" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke={riepilogo.pct >= 100 ? T.green : T.navy} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${riepilogo.pct * 0.9425} 94.25`} transform="rotate(-90 18 18)" />
+                    <text x="18" y="20.5" textAnchor="middle" style={{ fontSize: 8, fontWeight: 700, fill: T.ink, fontFamily: 'var(--font-ui)' }}>{riepilogo.pct}%</text>
+                  </svg>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: T.muted }}>Task completate</div>
+                    <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: T.ink, marginTop: 2 }}>{riepilogo.fatte} <span style={{ color: T.muted, fontWeight: 500, fontSize: 16 }}>/ {riepilogo.tot}</span></div>
+                    <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{formatOre(riepilogo.ore)} h lavorate in totale</div>
+                  </div>
+                </div>
+                {!isMobile && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                  {[['da_iniziare', 'Da iniziare', T.muted], ['in_corso', 'In corso', T.navy], ['quasi', 'Quasi finiti', '#b45309'], ['completati', 'Finiti', T.green]].map(([k, l, c]) => (
+                    <button key={k} type="button" onClick={() => setStatoFiltro(statoFiltro === k ? 'tutti' : k)}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '8px 10px', borderRadius: 12, cursor: 'pointer', fontFamily: 'var(--font-ui)', textAlign: 'left',
+                        border: `1px solid ${statoFiltro === k ? c : T.border}`, background: statoFiltro === k ? T.surface2 : 'transparent' }}>
+                      <span style={{ fontSize: 20, fontWeight: 700, color: c, lineHeight: 1.1 }}>{perStato[k].length}</span>
+                      <span style={{ fontSize: 11, color: T.muted, whiteSpace: 'nowrap' }}>{l}</span>
+                    </button>
+                  ))}
+                </div>}
+              </div>
+              {riepilogo.piuOre.length > 0 && (
+                <div className="glass-card asm-split-solo-desk" style={{ padding: 20 }}>
+                  <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, marginBottom: 10 }}>Dove vanno le ore</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {riepilogo.piuOre.map(p => {
+                      const h = timesheetByProject[p.id] || 0; const max = timesheetByProject[riepilogo.piuOre[0].id] || 1;
+                      return (
+                        <button key={p.id} type="button" onClick={() => navigate(`/progetti/${p.id}`)}
+                          style={{ display: 'block', width: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, marginBottom: 5 }}>
+                            <span style={{ color: T.ink, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                            <span style={{ color: T.muted, whiteSpace: 'nowrap' }}>{formatOre(h)} h</span>
+                          </div>
+                          <div style={{ height: 5, borderRadius: 99, background: T.border, overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${Math.max(4, h / max * 100)}%`, background: T.navy, borderRadius: 99 }} />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </aside>
+
+            <div className="asm-split-main" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 44 }}>
+              <div className="smart-stack" style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+                <SlidingTabs tabs={[
+                  { key: 'tutti', label: `Tutti · ${filteredProjectsOrdered.length}` },
+                  { key: 'da_iniziare', label: `Da iniziare · ${perStato.da_iniziare.length}` },
+                  { key: 'in_corso', label: `In corso · ${perStato.in_corso.length}` },
+                  { key: 'quasi', label: `Quasi finiti · ${perStato.quasi.length}` },
+                  { key: 'completati', label: `Finiti · ${perStato.completati.length}` },
+                ]} active={statoFiltro} onChange={setStatoFiltro} />
+              </div>
+              {!isMobile && (
+                <select className="asm-pill-select" value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
+                  style={{ flexShrink: 0, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '7px 14px', cursor: 'pointer', outline: 'none' }}>
+                  <option value="recenti">Ordine mio</option>
+                  <option value="nome">Nome A–Z</option>
+                  <option value="completamento">% Completamento</option>
+                </select>
+              )}
+              </div>
+              {elencoProgetti.length === 0 ? (
+                <div className="glass-card" style={{ padding: '40px 32px', textAlign: 'center', fontSize: 14, color: T.muted }}>Nessun progetto in questo gruppo.</div>
+              ) : (
+                <div className="glass-card asm-list asm-fade-in" style={{ padding: '4px 0', overflow: 'visible' }}>
+                  {elencoProgetti.map((project, i) => (
+                    <ProjectCard
+                      key={project.id} project={project} first={i === 0} isMobile={isMobile}
+                      timesheetByProject={timesheetByProject} tasksByProject={tasksByProject}
+                      teamMembers={teamMembers} onEdit={openEditModal}
+                      onArchive={openArchiveModal} onDelete={handleDeleteProject} navigate={navigate}
+                      draggable={sortBy === "recenti" && !isMobile && statoFiltro === 'tutti'}
+                      isDragging={dragId === project.id}
+                      isDragOver={dragOverId === project.id}
+                      onDragStart={() => handleDragStart(project.id)}
+                      onDragOver={() => handleDragOver(project.id)}
+                      onDrop={() => handleDrop(project.id)}
+                      onDragEnd={handleDragEnd}
+                    />
+                  ))}
+                </div>
+              )}
+              {sortBy === "recenti" && !isMobile && statoFiltro === 'tutti' && elencoProgetti.length > 1 && (
+                <div style={{ fontSize: 12, color: T.muted, textAlign: 'center' }}>Trascina le righe per riordinare</div>
+              )}
             </div>
-          )}
-          <div className="asm-list asm-fade-in" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(272px, 1fr))', gap: 16 }}>
-            {filteredProjectsOrdered.map(project => (
-              <ProjectCard
-                key={project.id} project={project}
-                timesheetByProject={timesheetByProject} tasksByProject={tasksByProject}
-                teamMembers={teamMembers} onEdit={openEditModal}
-                onArchive={openArchiveModal} onDelete={handleDeleteProject} navigate={navigate}
-                draggable={sortBy === "recenti" && !isMobile}
-                isDragging={dragId === project.id}
-                isDragOver={dragOverId === project.id}
-                onDragStart={() => handleDragStart(project.id)}
-                onDragOver={() => handleDragOver(project.id)}
-                onDrop={() => handleDrop(project.id)}
-                onDragEnd={handleDragEnd}
-              />
-            ))}
           </div>
         </>
       )}
@@ -962,7 +1040,7 @@ export default function ProjectsPage() {
         <div style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
           background: T.navy, color: T.bg, padding: '10px 20px',
-          fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: '0.05em', zIndex: 100,
+          fontFamily: "var(--font-ui)", fontSize: 13,  zIndex: 100,
         }}>✓ {toast}</div>
       )}
 
@@ -989,7 +1067,7 @@ export default function ProjectsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 16px', border: `1px solid ${T.border}`, borderRadius: T.radiusSm, background: T.bg }}>
                 <Toggle size="sm" checked={formData.createInlineCommessa} onChange={v => setFormData(p => ({ ...p, createInlineCommessa: v }))} />
-                <span style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, letterSpacing: '0.05em' }}>Crea anche la commessa per questo progetto</span>
+                <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, }}>Crea anche la commessa per questo progetto</span>
               </label>
 
               {formData.createInlineCommessa && (
@@ -1007,7 +1085,7 @@ export default function ProjectsPage() {
             </div>
           )}
 
-          {formError && <div style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.red, marginTop: 12 }}>{formError}</div>}
+          {formError && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, marginTop: 12 }}>{formError}</div>}
 
           <Divider />
           <div style={{ display: 'flex', justifyContent: modalStep === 2 ? 'space-between' : 'flex-end', gap: 10 }}>
@@ -1052,7 +1130,7 @@ export default function ProjectsPage() {
 
       {/* MODAL: ARCHIVIA PROGETTO */}
       <Modal open={archiveModalOpen && !!projectToArchive} onClose={() => { if (!archiveLoading) setArchiveModalOpen(false); }} title="Archivia progetto?" width={420}>
-        <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+        <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
           Il progetto <strong style={{ color: T.ink }}>{projectToArchive?.name}</strong> non sarà più visibile nella lista principale.
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
@@ -1066,10 +1144,10 @@ export default function ProjectsPage() {
         <Modal open={true} onClose={() => setCommessaArchiveModal(null)} title={commessaArchiveModal.canArchive ? "Archiviare anche la commessa?" : "Commessa con saldo in sospeso"} width={440}>
           {commessaArchiveModal.canArchive ? (
             <>
-              <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 8 }}>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 8 }}>
                 La commessa collegata <strong style={{ color: T.ink }}>{commessaArchiveModal.commessa.nome_commessa}</strong> ha saldo a zero.
               </p>
-              <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
                 Vuoi archiviarla insieme al progetto?
               </p>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
@@ -1080,13 +1158,13 @@ export default function ProjectsPage() {
           ) : (
             <>
               <div style={{ background: '#fefce8', border: '0.5px solid #fbbf24', padding: '12px 16px', marginBottom: 20 }}>
-                <div style={{ fontFamily: "var(--font-label)", fontSize: 10, color: '#92400e', lineHeight: 1.7 }}>
+                <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: '#92400e', lineHeight: 1.7 }}>
                   La commessa <strong>{commessaArchiveModal.commessa.nome_commessa}</strong> ha ancora{' '}
                   <strong>{new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(Math.abs(commessaArchiveModal.residuo))}</strong>{' '}
                   di residuo non incassato e non verrà archiviata.
                 </div>
               </div>
-              <p style={{ fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 20 }}>
                 Il progetto è stato archiviato. Puoi archiviare la commessa manualmente una volta saldato il pagamento.
               </p>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

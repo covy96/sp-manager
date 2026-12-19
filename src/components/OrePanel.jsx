@@ -6,6 +6,7 @@ import { formatOre } from "../lib/utils";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import SlidingTabs from "./SlidingTabs";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 function avatarColor(name = "") {
   const colors = ["#13315C","#1a6b3c","#7c3aed","#b45309","#be185d","#0e7490"];
@@ -131,7 +132,8 @@ function exportOrePDF(entries, memberMap, projectName) {
 
 export default function OrePanel({ projectId, studioId, projectName }) {
   const { T, isDark } = useTheme();
-  const mono = { fontFamily: "var(--font-label)" };
+  const mono = { fontFamily: "var(--font-ui)" };
+  const isMobile = useIsMobile();
 
   const tool = useProjectTool("ore");
   const { open, setOpen } = tool;
@@ -208,6 +210,12 @@ export default function OrePanel({ projectId, studioId, projectName }) {
   ), [entries, memberMap]);
 
   const groups = view === "mese" ? byMonth : byWeek;
+  // Totali per persona su tutto il progetto (colonna destra)
+  const perPersona = useMemo(() => {
+    const m = {};
+    for (const e of entries) { const n = resolveName(e); if (n) m[n] = (m[n] || 0) + (Number(e.hours) || 0); }
+    return Object.entries(m).sort((a, b) => b[1] - a[1]);
+  }, [entries, memberMap]);
 
   // Primo rendering: espandi solo il periodo più recente
   useEffect(() => {
@@ -219,7 +227,7 @@ export default function OrePanel({ projectId, studioId, projectName }) {
   const toggleExpand = (key) => setExpanded(p => ({ ...p, [key]: !p[key] }));
 
   const btnBase = {
-    ...mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase",
+    ...mono, fontSize: 12, 
     padding: "4px 10px", cursor: "pointer", border: `1px solid ${T.borderMd}`,
   };
 
@@ -234,7 +242,7 @@ export default function OrePanel({ projectId, studioId, projectName }) {
           display: "flex", alignItems: "center", gap: 6,
           padding: "8px 12px", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm,
           background: "transparent", color: T.ink, cursor: "pointer",
-          ...mono, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase",
+          ...mono, fontSize: 13, 
           whiteSpace: "nowrap",
         }}
       >
@@ -259,90 +267,88 @@ export default function OrePanel({ projectId, studioId, projectName }) {
               boxShadow: `0 8px 32px rgba(0,0,0,${isDark ? "0.5" : "0.14"})`,
           }}
       >
-            {/* Header modal */}
-            <div style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              padding: "16px 20px", borderBottom: `0.5px solid ${T.border}`,
-            }}>
+            {/* Header: titolo + frase sul contenuto */}
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: isMobile ? "18px 18px 14px" : "24px 28px 18px" }}>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, letterSpacing: "-0.01em" }}>Ore lavorate</div>
-                <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
-                  Totale: <strong style={{ color: T.navy }}>{formatOre(totalOre)} h</strong>
+                <div style={{ fontSize: 22, fontWeight: 700, color: T.ink, letterSpacing: "-0.02em" }}>Ore</div>
+                <div style={{ fontSize: 14, color: T.muted, marginTop: 4 }}>
+                  {loading ? "Caricamento…" : entries.length === 0 ? "Nessuna ora registrata ancora su questo progetto."
+                    : `${formatOre(totalOre)} h lavorate da ${perPersona.length} ${perPersona.length === 1 ? "persona" : "persone"}${perPersona[0] ? `, la maggior parte da ${perPersona[0][0]}` : ""}.`}
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <SlidingTabs
-                  tabs={[{ key: "mese", label: "Mese" }, { key: "settimana", label: "Settimana" }]}
-                  active={view}
-                  onChange={setView}
-                />
-                <button
-                  onClick={() => exportOrePDF(entries, memberMap, projectName)}
-                  title="Scarica PDF"
-                  style={{ background: "none", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: "pointer", color: T.muted, padding: "4px 10px", ...mono, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                  </svg>
+                <SlidingTabs tabs={[{ key: "mese", label: "Mese" }, { key: "settimana", label: "Settimana" }]} active={view} onChange={setView} />
+                <button onClick={() => exportOrePDF(entries, memberMap, projectName)} title="Scarica PDF"
+                  style={{ background: "none", border: `1px solid ${T.border}`, borderRadius: 99, cursor: "pointer", color: T.ink, padding: "7px 14px", fontFamily: "var(--font-ui)", fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   PDF
                 </button>
-                {!tool.inline && <button onClick={() => setOpen(false)}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1, padding: "0 4px" }}>×</button>}
+                {!tool.inline && <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1, padding: "0 4px" }}>×</button>}
               </div>
             </div>
 
-            {/* Body */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "10px 20px 20px" }}>
-              {loading ? (
-                <div style={{ ...mono, fontSize: 11, color: T.muted, padding: "32px 0", textAlign: "center" }}>Caricamento…</div>
-              ) : groups.length === 0 ? (
-                <div style={{ ...mono, fontSize: 11, color: T.muted, padding: "48px 0", textAlign: "center" }}>Nessuna ora registrata per questo progetto.</div>
-              ) : groups.map(g => {
-                const isOpen = !!expanded[g.key];
-                const memberRows = Object.entries(g.members).sort((a, b) => b[1] - a[1]);
-                return (
-                  <div key={g.key} style={{ marginBottom: 8 }}>
-                    {/* Header periodo — cliccabile */}
-                    <button
-                      onClick={() => toggleExpand(g.key)}
-                      style={{
-                        width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
-                        padding: "8px 12px", background: T.bg, border: `1px solid ${T.border}`,
-                        cursor: "pointer", textAlign: "left",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        {/* Chevron */}
-                        <svg
-                          width="10" height="10" viewBox="0 0 24 24" fill="none"
-                          stroke={T.muted} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                          style={{ transition: "transform 0.15s", transform: isOpen ? "rotate(90deg)" : "rotate(0deg)", flexShrink: 0 }}
-                        >
-                          <polyline points="9 18 15 12 9 6"/>
-                        </svg>
-                        <span style={{ ...mono, fontSize: 10, color: T.ink, fontWeight: 600, textTransform: "capitalize" }}>{g.label}</span>
-                        <span style={{ ...mono, fontSize: 10, color: T.muted }}>({memberRows.length} {memberRows.length === 1 ? "persona" : "persone"})</span>
-                      </div>
-                      <span style={{ ...mono, fontSize: 11, color: T.navy, fontWeight: 700 }}>{formatOre(g.total)} h</span>
-                    </button>
-
-                    {/* Righe membro — visibili solo se espanso */}
-                    {isOpen && memberRows.map(([name, ore]) => (
-                      <div key={name} style={{
-                        display: "flex", alignItems: "center", justifyContent: "space-between",
-                        padding: "8px 12px", borderBottom: `0.5px solid ${T.border}`,
-                        background: T.surface,
-                      }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <Avatar name={name} size={24} />
-                          <span style={{ ...mono, fontSize: 10, color: T.ink }}>{name}</span>
+            <div style={{ flex: 1, overflowY: tool.inline ? "visible" : "auto", padding: isMobile ? "0 18px 18px" : "0 28px 28px" }}>
+              {loading ? null : groups.length === 0 ? (
+                <div style={{ fontSize: 14, color: T.muted, padding: "32px 0", textAlign: "center" }}>Le ore compilate nel Timesheet su questo progetto compariranno qui.</div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: isMobile || !tool.inline ? "1fr" : "minmax(0,1fr) 320px", gap: 20, alignItems: "start" }}>
+                  {/* Periodi */}
+                  <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: "hidden" }}>
+                    {groups.map((g, gi) => {
+                      const isOpen = !!expanded[g.key];
+                      const memberRows = Object.entries(g.members).sort((a, b) => b[1] - a[1]);
+                      const max = Math.max(...groups.map(x => x.total), 1);
+                      return (
+                        <div key={g.key} style={{ borderTop: gi ? `0.5px solid ${T.border}` : "none" }}>
+                          <button onClick={() => toggleExpand(g.key)}
+                            style={{ width: "100%", display: "grid", gridTemplateColumns: "16px minmax(0,1fr) minmax(80px,160px) 72px", alignItems: "center", gap: 12, padding: "12px 16px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "var(--font-ui)" }}>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: "transform 0.15s", transform: isOpen ? "rotate(90deg)" : "none" }}><polyline points="9 18 15 12 9 6"/></svg>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, textTransform: "capitalize", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.label}</div>
+                              <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>{memberRows.length} {memberRows.length === 1 ? "persona" : "persone"}</div>
+                            </div>
+                            <div style={{ height: 6, borderRadius: 99, background: T.border, overflow: "hidden" }}>
+                              <div style={{ height: "100%", width: `${Math.max(3, g.total / max * 100)}%`, background: T.navy, borderRadius: 99 }} />
+                            </div>
+                            <span style={{ fontSize: 15, color: T.ink, fontWeight: 650, textAlign: "right" }}>{formatOre(g.total)} h</span>
+                          </button>
+                          {isOpen && (
+                            <div style={{ padding: "0 16px 10px 44px", display: "flex", flexDirection: "column", gap: 8 }}>
+                              {memberRows.map(([name, ore]) => (
+                                <div key={name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                  <Avatar name={name} size={24} />
+                                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+                                  <span style={{ fontSize: 14, color: T.muted, fontWeight: 600 }}>{formatOre(ore)} h</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <span style={{ ...mono, fontSize: 10, color: T.muted, fontWeight: 600 }}>{formatOre(ore)} h</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                );
-              })}
+                  {/* Chi ha lavorato */}
+                  {perPersona.length > 0 && (
+                    <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, padding: 16 }}>
+                      <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, marginBottom: 12 }}>Chi ha lavorato</div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                        {perPersona.map(([name, ore]) => (
+                          <div key={name}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                              <Avatar name={name} size={22} />
+                              <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: T.ink, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+                              <span style={{ fontSize: 13, color: T.muted }}>{formatOre(ore)} h · {totalOre ? Math.round(ore / totalOre * 100) : 0}%</span>
+                            </div>
+                            <div style={{ height: 5, borderRadius: 99, background: T.border, overflow: "hidden" }}>
+                              <div style={{ height: "100%", width: `${totalOre ? ore / totalOre * 100 : 0}%`, background: T.navy, borderRadius: 99 }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
       </ToolModal>
     </>

@@ -9,7 +9,7 @@ import { useEscKey } from "../hooks/useEscKey";
 // capitolati, pratiche edilizie e report di cantiere, con tipo, titolo, data e
 // numero di versioni. Le offerte sono legate alle commesse del progetto.
 
-const mono = "var(--font-label)";
+const mono = "var(--font-ui)";
 const fmtData = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
@@ -133,12 +133,12 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
         display: "flex", alignItems: "center", gap: 8, height: 34, padding: "0 16px",
         border: `0.5px solid ${count > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
         background: count > 0 ? T.navyLight : "transparent",
-        cursor: "pointer", fontFamily: mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase",
+        cursor: "pointer", fontFamily: mono, fontSize: 12, 
       }}>
         <span style={{ color: count > 0 ? T.navy : T.ink, fontWeight: count > 0 ? 600 : 400 }}>▦ Documenti</span>
         {count > 0
-          ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{count}</span>
-          : <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>+ Apri</span>}
+          ? <span style={{ fontFamily: mono, fontSize: 12, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{count}</span>
+          : <span style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>+ Apri</span>}
       </button>
       )}
       <ToolModal tool={tool}
@@ -149,7 +149,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexShrink: 0 }}>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 600, color: T.ink }}>Documenti</div>
-                <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
+                <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>
                   {project?.name || "Progetto"} · {count} {count === 1 ? "documento" : "documenti"}
                 </div>
               </div>
@@ -167,8 +167,8 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
                     <div key={g.key}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                         <span style={{ width: 8, height: 8, borderRadius: 2, background: g.color, flexShrink: 0 }} />
-                        <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: T.ink }}>{g.label}</span>
-                        <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>{g.items.length}</span>
+                        <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700,  color: T.ink }}>{g.label}</span>
+                        <span style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>{g.items.length}</span>
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         {g.items.map((it) => (
@@ -178,13 +178,13 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
                             onMouseLeave={(e) => { e.currentTarget.style.borderColor = T.border; }}>
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontSize: 12.5, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.titolo}</div>
-                              <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                              <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2, display: "flex", gap: 8, flexWrap: "wrap" }}>
                                 {it.data ? <span>{fmtData(it.data)}</span> : null}
                                 {it.versioni != null ? <span>· {it.versioni} {it.versioni === 1 ? "versione" : "versioni"}</span> : null}
                                 {it.stato ? <span>· {it.stato}</span> : null}
                               </div>
                             </div>
-                            <span style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", color: T.navy, flexShrink: 0 }}>Apri →</span>
+                            <span style={{ fontFamily: mono, fontSize: 12,  color: T.navy, flexShrink: 0 }}>Apri →</span>
                           </button>
                         ))}
                       </div>
@@ -194,7 +194,7 @@ export default function DocumentiPanel({ projectId, studioId, project, commesse,
               )}
             </div>
 
-            <div style={{ padding: "10px 20px", borderTop: `1px solid ${T.border}`, flexShrink: 0, fontFamily: mono, fontSize: 9.5, color: T.muted, textAlign: "center" }}>
+            <div style={{ padding: "10px 20px", borderTop: `1px solid ${T.border}`, flexShrink: 0, fontFamily: mono, fontSize: 11.5, color: T.muted, textAlign: "center" }}>
               Clicca un documento per aprirlo nel pannello corrispondente
             </div>
       </ToolModal>
