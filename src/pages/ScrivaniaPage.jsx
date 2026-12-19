@@ -14,6 +14,7 @@ import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { notifyNotaCondivisa, notifyNotaAggiornata } from "../lib/notifications";
 import { conferma } from "../lib/conferma";
+import PostItBoard from "../components/PostItBoard";
 
 const NOTE_COLORS = [
   '#FFF9C4','#F8BBD0','#C8E6C9','#BBDEFB','#E1BEE7','#FFE0B2','#FFFFFF',
@@ -302,7 +303,7 @@ function NoteCard({ note, currentMemberId, teamMembers, studioId, onDelete, onUp
 }
 
 // ── NOTA PREVIEW (card compatta per lista multi-nota) ────────────
-function NoteCardPreview({ note, onClick, teamMembers, currentMemberId }) {
+function NoteCardPreview({ note, onClick, teamMembers, currentMemberId, postit = false }) {
   const { T, isDark } = useTheme();
   const color = note.color || '#FFF9C4';
   const righe = (note.content || '').split('\n').map(r => r.trim()).filter(Boolean);
@@ -316,20 +317,25 @@ function NoteCardPreview({ note, onClick, teamMembers, currentMemberId }) {
     cursor:'pointer', padding:'14px 16px', overflow:'hidden', textAlign:'left', width:'100%',
     display:'flex', flexDirection:'column', gap:6, minHeight:110, fontFamily:'var(--font-ui)',
     ...(isDark ? { borderLeft:`4px solid ${color}` } : {}),
+    ...(postit ? { height:'100%', boxSizing:'border-box', borderRadius:6, cursor:'inherit', boxShadow: isDark ? T.shadow : '0 1px 1px rgba(0,0,0,0.06), 0 8px 16px rgba(0,0,0,0.08)' } : {}),
   };
-  return (
-    <button type="button" style={cardStyle} onClick={onClick}>
+  function contenutoNota() { return (<>
       <div style={{ fontSize:15, fontWeight:650, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', width:'100%' }}>
         {titolo || <span style={{ color:T.muted, fontWeight:500, fontStyle:'italic' }}>Nota vuota</span>}
       </div>
       {resto && (
-        <div style={{ fontSize:13, color:T.ink, opacity:0.75, lineHeight:1.5, whiteSpace:'pre-wrap', overflow:'hidden', display:'-webkit-box', WebkitLineClamp:4, WebkitBoxOrient:'vertical' }}>{resto}</div>
+        <div style={{ fontSize:13, color:T.ink, opacity:0.75, lineHeight:1.5, whiteSpace:'pre-wrap', overflow:'hidden', display:'-webkit-box', WebkitLineClamp: postit ? 3 : 4, WebkitBoxOrient:'vertical' }}>{resto}</div>
       )}
       <div style={{ marginTop:'auto', display:'flex', alignItems:'center', gap:6, fontSize:12, color:T.muted }}>
         <span>{new Date(note.updated_at || note.created_at).toLocaleDateString('it-IT', { day:'numeric', month:'short' })}</span>
         {autore && <span>· di {autore}</span>}
         {condivisa && !autore && <span>· condivisa</span>}
       </div>
+    </>); }
+  if (postit) return <div style={cardStyle}>{contenutoNota()}</div>;
+  return (
+    <button type="button" style={cardStyle} onClick={onClick}>
+      {contenutoNota()}
     </button>
   );
 }
@@ -697,11 +703,17 @@ export default function ScrivaniaPage() {
               single={true}
             />
           ) : (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(180px, 1fr))', gap:10 }}>
-              {notes.map(note => (
-                <NoteCardPreview key={note.id} note={note} teamMembers={teamMembers} currentMemberId={currentMemberId} onClick={() => setExpandedNoteId(note.id)} />
-              ))}
-            </div>
+            isMobile ? (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(180px, 1fr))', gap:10 }}>
+                {notes.map(note => (
+                  <NoteCardPreview key={note.id} note={note} teamMembers={teamMembers} currentMemberId={currentMemberId} onClick={() => setExpandedNoteId(note.id)} />
+                ))}
+              </div>
+            ) : (
+              <PostItBoard notes={notes} storageKey={`asm_postit_${currentMemberId || 'io'}`}
+                onOpen={n => setExpandedNoteId(n.id)}
+                renderNote={n => <NoteCardPreview postit note={n} teamMembers={teamMembers} currentMemberId={currentMemberId} />} />
+            )
           )}
         </div>
 

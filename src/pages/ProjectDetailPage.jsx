@@ -864,7 +864,7 @@ export default function ProjectDetailPage() {
     cursor: 'pointer', position: 'relative', overflow: 'hidden',
   };
   const kicker = { fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted };
-  const statValue = { marginTop: 4, fontFamily: "var(--font-ui)", fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  const statValue = { marginTop: 2, fontFamily: "var(--font-ui)", fontSize: isMobile ? 18 : 16, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const menuItem = (color) => ({ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color });
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
@@ -880,13 +880,13 @@ export default function ProjectDetailPage() {
   return (
     <div style={fixedTop ? { height: 'calc(100dvh - 112px)', display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}>
       {/* PROJECT HEADER — titolo, team e indicatori chiave (stile schermata commessa) */}
-      <div className="glass-card" style={{ padding: isMobile ? '16px' : '20px 24px', marginBottom: 16, flexShrink: 0, overflow: 'visible' }}>
+      <div className="glass-card" style={{ padding: isMobile ? '16px' : '14px 22px', marginBottom: isMobile ? 16 : 12, flexShrink: 0, overflow: 'visible' }}>
         <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
           <div style={{ minWidth: 0 }}>
             <div style={kicker}>
               {[project.client, project.address].filter(Boolean).join(" · ") || "Progetto"}
             </div>
-            <div style={{ marginTop: 2, fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing:'-0.025em', color: T.ink, lineHeight: 1.15 }}>
+            <div style={{ marginTop: 0, fontSize: isMobile ? 26 : 24, fontWeight: 700, letterSpacing:'-0.025em', color: T.ink, lineHeight: 1.15 }}>
               {project.name ?? "Progetto"}
             </div>
           </div>
@@ -947,7 +947,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Indicatori: avanzamento, ore, incassi, prossima scadenza */}
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: `0.5px solid ${T.borderMd}`, display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: isMobile ? 16 : 24 }}>
+        <div style={{ marginTop: isMobile ? 16 : 10, paddingTop: isMobile ? 16 : 10, borderTop: `0.5px solid ${T.borderMd}`, display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: isMobile ? 16 : 24 }}>
           {/* Avanzamento task */}
           <div style={{ minWidth: 0 }}>
             <div style={kicker}>Avanzamento</div>
@@ -1021,7 +1021,7 @@ export default function ProjectDetailPage() {
                   {formatShortDate(nextDeadline.data_pianificata)}
                   {nextDeadline.ora_pianificata && <span style={{ color: T.muted, fontWeight: 500 }}> · {String(nextDeadline.ora_pianificata).slice(0,5)}</span>}
                 </div>
-                <div style={{ marginTop: 4, fontSize: 12, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ marginTop: isMobile ? 4 : 6, fontSize: 12, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>
                   {nextDeadline.title ?? nextDeadline.name}
                 </div>
               </>
