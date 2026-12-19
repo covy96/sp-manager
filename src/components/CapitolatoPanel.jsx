@@ -111,6 +111,9 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
   const [xlsxMenu, setXlsxMenu] = useState(false); // scelta Excel protetto / modificabile
   const [xlsxPwd, setXlsxPwd] = useState(""); // password per togliere la protezione (non salvata)
   const [view, setView] = useState("versioni"); // versioni | recap | edit
+  // In modifica il capitolato si apre in una scheda a parte, a tutto schermo
+  useBodyScrollLock(tool.inline && open && view === "edit");
+  useEscKey(() => setView("recap"), tool.inline && open && view === "edit");
   const [importOpen, setImportOpen] = useState(false);
   const [importList, setImportList] = useState([]);
   const [importLoading, setImportLoading] = useState(false);
@@ -620,11 +623,11 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
   const nVoci = righe.length;
 
   // ── stili ──────────────────────────────────────────────────────────────────
-  const mono = "var(--font-label)";
+  const mono = "var(--font-ui)";
   const inputSt = { padding: "6px 10px", boxSizing: "border-box", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: "var(--font-ui)", outline: "none" };
-  const miniInput = { ...inputSt, padding: "4px 6px", fontSize: 11, fontFamily: mono, textAlign: "right", width: "100%" };
-  const labelSt = { fontFamily: mono, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: T.muted, marginBottom: 4 };
-  const btnGhost = { border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: "transparent", color: T.ink, fontFamily: mono, fontSize: isMobile ? 10 : 11, letterSpacing: "0.06em", textTransform: "uppercase", padding: isMobile ? "8px 10px" : "8px 16px", cursor: "pointer" };
+  const miniInput = { ...inputSt, padding: "4px 6px", fontSize: 13, fontFamily: mono, textAlign: "right", width: "100%" };
+  const labelSt = { fontFamily: mono, fontSize: 12,  color: T.muted, marginBottom: 4 };
+  const btnGhost = { border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: "transparent", color: T.ink, fontFamily: mono, fontSize: isMobile ? 10 : 11,  padding: isMobile ? "8px 10px" : "8px 16px", cursor: "pointer" };
   const btnPrimary = { ...btnGhost, border: "none", background: T.navy, color: T.bg };
 
   return (
@@ -634,17 +637,17 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
         display: "flex", alignItems: "center", gap: 8, height: 34, padding: "0 16px",
         border: `0.5px solid ${versCount > 0 ? T.navy : T.borderMd}`, borderRadius: T.radiusSm,
         background: versCount > 0 ? T.navyLight : "transparent",
-        cursor: "pointer", fontFamily: mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase",
+        cursor: "pointer", fontFamily: mono, fontSize: 12, 
       }}>
         <span style={{ color: versCount > 0 ? T.navy : T.ink, fontWeight: versCount > 0 ? 600 : 400 }}>▤ Capitolato</span>
         {versCount > 0
-          ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{versCount}</span>
-          : <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>+ Apri</span>}
+          ? <span style={{ fontFamily: mono, fontSize: 12, color: T.navy, border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, padding: "1px 6px" }}>{versCount}</span>
+          : <span style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>+ Apri</span>}
       </button>
       )}
       <BodyPortal>
 
-      <ToolModal tool={tool}
+      <ToolModal tool={tool} fullscreen={view === "edit"}
           overlayStyle={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", padding: 12 }}
           cardStyle={{ width: "100%", maxWidth: 1180, height: "92vh", display: "flex", flexDirection: "column", background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusLg, overflow: "hidden", boxShadow: "0 24px 80px rgba(0,0,0,0.35)" }}
           inlineStyle={view === "edit" ? (isMobile ? { height: "calc(100dvh - 150px)", minHeight: 520, overflow: "hidden" } : { flex: "1 1 0", height: 0, minHeight: 420, overflow: "hidden" }) : undefined}>
@@ -659,7 +662,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   <div style={{ fontSize: 16, fontWeight: 600, color: T.ink }}>
                     Capitolato · {view === "versioni" ? "Versioni" : view === "recap" ? "Recap" : "Modifica"}
                   </div>
-                  <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
+                  <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>
                     {project?.name || "Progetto"}
                     {view === "versioni"
                       ? ` · ${versioni.length} ${versioni.length === 1 ? "versione" : "versioni"}`
@@ -715,27 +718,27 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                                 style={{ flex: "1 1 180px", minWidth: 0, fontSize: 16, fontWeight: 600, color: T.ink, background: T.bg || T.surface, border: `1px solid ${T.navy}`, borderRadius: 8, padding: "7px 10px", outline: "none", fontFamily: "inherit" }}
                               />
                               <div style={{ display: "flex", gap: 6 }}>
-                                <button type="button" onClick={annullaRinomina} style={{ background: "none", border: `0.5px solid ${T.border}`, borderRadius: 8, cursor: "pointer", color: T.muted, fontFamily: mono, fontSize: 11, padding: "8px 12px" }}>Annulla</button>
-                                <button type="submit" style={{ background: T.navy, border: "none", borderRadius: 8, cursor: "pointer", color: "#fff", fontFamily: mono, fontSize: 11, padding: "8px 12px" }}>Salva</button>
+                                <button type="button" onClick={annullaRinomina} style={{ background: "none", border: `0.5px solid ${T.border}`, borderRadius: 8, cursor: "pointer", color: T.muted, fontFamily: mono, fontSize: 13, padding: "8px 12px" }}>Annulla</button>
+                                <button type="submit" style={{ background: T.navy, border: "none", borderRadius: 8, cursor: "pointer", color: "#fff", fontFamily: mono, fontSize: 13, padding: "8px 12px" }}>Salva</button>
                               </div>
                             </form>
                           ) : (
                           <button onClick={() => apriVersione(v)} style={{ flex: 1, display: "flex", alignItems: "center", gap: 12, columnGap: 12, rowGap: 4, flexWrap: "wrap", background: "none", border: "none", cursor: "pointer", textAlign: "left", padding: 0, minWidth: 0 }}>
                             <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
                               <span style={{ fontSize: 14, fontWeight: 700, color: att ? T.navy : T.ink, overflowWrap: "anywhere" }}>{nomeVersione(v)}</span>
-                              {v.nome ? <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>Versione {v.n} · {formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</span> : null}
+                              {v.nome ? <span style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>Versione {v.n} · {formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</span> : null}
                             </span>
-                            {rev ? <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, border: `0.5px solid ${T.border}`, borderRadius: 3, padding: "1px 6px" }}>rev {rev}</span> : null}
-                            <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, flex: 1 }}>{v.nome ? "" : <>{formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</>}</span>
-                            {att ? <span style={{ fontFamily: mono, fontSize: 10, color: T.navy }}>attiva</span> : null}
-                            <span style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", color: T.navy }}>Apri →</span>
+                            {rev ? <span style={{ fontFamily: mono, fontSize: 12, color: T.muted, border: `0.5px solid ${T.border}`, borderRadius: 3, padding: "1px 6px" }}>rev {rev}</span> : null}
+                            <span style={{ fontFamily: mono, fontSize: 12, color: T.muted, flex: 1 }}>{v.nome ? "" : <>{formattaData(v.ts)} · {nv} {nv === 1 ? "voce" : "voci"}</>}</span>
+                            {att ? <span style={{ fontFamily: mono, fontSize: 12, color: T.navy }}>attiva</span> : null}
+                            <span style={{ fontFamily: mono, fontSize: 12,  color: T.navy }}>Apri →</span>
                           </button>
                           )}
                           {renVer !== v.n && <button onClick={() => setMenuVer(menuVer === v.n ? null : v.n)} title="Altre azioni" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 16, lineHeight: 1, padding: "2px 4px" }}>⋮</button>}
                           {menuVer === v.n && (
                             <div className="asm-menu" style={{ position: "absolute", right: 6, top: "100%", marginTop: 2, zIndex: 10, background: T.bg, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 170, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}>
-                              <button onClick={() => avviaRinomina(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer", color: T.ink, fontFamily: mono, fontSize: 11, padding: "10px 12px" }}>Rinomina versione</button>
-                              <button onClick={() => eliminaVersione(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", color: T.red, fontFamily: mono, fontSize: 11, padding: "10px 12px" }}>Elimina versione</button>
+                              <button onClick={() => avviaRinomina(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `0.5px solid ${T.border}`, cursor: "pointer", color: T.ink, fontFamily: mono, fontSize: 13, padding: "10px 12px" }}>Rinomina versione</button>
+                              <button onClick={() => eliminaVersione(v)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", color: T.red, fontFamily: mono, fontSize: 13, padding: "10px 12px" }}>Elimina versione</button>
                             </div>
                           )}
                         </div>
@@ -747,7 +750,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
             ) : view === "recap" ? (
               <div style={{ flex: 1, overflowY: "auto", padding: 20, minHeight: 0 }}>
                 <div style={{ maxWidth: tool.inline ? "none" : 820, margin: "0 auto" }}>
-                  <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginBottom: 16 }}>
+                  <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginBottom: 16 }}>
                     {[meta.committente && `Committente: ${meta.committente}`, meta.localita && `Località: ${meta.localita}`, meta.revisione && `Rev ${meta.revisione}`, versioneAttiva && nomeVersione(versioni.find((x) => x.n === versioneAttiva) || { n: versioneAttiva })].filter(Boolean).join("  ·  ") || "—"}
                   </div>
                   {gruppi.length === 0 ? (
@@ -758,16 +761,16 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   ) : gruppi.map((g) => (
                     <button key={g.originalCode} onClick={() => setView("edit")} style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 10, padding: 0, background: "none", border: "none", cursor: "pointer" }}>
                       <div style={{ border: `0.5px solid ${T.border}`, borderRadius: T.radiusSm, overflow: "hidden", background: T.surface }}>
-                        <div style={{ background: T.navy, color: "#fff", padding: "8px 12px", fontFamily: mono, fontSize: 11, fontWeight: 700, display: "flex", justifyContent: "space-between" }}>
+                        <div style={{ background: T.navy, color: "#fff", padding: "8px 12px", fontFamily: mono, fontSize: 13, fontWeight: 700, display: "flex", justifyContent: "space-between" }}>
                           <span>{g.titoloPagina}</span>
                           <span style={{ opacity: 0.85 }}>{g.items.length} {g.items.length === 1 ? "voce" : "voci"}</span>
                         </div>
                         <div style={{ padding: "8px 12px" }}>
                           {g.items.map((r) => (
                             <div key={r._key} style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "4px 0", fontSize: 12 }}>
-                              <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, fontWeight: 600, width: 34, flexShrink: 0 }}>{r._code}</span>
+                              <span style={{ fontFamily: mono, fontSize: 12, color: T.navy, fontWeight: 600, width: 34, flexShrink: 0 }}>{r._code}</span>
                               <span style={{ color: T.ink, flex: 1 }}>{r.titolo}</span>
-                              <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>{r.assistenza ? (assistenzaBasi(r.assistenza).map((c) => { const p = assistenzaPerc(r.assistenza, c); return `${c}${p === "" || p == null ? "" : " " + p + "%"}`; }).join(" · ") || "—") : `${fmtNum(totaleRigaEff(r))} ${r.unita}`}</span>
+                              <span style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>{r.assistenza ? (assistenzaBasi(r.assistenza).map((c) => { const p = assistenzaPerc(r.assistenza, c); return `${c}${p === "" || p == null ? "" : " " + p + "%"}`; }).join(" · ") || "—") : `${fmtNum(totaleRigaEff(r))} ${r.unita}`}</span>
                             </div>
                           ))}
                         </div>
@@ -780,7 +783,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
               <>
                 {/* Meta copertina (su telefono richiudibile, per lasciare spazio alle voci) */}
                 {isMobile && (
-                  <button onClick={() => setMetaAperta((v) => !v)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", background: "none", border: "none", borderBottom: `1px solid ${T.border}`, cursor: "pointer", fontFamily: mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted, flexShrink: 0 }}>
+                  <button onClick={() => setMetaAperta((v) => !v)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", background: "none", border: "none", borderBottom: `1px solid ${T.border}`, cursor: "pointer", fontFamily: mono, fontSize: 12,  color: T.muted, flexShrink: 0 }}>
                     <span>Dati copertina{!metaAperta && meta.nome ? ` · ${meta.nome}` : ""}</span><span>{metaAperta ? "▴" : "▾"}</span>
                   </button>
                 )}
@@ -806,7 +809,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   : { width: 340, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", minHeight: 0 }}>
                   {/* Le voci finiscono da sole nella loro mega-voce; con ⋮ si spostano */}
                   <div style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}`, display: isMobile ? "none" : "block" }}>
-                    <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, lineHeight: 1.4 }}>
+                    <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, lineHeight: 1.4 }}>
                       Ogni voce entra nella sua mega-voce (demolizioni, costruzioni…). Usa ⋮ sulla voce per spostarla.
                     </div>
                   </div>
@@ -822,16 +825,16 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                     {destGruppo && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, padding: "8px 10px", borderRadius: T.radiusSm, background: T.navyLight, border: `0.5px solid ${T.navy}` }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted }}>Le voci vanno in</div>
-                          <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: T.navy, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{destGruppo.titoloPagina}</div>
+                          <div style={{ fontFamily: mono, fontSize: 11,  color: T.muted }}>Le voci vanno in</div>
+                          <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: T.navy, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{destGruppo.titoloPagina}</div>
                         </div>
-                        <button onClick={() => setDest("")} title="Torna alla sezione naturale di ogni voce" style={{ ...iconBtn(T), width: "auto", padding: "0 8px", fontFamily: mono, fontSize: 10 }}>Fine ✕</button>
+                        <button onClick={() => setDest("")} title="Torna alla sezione naturale di ogni voce" style={{ ...iconBtn(T), width: "auto", padding: "0 8px", fontFamily: mono, fontSize: 12 }}>Fine ✕</button>
                       </div>
                     )}
                   </div>
                   <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
                     {risultati.length === 0 ? (
-                      <div style={{ color: T.muted, fontFamily: mono, fontSize: 11, padding: 12, textAlign: "center" }}>
+                      <div style={{ color: T.muted, fontFamily: mono, fontSize: 13, padding: 12, textAlign: "center" }}>
                         <div style={{ marginBottom: 10 }}>Nessuna voce{query.trim() ? ` per "${query.trim()}"` : ""}</div>
                         <button onClick={openNuovaVoce} style={{ ...btnGhost, padding: "6px 12px" }}>+ Crea nuova voce</button>
                       </div>
@@ -841,8 +844,8 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                         onMouseEnter={(e) => { e.currentTarget.style.borderColor = T.navy; }}
                         onMouseLeave={(e) => { e.currentTarget.style.borderColor = T.border; }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                          <span style={{ fontFamily: mono, fontSize: 10, color: T.navy, fontWeight: 600 }}>{codiceVisibile(v.codice, v.categoria_code)}</span>
-                          <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>{letteraCategoria(v.categoria_code)}{v.unita ? " · " + v.unita : ""}{v._added ? <span style={{ marginLeft: 6, padding: "1px 6px", borderRadius: 999, background: T.navyLight, color: T.navy, fontWeight: 700 }}>✓ ×{v._added}</span> : null}</span>
+                          <span style={{ fontFamily: mono, fontSize: 12, color: T.navy, fontWeight: 600 }}>{codiceVisibile(v.codice, v.categoria_code)}</span>
+                          <span style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>{letteraCategoria(v.categoria_code)}{v.unita ? " · " + v.unita : ""}{v._added ? <span style={{ marginLeft: 6, padding: "1px 6px", borderRadius: 999, background: T.navyLight, color: T.navy, fontWeight: 700 }}>✓ ×{v._added}</span> : null}</span>
                         </div>
                         <div style={{ fontSize: 11.5, fontWeight: 600, color: T.ink, marginTop: 2 }}>{v.titolo}</div>
                         <RichText value={v.descrizione} style={{ fontSize: 10, color: T.muted, marginTop: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "normal" }} />
@@ -860,7 +863,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   ) : gruppiEdit.map((g) => (
                     <div key={g.originalCode} id={`cap-sez-${g.originalCode}`} style={{ marginBottom: 24, scrollMarginTop: 8 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, minHeight: 26 }}>
-                        <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: T.navy, letterSpacing: "0.05em", flex: 1, minWidth: 0 }}>
+                        <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: T.navy,  flex: 1, minWidth: 0 }}>
                           {g.titoloPagina}
                         </div>
                         {g.custom && (
@@ -875,7 +878,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                         )}
                       </div>
                       {g.custom && g.items.length === 0 && (
-                        <div style={{ border: `1px dashed ${T.borderMd}`, borderRadius: T.radiusSm, padding: "14px 12px", marginBottom: 8, color: T.muted, fontFamily: mono, fontSize: 11, textAlign: "center", lineHeight: 1.5 }}>
+                        <div style={{ border: `1px dashed ${T.borderMd}`, borderRadius: T.radiusSm, padding: "14px 12px", marginBottom: 8, color: T.muted, fontFamily: mono, fontSize: 13, textAlign: "center", lineHeight: 1.5 }}>
                           Macrovoce vuota. {dest === g.originalCode ? "Scegli le voci dalla libreria a sinistra (o crea una nuova voce): entrano qui." : "Premi “+ Voci qui” e scegli le voci dalla libreria."}
                         </div>
                       )}
@@ -903,7 +906,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
             {!loading && view !== "versioni" && (
               <div style={{ padding: isMobile ? "10px 12px" : "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 8 : 12, flexWrap: isMobile ? "wrap" : "nowrap", flexShrink: 0 }}>
                 <div style={{ display: isMobile ? "none" : "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>
+                  <div style={{ fontFamily: mono, fontSize: 12, color: T.muted }}>
                     {nVoci} voci in {gruppi.length} {gruppi.length === 1 ? "categoria" : "categorie"}
                   </div>
                   <button onClick={openImport} disabled={busy} style={{ ...btnGhost, padding: "6px 12px", opacity: busy ? 0.5 : 1 }}><ProgressLabel busy={busy}>⤵ Importa da progetto</ProgressLabel></button>
@@ -914,7 +917,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                     {xlsxMenu && (
                       <div className="asm-menu asm-menu-br" style={{ position: "absolute", right: 0, bottom: "100%", marginBottom: 4, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 300 }}>
                         <div style={{ padding: "10px 12px", borderBottom: `0.5px solid ${T.border}` }}>
-                          <div style={{ fontFamily: mono, fontSize: 11, color: T.ink }}>Per l'impresa (protetto)</div>
+                          <div style={{ fontFamily: mono, fontSize: 13, color: T.ink }}>Per l'impresa (protetto)</div>
                           <div style={{ fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.35 }}>Modificabili solo i prezzi. La password serve per Revisione › Rimuovi protezione foglio.</div>
                           <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                             <input type="password" value={xlsxPwd} onChange={e => setXlsxPwd(e.target.value)} onKeyDown={e => { if (e.key === "Enter") handleXlsx(true, xlsxPwd); }} placeholder="Password (facoltativa)" autoComplete="new-password"
@@ -923,7 +926,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                           </div>
                         </div>
                         <button onClick={() => handleXlsx(false)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", padding: "10px 12px" }}>
-                          <div style={{ fontFamily: mono, fontSize: 11, color: T.ink }}>Modificabile</div>
+                          <div style={{ fontFamily: mono, fontSize: 13, color: T.ink }}>Modificabile</div>
                           <div style={{ fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.35 }}>Nessun blocco: tutte le celle sono libere.</div>
                         </button>
                       </div>
@@ -946,7 +949,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>Importa da un altro progetto</div>
-                <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>Le voci vengono aggiunte al capitolato corrente</div>
+                <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>Le voci vengono aggiunte al capitolato corrente</div>
               </div>
               <button onClick={() => setImportOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>
             </div>
@@ -962,11 +965,11 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = T.border; }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 12.5, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.project_name}</div>
-                    <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
+                    <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>
                       {it.nVoci} {it.nVoci === 1 ? "voce" : "voci"}{it.aggiornato ? ` · ${formattaData(it.aggiornato)}` : ""}
                     </div>
                   </div>
-                  <span style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", color: T.navy, flexShrink: 0 }}>Importa →</span>
+                  <span style={{ fontFamily: mono, fontSize: 12,  color: T.navy, flexShrink: 0 }}>Importa →</span>
                 </button>
               ))}
             </div>
@@ -982,7 +985,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>Nuova voce</div>
-                <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>Voce personalizzata, aggiunta al capitolato corrente</div>
+                <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>Voce personalizzata, aggiunta al capitolato corrente</div>
               </div>
               <button onClick={() => setNuovaOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>
             </div>
@@ -1019,11 +1022,11 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                 </div>
               </div>
               {isSezioneCustom(nuova.categoria_code) ? (
-                <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, lineHeight: 1.4 }}>
+                <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, lineHeight: 1.4 }}>
                   La voce resta solo in questo capitolato (le macrovoci personalizzate non sono in libreria).
                 </div>
               ) : (
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: mono, fontSize: 11, color: T.ink, cursor: studioId ? "pointer" : "not-allowed", opacity: studioId ? 1 : 0.5 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: mono, fontSize: 13, color: T.ink, cursor: studioId ? "pointer" : "not-allowed", opacity: studioId ? 1 : 0.5 }}>
                   <Toggle size="sm" checked={nuova.salvaLibreria && !!studioId} disabled={!studioId} onChange={(v) => setNuova((n) => ({ ...n, salvaLibreria: v }))} />
                   Salva anche in libreria (riutilizzabile nei prossimi capitolati)
                 </label>
@@ -1053,7 +1056,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
               <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>{sezModal.code ? "Modifica macrovoce" : "Nuova macrovoce"}</div>
-                  <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>Sezione personalizzata di questo capitolato</div>
+                  <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>Sezione personalizzata di questo capitolato</div>
                 </div>
                 <button onClick={() => setSezModal(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>
               </div>
@@ -1076,7 +1079,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
                   <span style={{ width: 34, height: 34, borderRadius: 10, background: T.navy, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: mono, fontSize: 16, fontWeight: 700, flexShrink: 0 }}>{lettera}</span>
                   <div style={{ fontSize: 12, color: T.ink, lineHeight: 1.4 }}>
                     <div style={{ fontWeight: 600 }}>{lettera}) {(sezModal.nome.trim() || "Nuova macrovoce").toUpperCase()}</div>
-                    <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 2 }}>
+                    <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 2 }}>
                       {scalano.length ? `Le sezioni successive scalano di una lettera (${scalano[0].titoloPagina.split(")")[0]} → ${"ABCDEFGHILMNOPQRSTUVZ"[idx + 1] || "?"}…)` : "Ultima sezione del capitolato"}
                     </div>
                   </div>
@@ -1101,7 +1104,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
 
 function chip(T, active) {
   return {
-    fontFamily: "var(--font-label)", fontSize: 10, padding: "4px 8px", cursor: "pointer",
+    fontFamily: "var(--font-ui)", fontSize: 12, padding: "4px 8px", cursor: "pointer",
     border: `0.5px solid ${active ? T.navy : T.border}`, borderRadius: T.radiusSm,
     // lo sfondo dell'attivo è la pillola che scivola (GlidePills)
     background: "transparent", color: active ? T.bg : T.muted,
@@ -1114,7 +1117,7 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
   const [catMenu, setCatMenu] = useState(false); // menu ⋮ "sposta in un'altra mega-voce"
   const tot = totaleRigaEff(r);
   const labels = (r.sommano_labels && r.sommano_labels.length) ? r.sommano_labels : [`SOMMANO ${r.unita || ""}`.trim()];
-  const cellHead = { fontFamily: mono, fontSize: 10, color: T.muted, textAlign: "center", paddingBottom: 2 };
+  const cellHead = { fontFamily: mono, fontSize: 12, color: T.muted, textAlign: "center", paddingBottom: 2 };
   const grid = "1fr 52px 52px 52px 60px 24px"; // descrizione, lung, larg, hpeso, qta, x
 
   return (
@@ -1122,7 +1125,7 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: T.navy, flexShrink: 0 }}>{r._code || r.codice}</span>
+            <span style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: T.navy, flexShrink: 0 }}>{r._code || r.codice}</span>
             <input value={r.titolo} onChange={(e) => onPatch({ titolo: e.target.value })}
               style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 700, color: T.ink, background: "transparent", border: "none", borderBottom: `1px dashed transparent`, outline: "none", fontFamily: "var(--font-ui)", padding: "1px 0" }}
               onFocus={(e) => (e.target.style.borderBottomColor = T.borderMd)}
@@ -1130,7 +1133,7 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
             {/* Selettore "sommano": unità o Fornitura + Posa */}
             <select value={presetKeyOf(r)} title="Tipo di sommano"
               onChange={(e) => { const p = presetPatch(r, e.target.value); if (p) onPatch(p); }}
-              style={{ flexShrink: 0, fontFamily: mono, fontSize: 10, color: r.tipo === "fornitura_posa" ? "#b45309" : T.navy, background: T.surface, border: `0.5px solid ${T.borderMd}`, borderRadius: 3, padding: "2px 4px", cursor: "pointer", outline: "none" }}>
+              style={{ flexShrink: 0, fontFamily: mono, fontSize: 12, color: r.tipo === "fornitura_posa" ? "#b45309" : T.navy, background: T.surface, border: `0.5px solid ${T.borderMd}`, borderRadius: 3, padding: "2px 4px", cursor: "pointer", outline: "none" }}>
               {presetKeyOf(r) === "" && <option value="">{r.unita || "unità…"}</option>}
               {SOMMANO_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.key === "fp" && r.tipo === "fornitura_posa" && labels.length === 1 ? `Solo ${labels[0].split(" - ")[0].toLowerCase()}` : p.label}</option>)}
             </select>
@@ -1148,12 +1151,12 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
               <>
                 <div onClick={() => setCatMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 9 }} />
                 <div className="asm-menu" style={{ position: "absolute", right: 0, top: "100%", marginTop: 2, zIndex: 10, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, overflow: "hidden", minWidth: 220, maxHeight: 280, overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,0.28)" }}>
-                  <div style={{ padding: "8px 12px", fontFamily: mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted, borderBottom: `0.5px solid ${T.border}` }}>Sposta in</div>
+                  <div style={{ padding: "8px 12px", fontFamily: mono, fontSize: 12,  color: T.muted, borderBottom: `0.5px solid ${T.border}` }}>Sposta in</div>
                   {CAPITOLATO_CATEGORIE.map((c) => {
                     const cur = c.code === r.categoria_code;
                     return (
                       <button key={c.code} onClick={() => { if (!cur) onMoveCat(c.code); setCatMenu(false); }}
-                        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: cur ? T.navyLight : "none", border: "none", cursor: cur ? "default" : "pointer", fontFamily: mono, fontSize: 11, color: cur ? T.navy : T.ink, padding: "8px 12px" }}>
+                        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: cur ? T.navyLight : "none", border: "none", cursor: cur ? "default" : "pointer", fontFamily: mono, fontSize: 13, color: cur ? T.navy : T.ink, padding: "8px 12px" }}>
                         <span style={{ fontWeight: 700, width: 18, flexShrink: 0 }}>{c.lettera}</span>
                         <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.nomeIndice || c.nome}</span>
                         {cur ? <span style={{ marginLeft: "auto", fontSize: 10 }}>✓</span> : null}
@@ -1161,13 +1164,13 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
                     );
                   })}
                   {macrovoci.length > 0 && (
-                    <div style={{ padding: "8px 12px", fontFamily: mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted, borderTop: `0.5px solid ${T.border}`, borderBottom: `0.5px solid ${T.border}` }}>Macrovoci personalizzate</div>
+                    <div style={{ padding: "8px 12px", fontFamily: mono, fontSize: 12,  color: T.muted, borderTop: `0.5px solid ${T.border}`, borderBottom: `0.5px solid ${T.border}` }}>Macrovoci personalizzate</div>
                   )}
                   {macrovoci.map((m) => {
                     const cur = m.code === r.categoria_code;
                     return (
                       <button key={m.code} onClick={() => { if (!cur) onMoveCat(m.code); setCatMenu(false); }}
-                        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: cur ? T.navyLight : "none", border: "none", cursor: cur ? "default" : "pointer", fontFamily: mono, fontSize: 11, color: cur ? T.navy : T.ink, padding: "8px 12px" }}>
+                        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: cur ? T.navyLight : "none", border: "none", cursor: cur ? "default" : "pointer", fontFamily: mono, fontSize: 13, color: cur ? T.navy : T.ink, padding: "8px 12px" }}>
                         <span style={{ fontWeight: 700, width: 18, flexShrink: 0 }}>{m.lettera}</span>
                         <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.nome}</span>
                         {cur ? <span style={{ marginLeft: "auto", fontSize: 10 }}>✓</span> : null}
@@ -1203,7 +1206,7 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
               <input value={m.larg} onChange={(e) => onPatchMisura(i, { larg: e.target.value })} style={miniInput} />
               <input value={m.hpeso} onChange={(e) => onPatchMisura(i, { hpeso: e.target.value })} style={miniInput} />
               {auto ? (
-                <div style={{ fontFamily: mono, fontSize: 11, textAlign: "right", color: T.ink, padding: "4px 6px" }}>{fmtNum(q)}</div>
+                <div style={{ fontFamily: mono, fontSize: 13, textAlign: "right", color: T.ink, padding: "4px 6px" }}>{fmtNum(q)}</div>
               ) : (
                 <input value={m.qta} onChange={(e) => onPatchMisura(i, { qta: e.target.value })} style={miniInput} />
               )}
@@ -1211,13 +1214,13 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
             </div>
           );
         })}
-        <button onClick={onAddMisura} style={{ fontFamily: mono, fontSize: 10, color: T.navy, background: "none", border: "none", cursor: "pointer", padding: "2px 0", letterSpacing: "0.05em" }}>+ aggiungi misura</button>
+        <button onClick={onAddMisura} style={{ fontFamily: mono, fontSize: 12, color: T.navy, background: "none", border: "none", cursor: "pointer", padding: "2px 0", }}>+ aggiungi misura</button>
       </div>
 
       {/* SOMMANO */}
       <div style={{ marginTop: 6, paddingTop: 6, borderTop: `0.5px dashed ${T.border}` }}>
         {labels.map((lab, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 10.5, fontWeight: 700, color: T.ink, minHeight: 20 }}>
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 12.5, fontWeight: 700, color: T.ink, minHeight: 20 }}>
             <span style={{ flex: 1, minWidth: 0 }}>{lab}</span><span>{fmtNum(tot)}</span>
             {r.tipo === "fornitura_posa" && (
               labels.length > 1 ? (
@@ -1230,7 +1233,7 @@ function RigaEditor({ r, T, mono, miniInput, onPatch, onRemove, onDuplica, onMov
         ))}
         {r.tipo === "fornitura_posa" && partiMancantiSommano({ ...r, sommano_labels: labels }).map((lab) => (
           <button key={lab} title="Rimetti questa riga" onClick={() => onPatch({ sommano_labels: ripristinaEtichettaSommano({ ...r, sommano_labels: labels }, lab) })}
-            style={{ marginTop: 4, fontFamily: mono, fontSize: 10, color: T.navy, background: "none", border: `0.5px dashed ${T.borderMd}`, borderRadius: 999, cursor: "pointer", padding: "2px 10px", letterSpacing: "0.05em" }}>
+            style={{ marginTop: 4, fontFamily: mono, fontSize: 12, color: T.navy, background: "none", border: `0.5px dashed ${T.borderMd}`, borderRadius: 999, cursor: "pointer", padding: "2px 10px", }}>
             + rimetti {lab.split(" - ")[0].toLowerCase()}
           </button>
         ))}
@@ -1260,7 +1263,7 @@ function AssistenzaEditor({ r, T, mono, onPatch }) {
   const toggle = (code) => patchA({ basi: basi.includes(code) ? basi.filter((c) => c !== code) : [...basi, code] });
   const setPerc = (code, val) => patchA({ percs: { ...percs, [code]: val === "" ? "" : Number(val) } });
   const inSt = { padding: "6px 8px", boxSizing: "border-box", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink, fontSize: 12, fontFamily: mono, outline: "none" };
-  const lab = { fontFamily: mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted, marginBottom: 4 };
+  const lab = { fontFamily: mono, fontSize: 12,  color: T.muted, marginBottom: 4 };
   return (
     <div style={{ marginTop: 8, padding: "10px 12px", border: `0.5px solid ${T.navy}`, borderRadius: T.radiusSm, background: T.navyLight }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 130px", gap: 8, alignItems: "center", marginBottom: 4 }}>
@@ -1275,7 +1278,7 @@ function AssistenzaEditor({ r, T, mono, onPatch }) {
           return (
             <div key={imp.code} style={{ display: "grid", gridTemplateColumns: "1fr 130px", gap: 8, alignItems: "center" }}>
               <label title={self ? "Stessa categoria della voce: non selezionabile" : ""}
-                style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: mono, fontSize: 11, color: self ? T.muted : T.ink, cursor: self ? "not-allowed" : "pointer", opacity: self ? 0.5 : 1, minWidth: 0 }}>
+                style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: mono, fontSize: 13, color: self ? T.muted : T.ink, cursor: self ? "not-allowed" : "pointer", opacity: self ? 0.5 : 1, minWidth: 0 }}>
                 <Toggle size="sm" checked={on} disabled={self} onChange={() => toggle(imp.code)} />
                 <span style={{ color: on ? T.navy : "inherit", fontWeight: on ? 700 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{imp.code}) {imp.nome}</span>
               </label>
@@ -1289,9 +1292,9 @@ function AssistenzaEditor({ r, T, mono, onPatch }) {
           );
         })}
       </div>
-      <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginTop: 6, textAlign: "right" }}>vuota = la mette l'impresa</div>
-      <div style={{ marginTop: 8, fontFamily: mono, fontSize: 10, color: T.navy, fontWeight: 700 }}>{assistenzaLabel(a)}</div>
-      <div style={{ marginTop: 2, fontFamily: mono, fontSize: 10, color: T.muted }}>
+      <div style={{ fontFamily: mono, fontSize: 12, color: T.muted, marginTop: 6, textAlign: "right" }}>vuota = la mette l'impresa</div>
+      <div style={{ marginTop: 8, fontFamily: mono, fontSize: 12, color: T.navy, fontWeight: 700 }}>{assistenzaLabel(a)}</div>
+      <div style={{ marginTop: 2, fontFamily: mono, fontSize: 12, color: T.muted }}>
         {basi.length === 0
           ? "Seleziona almeno un impianto."
           : `L'importo si calcola nell'Excel: per ogni impianto, la sua % × il totale di quell'impianto (si aggiorna quando l'impresa compila i prezzi). Lascia la % vuota per farla mettere all'impresa.`}

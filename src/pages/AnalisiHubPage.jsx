@@ -303,8 +303,9 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <Anello T={T} perc={conv} color={T.green} label={`${conv}%`} />
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: T.muted }}>Accettate tra quelle chiuse</div>
+                <div style={{ fontSize: 13, color: T.muted }}>Accettate su quelle con risposta</div>
                 <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.ink }}>{nAcc} su {nAcc + nRif}</div>
+                <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>le {nCorso} in attesa non contano</div>
               </div>
             </div>
             <div style={{ marginTop: 16 }}>
@@ -1715,7 +1716,7 @@ export default function AnalisiHubPage() {
             const inAnno = offerte.filter(o => !annoOfferte || new Date(o.data_offerta || o.created_at).getFullYear() === annoOfferte);
             const acc = inAnno.filter(o => o.stato === "accettata").length;
             const chiuse = inAnno.filter(o => o.stato === "accettata" || o.stato === "rifiutata").length;
-            return inAnno.length ? `${inAnno.length} offerte ${annoOfferte ? `nel ${annoOfferte}` : "in totale"}, ${chiuse ? `${Math.round(acc / chiuse * 100)}% accettate tra quelle chiuse` : "nessuna ancora chiusa"}.` : "Nessuna offerta nel periodo.";
+            return inAnno.length ? `${inAnno.length} offerte ${annoOfferte ? `nel ${annoOfferte}` : "in totale"}, ${chiuse ? `${Math.round(acc / chiuse * 100)}% accettate tra quelle che hanno già avuto una risposta` : "nessuna ancora chiusa"}.` : "Nessuna offerta nel periodo.";
           })()}
           {activeTab === "statistiche" && "Andamento di offerte, incassi, ore e cantieri."}
           {activeTab === "commesse" && `${commesse.filter(c => !c.archived).length} commesse attive.`}

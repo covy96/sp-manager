@@ -65,8 +65,8 @@ export default function SettingsShell({ children }) {
   if (isMobile) return children;
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "232px minmax(0,1fr)", gap: 28, alignItems: "start" }}>
-      <nav className="glass-card" aria-label="Impostazioni" style={{ position: "sticky", top: 16, padding: "18px 10px 12px", borderRadius: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 232px", gap: 28, alignItems: "start" }}>
+      <nav className="glass-card" aria-label="Impostazioni" style={{ gridColumn: 2, gridRow: 1, position: "sticky", top: 16, padding: "18px 10px 12px", borderRadius: 20 }}>
         <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: T.ink, padding: "0 10px 10px" }}>Impostazioni</div>
         {SEZIONI_IMPOSTAZIONI.map((g) => (
           <div key={g.gruppo} style={{ marginTop: 8 }}>
@@ -92,7 +92,7 @@ export default function SettingsShell({ children }) {
           </div>
         ))}
       </nav>
-      <div style={{ minWidth: 0 }}>{children}</div>
+      <div style={{ minWidth: 0, gridColumn: 1, gridRow: 1 }}>{children}</div>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { formatOre } from "../lib/utils";
 import { useEscKey } from "../hooks/useEscKey";
 import LinkedCommesseField from "../components/LinkedCommesseField";
 import { conferma } from "../lib/conferma";
+import SlidingTabs from "../components/SlidingTabs";
 
 // ── HELPERS ──────────────────────────────────────────────────────
 function getInitials(name) {
@@ -152,15 +153,21 @@ function ScrollBox({ children, maxHeight = 160 }) {
 }
 
 // ── PROJECT CARD ─────────────────────────────────────────────────
-function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers, onEdit, onArchive, onDelete, navigate, draggable, isDragging, isDragOver, onDragStart, onDragOver, onDrop, onDragEnd }) {
+// Stato di avanzamento ricavato dalle task (content-aware: guida filtri e riepilogo)
+function statoProgetto(t) {
+  if (!t || !t.total) return 'da_iniziare';
+  if (t.completed >= t.total) return 'completati';
+  if (t.completed === 0) return 'da_iniziare';
+  return t.completed / t.total >= 0.8 ? 'quasi' : 'in_corso';
+}
+
+function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers, onEdit, onArchive, onDelete, navigate, draggable, isDragging, isDragOver, onDragStart, onDragOver, onDrop, onDragEnd, first, isMobile }) {
   const { T } = useTheme();
   const hours = timesheetByProject[project.id] || 0;
   const tasks = tasksByProject[project.id] || { total: 0, completed: 0 };
   const progress = getProgress(tasks.completed, tasks.total);
   const assignedMembers = (project.assigned_users || []).map(id => teamMembers.find(m => m.id === id)).filter(Boolean);
-
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hover, setHover] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -169,129 +176,86 @@ function ProjectCard({ project, timesheetByProject, tasksByProject, teamMembers,
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const voceMenu = { display: 'block', width: '100%', padding: '9px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 14 };
+  const menu = (
+    <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+      <button type="button" aria-label="Azioni progetto" onClick={() => setMenuOpen(!menuOpen)} style={{
+        width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: menuOpen ? T.surface2 : 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 18, lineHeight: 1,
+      }}>···</button>
+      {menuOpen && (
+        <div className="asm-menu" style={{
+          position: 'absolute', right: 0, top: '100%', background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
+          border: `1px solid ${T.glassBorder}`, borderRadius: 14, width: 170, zIndex: 20, marginTop: 4, padding: 4, boxShadow: T.shadowMd,
+        }}>
+          <button onClick={() => { setMenuOpen(false); onEdit(project); }} style={{ ...voceMenu, color: T.ink }}>Modifica</button>
+          <button onClick={e => { setMenuOpen(false); onArchive(project, e); }} style={{ ...voceMenu, color: '#b45309' }}>Archivia</button>
+          <button onClick={() => { setMenuOpen(false); onDelete(project); }} style={{ ...voceMenu, color: T.red }}>Elimina</button>
+        </div>
+      )}
+    </div>
+  );
+
+  const titolo = (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.name || "Progetto senza nome"}</div>
+      <div style={{ fontSize: 13, color: T.muted, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {[project.client, project.address].filter(Boolean).join(' · ') || '—'}
+      </div>
+    </div>
+  );
+  const fatto = progress === 100;
+  const barra = (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: T.muted, marginBottom: 6 }}>
+        <span>{tasks.total ? `${tasks.completed} di ${tasks.total} task` : 'Nessuna task'}</span>
+        <span style={{ fontWeight: 600, color: fatto ? T.green : T.ink }}>{progress}%</span>
+      </div>
+      <div style={{ height: 6, background: T.border, borderRadius: 99, overflow: 'hidden' }}>
+        <div style={{ height: '100%', background: fatto ? T.green : T.navy, width: `${progress}%`, borderRadius: 99, transition: 'width 0.3s' }} />
+      </div>
+    </div>
+  );
+  const avatar = (
+    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {assignedMembers.slice(0, 4).map((m, i) => (
+        <div key={m.id} title={m.user_name || m.user_email} style={{
+          width: 26, height: 26, borderRadius: '50%', background: avatarColor(m), border: `1.5px solid ${T.surface}`,
+          marginLeft: i > 0 ? -8 : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: '#fff',
+        }}>{getInitials(m.user_name || m.user_email)}</div>
+      ))}
+      {assignedMembers.length > 4 && (
+        <div style={{ width: 26, height: 26, borderRadius: '50%', background: T.muted, border: `1.5px solid ${T.surface}`, marginLeft: -8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#fff' }}>+{assignedMembers.length - 4}</div>
+      )}
+    </div>
+  );
+  const ore = <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, textAlign: 'right', whiteSpace: 'nowrap' }}>{formatOre(hours)} h</div>;
+
+  const vai = () => navigate(`/progetti/${project.id}`);
+  const base = {
+    cursor: draggable ? 'grab' : 'pointer', position: 'relative',
+    borderTop: first ? 'none' : `0.5px solid ${T.border}`,
+    opacity: isDragging ? 0.35 : 1,
+    outline: isDragOver ? `2px dashed ${T.navy}` : 'none', outlineOffset: -2,
+  };
+  const drag = draggable ? {
+    draggable: true,
+    onDragStart: e => { e.dataTransfer.effectAllowed = "move"; onDragStart(); },
+    onDragOver: e => { e.preventDefault(); onDragOver(); },
+    onDrop: e => { e.preventDefault(); onDrop(); },
+    onDragEnd,
+  } : {};
+
+  if (isMobile) return (
+    <div className="glass-row" role="button" tabIndex={0} onClick={vai} {...drag} style={{ ...base, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}><div style={{ flex: 1, minWidth: 0 }}>{titolo}</div>{ore}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ flex: 1, minWidth: 0 }}>{barra}</div>{avatar}{menu}</div>
+    </div>
+  );
   return (
-    <div className="asm-card"
-      draggable={draggable}
-      onDragStart={draggable ? e => { e.dataTransfer.effectAllowed = "move"; onDragStart(); } : undefined}
-      onDragOver={draggable ? e => { e.preventDefault(); onDragOver(); } : undefined}
-      onDrop={draggable ? e => { e.preventDefault(); onDrop(); } : undefined}
-      onDragEnd={draggable ? onDragEnd : undefined}
-      style={{
-        background: hover ? T.surface2 : T.surface,
-        border: `1px solid ${isDragOver ? T.navy : T.border}`,
-        borderRadius: T.radius,
-        padding: 20, position: 'relative', transition: 'all 0.15s',
-        backdropFilter: T.blurSm,
-        WebkitBackdropFilter: T.blurSm,
-        boxShadow: isDragOver ? T.shadowMd : hover ? T.shadowMd : T.shadow,
-        display: 'flex', flexDirection: 'column',
-        opacity: isDragging ? 0.35 : 1,
-        cursor: draggable ? 'grab' : 'default',
-        outline: isDragOver ? `2px dashed ${T.navy}` : 'none',
-        outlineOffset: 2,
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-      {/* Menu */}
-      <div ref={menuRef} style={{ position: 'absolute', right: 12, top: 12 }}>
-        <button onClick={e => { e.stopPropagation(); setMenuOpen(!menuOpen); }} style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          color: T.muted, fontSize: 18, lineHeight: 1, padding: '2px 6px',
-        }}>···</button>
-        {menuOpen && (
-          <div className="asm-menu" style={{
-            position: 'absolute', right: 0, top: '100%',
-            background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur,
-            border: `1px solid ${T.glassBorder}`, borderRadius: 12,
-            width: 160, zIndex: 20, marginTop: 4, overflow: 'hidden',
-            boxShadow: T.shadowMd,
-          }}>
-            <button onClick={e => { e.stopPropagation(); setMenuOpen(false); onEdit(project); }} style={{
-              display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
-              background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, 
-            }}>Modifica</button>
-            <button onClick={e => { e.stopPropagation(); onArchive(project, e); }} style={{
-              display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
-              background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-ui)", fontSize: 13, color: '#b45309', 
-            }}>Archivia</button>
-            <button onClick={e => { e.stopPropagation(); setMenuOpen(false); onDelete(project); }} style={{
-              display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left',
-              background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: "var(--font-ui)", fontSize: 13, color: T.red, 
-            }}>Elimina</button>
-          </div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div onClick={() => navigate(`/progetti/${project.id}`)} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', height: '100%' }}>
-
-        {/* Parte alta: nome + cliente + indirizzo (cresce) */}
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 16, fontWeight: 650, color: T.ink, letterSpacing: '-0.015em', paddingRight: 24, marginBottom: 4 }}>
-            {project.name || "Progetto senza nome"}
-          </div>
-          <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,  marginBottom: 4 }}>
-            {project.client || "—"}
-          </div>
-          {project.address && (
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, }}>
-              {project.address}
-            </div>
-          )}
-        </div>
-
-        {/* Parte bassa: ore + task + barra + avatars (sempre in fondo) */}
-        <div style={{ marginTop: 16 }}>
-          {/* Ore e task */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
-              {formatOre(hours)} h
-            </span>
-            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
-              Task {tasks.completed}/{tasks.total}
-            </span>
-          </div>
-
-          {/* Progress bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <div style={{ flex: 1, height: 6, background: T.border, borderRadius: 99, overflow: 'hidden' }}>
-              <div style={{ height: '100%', background: progress === 100 ? T.green : T.navy, width: `${progress}%`, borderRadius: 99, transition: 'width 0.3s' }} />
-            </div>
-            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{progress}%</span>
-          </div>
-        </div>
-
-        {/* Avatars */}
-        {assignedMembers.length > 0 ? (
-          <div style={{ display: 'flex' }}>
-            {assignedMembers.slice(0, 5).map((m, i) => (
-              <div key={m.id} title={m.user_name || m.user_email} style={{
-                width: 24, height: 24, borderRadius: '50%',
-                background: avatarColor(m), border: `1.5px solid ${T.surface}`,
-                marginLeft: i > 0 ? -8 : 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 10, fontWeight: 600, color: T.surface,
-              }}>{getInitials(m.user_name || m.user_email)}</div>
-            ))}
-            {assignedMembers.length > 5 && (
-              <div style={{
-                width: 24, height: 24, borderRadius: '50%', background: T.muted,
-                border: `1.5px solid ${T.surface}`, marginLeft: -8,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 10, color: T.surface,
-              }}>+{assignedMembers.length - 5}</div>
-            )}
-          </div>
-        ) : (
-          <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>
-            Nessun membro assegnato
-          </div>
-        )}
-      </div>
+    <div className="glass-row" role="button" tabIndex={0} onClick={vai} onKeyDown={e => { if (e.key === 'Enter') vai(); }} {...drag}
+      style={{ ...base, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(130px,180px) 78px 64px 32px', alignItems: 'center', columnGap: 20, padding: '12px 16px' }}>
+      {titolo}{barra}{ore}{avatar}{menu}
     </div>
   );
 }
@@ -407,6 +371,7 @@ export default function ProjectsPage() {
   const [userFilterReady, setUserFilterReady]   = useState(false);
   const [clientFilter, setClientFilter]         = useState("");
   const [sortBy, setSortBy]                     = useState("recenti");
+  const [statoFiltro, setStatoFiltro]           = useState("tutti");
   const [customOrder, setCustomOrder]           = useState([]);
   const [dragId, setDragId]                     = useState(null);
   const [dragOverId, setDragOverId]             = useState(null);
@@ -603,6 +568,24 @@ export default function ProjectsPage() {
     for (let i = 0; i < 5; i++) anni.add(currentYear - i);
     return Array.from(anni).sort((a, b) => b - a);
   }, [projects]);
+
+  // Stato di avanzamento per filtri e riepilogo (calcolato sui progetti già filtrati per anno/cliente/persone)
+  const perStato = useMemo(() => {
+    const g = { da_iniziare: [], in_corso: [], quasi: [], completati: [] };
+    filteredProjectsOrdered.forEach(p => g[statoProgetto(tasksByProject[p.id])].push(p));
+    return g;
+  }, [filteredProjectsOrdered, tasksByProject]);
+  const elencoProgetti = statoFiltro === 'tutti' ? filteredProjectsOrdered : (perStato[statoFiltro] || []);
+  const riepilogo = useMemo(() => {
+    let ore = 0, tot = 0, fatte = 0;
+    filteredProjectsOrdered.forEach(p => {
+      ore += Number(timesheetByProject[p.id]) || 0;
+      const t = tasksByProject[p.id]; if (t) { tot += t.total; fatte += t.completed; }
+    });
+    const piuOre = [...filteredProjectsOrdered].filter(p => (timesheetByProject[p.id] || 0) > 0)
+      .sort((a, b) => (timesheetByProject[b.id] || 0) - (timesheetByProject[a.id] || 0)).slice(0, 4);
+    return { ore, tot, fatte, pct: tot ? Math.round(fatte / tot * 100) : 0, piuOre };
+  }, [filteredProjectsOrdered, timesheetByProject, tasksByProject]);
 
   const resetForm = () => {
     setFormData({ name: "", client: "", address: "", startDate: "", selectedServices: [], selectedMembers: teamMember?.id ? [teamMember.id] : [], createInlineCommessa: false, numero_offerta: "", importo_offerta_base: "", selectedCommessaId: "" });
@@ -803,10 +786,10 @@ export default function ProjectsPage() {
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'space-between', gap: 12, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: isMobile ? undefined : '0 1 300px' }}>
             <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, letterSpacing: '-0.03em', color: T.ink, lineHeight: 1.1 }}>Progetti</div>
             <div style={{ fontSize: 14, color: T.muted, marginTop: 6 }}>
-              {filteredProjectsOrdered.length === 1 ? "1 progetto attivo" : `${filteredProjectsOrdered.length} progetti attivi`}
+              {loading ? "Caricamento…" : filteredProjectsOrdered.length === 0 ? "Nessun progetto attivo con questi filtri." : `${filteredProjectsOrdered.length === 1 ? "1 progetto attivo" : `${filteredProjectsOrdered.length} progetti attivi`}${perStato.in_corso.length + perStato.quasi.length ? `, ${perStato.in_corso.length + perStato.quasi.length} in lavorazione` : ""}${perStato.quasi.length ? ` e ${perStato.quasi.length} quasi finiti` : ""}.`}
             </div>
           </div>
           {isMobile ? (
@@ -819,7 +802,7 @@ export default function ProjectsPage() {
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', justifyContent: 'flex-end', minWidth: 0, flex: 1 }}>
               {!isMobile && (
-              <div style={{ position: 'relative', flex: '0 1 240px', minWidth: 120 }}>
+              <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 130, maxWidth: 260 }}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
                 <input type="text" placeholder="Cerca progetto o cliente" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                   style={{ width: '100%', boxSizing: 'border-box', fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '9px 14px 9px 34px', outline: 'none' }} />
@@ -836,12 +819,6 @@ export default function ProjectsPage() {
                   {clientiDisponibili.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               )}
-              <select className="asm-pill-select" value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
-                style={{ flexShrink: 0, maxWidth: 150, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '8px 14px', cursor: 'pointer', outline: 'none' }}>
-                <option value="recenti">Più recenti</option>
-                <option value="nome">Nome A–Z</option>
-                <option value="completamento">% Completamento</option>
-              </select>
               <div ref={filterRef} style={{ position: 'relative', flexShrink: 0 }}>
                 <button type="button" onClick={() => setFilterOpen(!filterOpen)}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: selectedUserIds.length ? T.navy : T.ink, fontWeight: selectedUserIds.length ? 600 : 500, background: selectedUserIds.length ? T.navyLight : 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '5px 14px 5px 6px', cursor: 'pointer' }}>
@@ -959,27 +936,101 @@ export default function ProjectsPage() {
         </div>
       ) : (
         <>
-          {sortBy === "recenti" && !isMobile && (
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted,  marginBottom: 8 }}>
-              ↕ Trascina per riordinare
+          <div className="asm-split" style={{ '--aside-offset': '58px' }}>
+            <aside className="asm-split-aside">
+              <div className="glass-card" style={{ padding: isMobile ? 18 : 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <svg width="76" height="76" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+                    <circle cx="18" cy="18" r="15" fill="none" stroke={T.border} strokeWidth="3.5" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke={riepilogo.pct >= 100 ? T.green : T.navy} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${riepilogo.pct * 0.9425} 94.25`} transform="rotate(-90 18 18)" />
+                    <text x="18" y="20.5" textAnchor="middle" style={{ fontSize: 8, fontWeight: 700, fill: T.ink, fontFamily: 'var(--font-ui)' }}>{riepilogo.pct}%</text>
+                  </svg>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: T.muted }}>Task completate</div>
+                    <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: T.ink, marginTop: 2 }}>{riepilogo.fatte} <span style={{ color: T.muted, fontWeight: 500, fontSize: 16 }}>/ {riepilogo.tot}</span></div>
+                    <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{formatOre(riepilogo.ore)} h lavorate in totale</div>
+                  </div>
+                </div>
+                {!isMobile && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                  {[['da_iniziare', 'Da iniziare', T.muted], ['in_corso', 'In corso', T.navy], ['quasi', 'Quasi finiti', '#b45309'], ['completati', 'Finiti', T.green]].map(([k, l, c]) => (
+                    <button key={k} type="button" onClick={() => setStatoFiltro(statoFiltro === k ? 'tutti' : k)}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '8px 10px', borderRadius: 12, cursor: 'pointer', fontFamily: 'var(--font-ui)', textAlign: 'left',
+                        border: `1px solid ${statoFiltro === k ? c : T.border}`, background: statoFiltro === k ? T.surface2 : 'transparent' }}>
+                      <span style={{ fontSize: 20, fontWeight: 700, color: c, lineHeight: 1.1 }}>{perStato[k].length}</span>
+                      <span style={{ fontSize: 11, color: T.muted, whiteSpace: 'nowrap' }}>{l}</span>
+                    </button>
+                  ))}
+                </div>}
+              </div>
+              {riepilogo.piuOre.length > 0 && (
+                <div className="glass-card asm-split-solo-desk" style={{ padding: 20 }}>
+                  <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, marginBottom: 10 }}>Dove vanno le ore</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {riepilogo.piuOre.map(p => {
+                      const h = timesheetByProject[p.id] || 0; const max = timesheetByProject[riepilogo.piuOre[0].id] || 1;
+                      return (
+                        <button key={p.id} type="button" onClick={() => navigate(`/progetti/${p.id}`)}
+                          style={{ display: 'block', width: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, marginBottom: 5 }}>
+                            <span style={{ color: T.ink, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                            <span style={{ color: T.muted, whiteSpace: 'nowrap' }}>{formatOre(h)} h</span>
+                          </div>
+                          <div style={{ height: 5, borderRadius: 99, background: T.border, overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${Math.max(4, h / max * 100)}%`, background: T.navy, borderRadius: 99 }} />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </aside>
+
+            <div className="asm-split-main" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 44 }}>
+              <div className="smart-stack" style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+                <SlidingTabs tabs={[
+                  { key: 'tutti', label: `Tutti · ${filteredProjectsOrdered.length}` },
+                  { key: 'da_iniziare', label: `Da iniziare · ${perStato.da_iniziare.length}` },
+                  { key: 'in_corso', label: `In corso · ${perStato.in_corso.length}` },
+                  { key: 'quasi', label: `Quasi finiti · ${perStato.quasi.length}` },
+                  { key: 'completati', label: `Finiti · ${perStato.completati.length}` },
+                ]} active={statoFiltro} onChange={setStatoFiltro} />
+              </div>
+              {!isMobile && (
+                <select className="asm-pill-select" value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Ordina"
+                  style={{ flexShrink: 0, fontSize: 14, color: T.ink, background: 'var(--glass-bg)', border: '1px solid var(--glass-edge)', borderRadius: 99, padding: '7px 14px', cursor: 'pointer', outline: 'none' }}>
+                  <option value="recenti">Ordine mio</option>
+                  <option value="nome">Nome A–Z</option>
+                  <option value="completamento">% Completamento</option>
+                </select>
+              )}
+              </div>
+              {elencoProgetti.length === 0 ? (
+                <div className="glass-card" style={{ padding: '40px 32px', textAlign: 'center', fontSize: 14, color: T.muted }}>Nessun progetto in questo gruppo.</div>
+              ) : (
+                <div className="glass-card asm-list asm-fade-in" style={{ padding: '4px 0', overflow: 'visible' }}>
+                  {elencoProgetti.map((project, i) => (
+                    <ProjectCard
+                      key={project.id} project={project} first={i === 0} isMobile={isMobile}
+                      timesheetByProject={timesheetByProject} tasksByProject={tasksByProject}
+                      teamMembers={teamMembers} onEdit={openEditModal}
+                      onArchive={openArchiveModal} onDelete={handleDeleteProject} navigate={navigate}
+                      draggable={sortBy === "recenti" && !isMobile && statoFiltro === 'tutti'}
+                      isDragging={dragId === project.id}
+                      isDragOver={dragOverId === project.id}
+                      onDragStart={() => handleDragStart(project.id)}
+                      onDragOver={() => handleDragOver(project.id)}
+                      onDrop={() => handleDrop(project.id)}
+                      onDragEnd={handleDragEnd}
+                    />
+                  ))}
+                </div>
+              )}
+              {sortBy === "recenti" && !isMobile && statoFiltro === 'tutti' && elencoProgetti.length > 1 && (
+                <div style={{ fontSize: 12, color: T.muted, textAlign: 'center' }}>Trascina le righe per riordinare</div>
+              )}
             </div>
-          )}
-          <div className="asm-list asm-fade-in" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(272px, 1fr))', gap: 16 }}>
-            {filteredProjectsOrdered.map(project => (
-              <ProjectCard
-                key={project.id} project={project}
-                timesheetByProject={timesheetByProject} tasksByProject={tasksByProject}
-                teamMembers={teamMembers} onEdit={openEditModal}
-                onArchive={openArchiveModal} onDelete={handleDeleteProject} navigate={navigate}
-                draggable={sortBy === "recenti" && !isMobile}
-                isDragging={dragId === project.id}
-                isDragOver={dragOverId === project.id}
-                onDragStart={() => handleDragStart(project.id)}
-                onDragOver={() => handleDragOver(project.id)}
-                onDrop={() => handleDrop(project.id)}
-                onDragEnd={handleDragEnd}
-              />
-            ))}
           </div>
         </>
       )}

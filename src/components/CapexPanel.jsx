@@ -8,7 +8,6 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import SlidingTabs from "./SlidingTabs";
-import CapexAnalisiUpload from "./CapexAnalisiUpload";
 import { conferma } from "../lib/conferma";
 
 const CATEGORIE = [
@@ -32,7 +31,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   const isMobile = useIsMobile();
   const showToast = useToast();
 
-  const mono = { fontFamily: "var(--font-label)" };
+  const mono = { fontFamily: "var(--font-ui)" };
   const inputSt = {
     width: '100%', height: 36, padding: '0 10px', boxSizing: 'border-box',
     border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: T.surface, color: T.ink,
@@ -307,15 +306,15 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
       background: hasData ? T.navyLight : 'transparent',
       height: 34, padding: '0 12px', cursor: 'pointer',
     }}>
-      <span style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: hasData ? T.navy : T.muted, fontWeight: 600 }}>
+      <span style={{ ...mono, fontSize: 12,  color: hasData ? T.navy : T.muted, fontWeight: 600 }}>
         CAPEX
       </span>
       {hasData ? (
-        <span style={{ ...mono, fontSize: 10, color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>
+        <span style={{ ...mono, fontSize: 12, color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>
           {currency(totaleAccettato)}
         </span>
       ) : (
-        <span style={{ ...mono, fontSize: 10, color: T.muted }}>+ Aggiungi</span>
+        <span style={{ ...mono, fontSize: 12, color: T.muted }}>+ Aggiungi</span>
       )}
     </button>
     )}
@@ -328,11 +327,11 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
       <div key={v.id} style={{ display: 'flex', alignItems: 'center', flexWrap: isMobile ? 'wrap' : 'nowrap', gap: 12, rowGap: 10, padding: isMobile ? '12px' : '12px 16px', background: isExtra ? T.surface : T.bg, border: `1px solid ${T.border}`, borderRadius: T.radius, marginLeft: isExtra ? 24 : 0, borderLeft: isExtra ? `2px solid ${T.brass}` : `1px solid ${T.border}` }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {isExtra && <span style={{ ...mono, fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: T.brass, border: `1px solid ${T.brass}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>Extra</span>}
+            {isExtra && <span style={{ ...mono, fontSize: 12,  color: T.brass, border: `1px solid ${T.brass}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>Extra</span>}
             <span style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{isExtra ? (v.note || "Extra") : (v.fornitore || "—")}</span>
-            <span style={{ ...mono, fontSize: 10, color: T.muted }}>{fmtDate(v.data_preventivo)}</span>
+            <span style={{ ...mono, fontSize: 12, color: T.muted }}>{fmtDate(v.data_preventivo)}</span>
           </div>
-          {!isExtra && v.note && <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 4 }}>{v.note}</div>}
+          {!isExtra && v.note && <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 4 }}>{v.note}</div>}
         </div>
         <div style={{ ...mono, fontSize: 13, fontWeight: 500, color: T.ink, flexShrink: 0, alignSelf: isMobile ? 'flex-start' : 'center' }}>{currency(v.importo)}</div>
         {/* Azioni: su mobile vanno su una riga a parte, allineate a destra */}
@@ -342,20 +341,20 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
           display: 'flex', alignItems: 'center', gap: 6, border: `1px solid ${v.accettato ? T.green : T.borderMd}`,
           borderRadius: T.radiusSm, background: v.accettato ? T.greenLight : 'transparent', padding: '4px 10px', cursor: 'pointer', flexShrink: 0,
         }}>
-          <span style={{ ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', color: v.accettato ? T.green : T.muted }}>
+          <span style={{ ...mono, fontSize: 12,  color: v.accettato ? T.green : T.muted }}>
             {v.accettato ? "✓ Accettato" : "Accetta"}
           </span>
         </button>
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           {isDel ? (
             <>
-              <button onClick={() => softDeleteVoce(v)} style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 10, padding: '4px 10px', cursor: 'pointer' }}>Sì</button>
-              <button onClick={() => setConfirmDelete(null)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 10, padding: '4px 10px', cursor: 'pointer' }}>No</button>
+              <button onClick={() => softDeleteVoce(v)} style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>Sì</button>
+              <button onClick={() => setConfirmDelete(null)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>No</button>
             </>
           ) : (
             <>
-              <button onClick={() => startEdit(v)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 10, padding: '4px 10px', cursor: 'pointer' }}>Modifica</button>
-              <button onClick={() => setConfirmDelete(v.id)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 10, padding: '4px 10px', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => startEdit(v)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>Modifica</button>
+              <button onClick={() => setConfirmDelete(v.id)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>✕</button>
             </>
           )}
         </div>
@@ -368,21 +367,20 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   const tabPreventivi = (
     <div>
       {/* Caricamento + analisi AI di un preventivo (PDF/Excel) */}
-      <CapexAnalisiUpload projectId={projectId} onCreated={load} />
 
       {/* Form inserimento / modifica */}
       <div style={{ border: `1px solid ${extraParent ? T.brass : T.border}`, borderRadius: T.radius, background: T.bg, padding: 16, marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: extraParent ? T.brass : T.muted }}>
+          <div style={{ ...mono, fontSize: 12,  color: extraParent ? T.brass : T.muted }}>
             {extraParent ? `Extra per ${extraParent.fornitore || "—"} · ${extraParent.categoria}` : editingId ? "Modifica preventivo" : "Nuovo preventivo"}
           </div>
           {extraParent && (
-            <button onClick={resetForm} style={{ border: 'none', background: 'none', color: T.muted, ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer' }}>✕ annulla extra</button>
+            <button onClick={resetForm} style={{ border: 'none', background: 'none', color: T.muted, ...mono, fontSize: 12,  cursor: 'pointer' }}>✕ annulla extra</button>
           )}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1.2fr 1.4fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
           <div style={{ position: 'relative' }}>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Categoria *</div>
+            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Categoria *</div>
             <input
               value={form.categoria}
               disabled={!!extraParent}
@@ -410,27 +408,27 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
             })()}
           </div>
           <div>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Fornitore</div>
+            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Fornitore</div>
             <input value={form.fornitore} disabled={!!extraParent} onChange={e => setForm(p => ({ ...p, fornitore: e.target.value }))} placeholder="Es. Impresa Rossi" style={{ ...inputSt, opacity: extraParent ? 0.6 : 1, cursor: extraParent ? 'not-allowed' : 'text' }} />
           </div>
           <div>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Data preventivo</div>
+            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Data preventivo</div>
             <input type="date" value={form.data_preventivo} onChange={e => setForm(p => ({ ...p, data_preventivo: e.target.value }))} style={inputSt} />
           </div>
           <div>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Importo (€) *</div>
+            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Importo (€) *</div>
             <input type="number" min="0" step="0.01" value={form.importo} onChange={e => setForm(p => ({ ...p, importo: e.target.value }))} placeholder="0,00" style={{ ...inputSt, ...mono }} />
           </div>
         </div>
         <div style={{ marginTop: 10 }}>
-          <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Note</div>
+          <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Note</div>
           <input value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder="Note opzionali" style={inputSt} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
           {editingId && (
-            <button onClick={resetForm} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 16px', cursor: 'pointer' }}>Annulla</button>
+            <button onClick={resetForm} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 13,  padding: '8px 16px', cursor: 'pointer' }}>Annulla</button>
           )}
-          <button onClick={handleSaveVoce} disabled={saving} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 20px', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
+          <button onClick={handleSaveVoce} disabled={saving} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 13,  padding: '8px 20px', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
             <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : extraParent ? "Aggiungi extra" : "Aggiungi preventivo"}</ProgressLabel>
           </button>
         </div>
@@ -438,14 +436,14 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
 
       {/* Lista raggruppata per categoria */}
       {voci.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 20px', ...mono, fontSize: 11, color: T.muted }}>
+        <div style={{ textAlign: 'center', padding: '32px 20px', ...mono, fontSize: 13, color: T.muted }}>
           Nessun preventivo. Aggiungi il primo preventivo qui sopra.
         </div>
       ) : vociPerCategoria.map(({ label, list }) => (
         <div key={label.toLowerCase()} style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.ink, fontWeight: 600 }}>{label}</span>
-            <span style={{ ...mono, fontSize: 10, color: T.muted }}>{list.length} {list.length === 1 ? "preventivo" : "preventivi"}</span>
+            <span style={{ ...mono, fontSize: 12,  color: T.ink, fontWeight: 600 }}>{label}</span>
+            <span style={{ ...mono, fontSize: 12, color: T.muted }}>{list.length} {list.length === 1 ? "preventivo" : "preventivi"}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {list.map(v => {
@@ -454,7 +452,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                 <div key={v.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {renderRigaPreventivo(v, false)}
                   {extras.map(e => renderRigaPreventivo(e, true))}
-                  <button onClick={() => startAddExtra(v)} style={{ alignSelf: 'flex-start', marginLeft: 24, border: `1px dashed ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '6px 10px', cursor: 'pointer' }}>
+                  <button onClick={() => startAddExtra(v)} style={{ alignSelf: 'flex-start', marginLeft: 24, border: `1px dashed ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 12,  padding: '6px 10px', cursor: 'pointer' }}>
                     + Aggiungi extra
                   </button>
                 </div>
@@ -477,31 +475,31 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                 <div key={v.id} style={{ border: `1px solid ${T.border}`, borderRadius: T.radius, overflow: 'hidden', background: isExtra ? T.surface : T.bg, marginLeft: isExtra ? 24 : 0, borderLeft: isExtra ? `2px solid ${T.brass}` : `1px solid ${T.border}` }}>
                   <div onClick={() => { setExpanded(isOpen ? null : v.id); setPagForm(EMPTY_PAG); }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', cursor: 'pointer', flexWrap: 'wrap', rowGap: 8 }}>
                     {isExtra
-                      ? <span style={{ ...mono, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: T.brass, border: `1px solid ${T.brass}`, borderRadius: T.radiusSm, padding: '2px 6px', flexShrink: 0 }}>Extra</span>
-                      : <span style={{ ...mono, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, padding: '2px 6px', flexShrink: 0 }}>{v.categoria}</span>}
+                      ? <span style={{ ...mono, fontSize: 12,  color: T.brass, border: `1px solid ${T.brass}`, borderRadius: T.radiusSm, padding: '2px 6px', flexShrink: 0 }}>Extra</span>
+                      : <span style={{ ...mono, fontSize: 12,  color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, padding: '2px 6px', flexShrink: 0 }}>{v.categoria}</span>}
                     <span style={{ fontSize: 13, fontWeight: 600, color: T.ink, flex: '1 1 160px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isExtra ? (v.note || "Extra") : (v.fornitore || "—")}</span>
                     <div style={{ display: 'flex', gap: 20, flexShrink: 0, alignItems: 'baseline', marginLeft: 'auto' }}>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 9, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>Accettato</div>
+                        <div style={{ ...mono, fontSize: 11,  color: T.muted }}>Accettato</div>
                         <div style={{ ...mono, fontSize: 12, color: T.ink }}>{currency(v.importo)}</div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 9, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>Pagato</div>
+                        <div style={{ ...mono, fontSize: 11,  color: T.muted }}>Pagato</div>
                         <div style={{ ...mono, fontSize: 12, color: overpaid ? T.red : T.green }}>{currency(pagato)}</div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 9, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>Residuo</div>
+                        <div style={{ ...mono, fontSize: 11,  color: T.muted }}>Residuo</div>
                         <div style={{ ...mono, fontSize: 12, color: residuo < 0 ? T.red : (residuo === 0 ? T.muted : T.navy) }}>{currency(residuo)}</div>
                       </div>
-                      <span style={{ ...mono, fontSize: 11, color: T.muted, flexShrink: 0, width: 14, textAlign: 'center', alignSelf: 'center' }}>{isOpen ? "▾" : "▸"}</span>
+                      <span style={{ ...mono, fontSize: 13, color: T.muted, flexShrink: 0, width: 14, textAlign: 'center', alignSelf: 'center' }}>{isOpen ? "▾" : "▸"}</span>
                     </div>
                   </div>
 
                   {isOpen && (
                     <div style={{ borderTop: `0.5px solid ${T.border}`, padding: '12px', background: T.surface }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-                        <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted }}>Registro pagamenti</div>
-                        <button onClick={() => toggleAccettato(v)} title="Riporta il preventivo tra quelli non accettati" style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', flexShrink: 0 }}>
+                        <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Registro pagamenti</div>
+                        <button onClick={() => toggleAccettato(v)} title="Riporta il preventivo tra quelli non accettati" style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 12,  padding: '4px 10px', cursor: 'pointer', flexShrink: 0 }}>
                           ↺ Togli da accettati
                         </button>
                       </div>
@@ -509,13 +507,13 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
                           {pags.map(p => (
                             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px', background: T.bg, border: `1px solid ${T.border}` }}>
-                              <span style={{ ...mono, fontSize: 10, color: T.muted, flexShrink: 0 }}>{fmtDate(p.data_pagamento)}</span>
+                              <span style={{ ...mono, fontSize: 12, color: T.muted, flexShrink: 0 }}>{fmtDate(p.data_pagamento)}</span>
                               <span style={{ ...mono, fontSize: 12, color: T.ink, flex: 1 }}>{currency(p.importo)}</span>
-                              {p.note && <span style={{ ...mono, fontSize: 10, color: T.muted, flex: 2, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.note}</span>}
+                              {p.note && <span style={{ ...mono, fontSize: 12, color: T.muted, flex: 2, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.note}</span>}
                               <button onClick={() => deletePagamento(p.id)} style={{ border: 'none', background: 'none', color: T.red, ...mono, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}>✕</button>
                             </div>
                           ))}
-                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, ...mono, fontSize: 10, color: T.muted, paddingRight: 28 }}>
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, ...mono, fontSize: 12, color: T.muted, paddingRight: 28 }}>
                             <span>Totale pagato:</span>
                             <span style={{ color: overpaid ? T.red : T.green }}>{currency(pagato)}</span>
                           </div>
@@ -524,23 +522,23 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                       {/* form nuovo pagamento */}
                       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                         <div style={isMobile ? { flex: '1 1 40%', minWidth: 0 } : { width: 140 }}>
-                          <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Data</div>
+                          <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Data</div>
                           <input type="date" value={pagForm.data_pagamento} onChange={e => setPagForm(p => ({ ...p, data_pagamento: e.target.value }))} style={inputSt} />
                         </div>
                         <div style={isMobile ? { flex: '1 1 40%', minWidth: 0 } : { width: 120 }}>
-                          <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Importo (€)</div>
+                          <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Importo (€)</div>
                           <input type="number" min="0" step="0.01" value={pagForm.importo} onChange={e => setPagForm(p => ({ ...p, importo: e.target.value }))} placeholder="0,00" style={{ ...inputSt, ...mono }} />
                         </div>
                         <div style={{ flex: 1, minWidth: 120 }}>
-                          <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 6 }}>Nota</div>
+                          <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Nota</div>
                           <input value={pagForm.note} onChange={e => setPagForm(p => ({ ...p, note: e.target.value }))} placeholder="Es. acconto" style={inputSt} />
                         </div>
-                        <button onClick={() => handleAddPagamento(v)} disabled={savingPag} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '8px 16px', cursor: savingPag ? 'not-allowed' : 'pointer', opacity: savingPag ? 0.6 : 1, height: 36 }}>
+                        <button onClick={() => handleAddPagamento(v)} disabled={savingPag} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 12,  padding: '8px 16px', cursor: savingPag ? 'not-allowed' : 'pointer', opacity: savingPag ? 0.6 : 1, height: 36 }}>
                           <ProgressLabel busy={savingPag}>+ Pagamento</ProgressLabel>
                         </button>
                       </div>
                       {pagato > Number(v.importo || 0) && (
-                        <div style={{ ...mono, fontSize: 10, color: T.red, marginTop: 8 }}>
+                        <div style={{ ...mono, fontSize: 12, color: T.red, marginTop: 8 }}>
                           ⚠ Il pagato supera l'importo accettato (variante/extra).
                         </div>
                       )}
@@ -560,7 +558,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
     return (
       <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span style={{ ...mono, fontSize: strong ? 10 : 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: strong ? T.ink : T.muted, fontWeight: strong ? 600 : 400, flex: 1, minWidth: 0 }}>{label}</span>
+          <span style={{ ...mono, fontSize: strong ? 10 : 9,  color: strong ? T.ink : T.muted, fontWeight: strong ? 600 : 400, flex: 1, minWidth: 0 }}>{label}</span>
           <span style={{ ...mono, fontSize: strong ? 16 : 13, fontWeight: 600, color: over ? T.red : (p === 100 ? T.green : T.ink), flexShrink: 0 }}>
             {p === null ? "—" : `${p}%`}
           </span>
@@ -595,7 +593,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   const tabAccettati = (
     <div>
       {accettate.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 20px', ...mono, fontSize: 11, color: T.muted }}>
+        <div style={{ textAlign: 'center', padding: '32px 20px', ...mono, fontSize: 13, color: T.muted }}>
           Nessun preventivo accettato. Accetta un preventivo dalla scheda Preventivi.
         </div>
       ) : (
@@ -606,7 +604,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                 <div key={g.rootId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {g.items.map(v => renderAccettataCard(v, !!v.parent_id))}
                   <div style={{ marginTop: 2, border: `1px solid ${T.border}`, borderRadius: T.radius, background: T.surface, padding: '12px 16px' }}>
-                    <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 10 }}>Avanzamento pagamenti · {g.label}</div>
+                    <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 10 }}>Avanzamento pagamenti · {g.label}</div>
                     {renderProgressBlock(splitOrigExtra(g.items))}
                   </div>
                 </div>
@@ -618,30 +616,30 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
           <div style={{ border: `1px solid ${T.navy}`, borderRadius: T.radius, background: T.navyLight, padding: 16 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 12 }}>
               <div>
-                <div style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>Totale accettato</div>
+                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Totale accettato</div>
                 <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: T.ink, marginTop: 4 }}>{currency(totaleAccettato)}</div>
               </div>
               <div>
-                <div style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>Totale pagato</div>
+                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Totale pagato</div>
                 <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: T.green, marginTop: 4 }}>{currency(totalePagato)}</div>
               </div>
               <div>
-                <div style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>Totale da pagare</div>
+                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Totale da pagare</div>
                 <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: totaleResiduo < 0 ? T.red : T.navy, marginTop: 4 }}>{currency(totaleResiduo)}</div>
               </div>
               <div>
-                <div style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: T.muted }}>% pagato</div>
+                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>% pagato</div>
                 <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: T.ink, marginTop: 4 }}>{pct(totalePagato, totaleAccettato) === null ? "—" : `${pct(totalePagato, totaleAccettato)}%`}</div>
               </div>
             </div>
             <div style={{ marginTop: 16, paddingTop: 16, borderTop: `0.5px solid ${T.border}` }}>
-              <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 10 }}>Avanzamento pagamenti · tutto il cantiere</div>
+              <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 10 }}>Avanzamento pagamenti · tutto il cantiere</div>
               {renderProgressBlock(splitTotale)}
             </div>
             {/* breakdown per categoria */}
             {breakdownCategoria.length > 1 && (
               <div style={{ marginTop: 16, paddingTop: 12, borderTop: `0.5px solid ${T.border}` }}>
-                <div style={{ ...mono, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: T.muted, marginBottom: 8 }}>Per categoria</div>
+                <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 8 }}>Per categoria</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {breakdownCategoria.map(d => renderProgressRow(d.label, { acc: d.accettato, pag: d.pagato }, { accent: T.navy }))}
                 </div>
@@ -663,11 +661,11 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>CAPEX — quadro economico cantiere</div>
-            <div style={{ ...mono, fontSize: 10, color: T.muted, marginTop: 4 }}>Preventivi di imprese e fornitori del progetto, accettazione e pagamenti.</div>
+            <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 4 }}>Preventivi di imprese e fornitori del progetto, accettazione e pagamenti.</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {voci.length > 0 && (
-              <button onClick={exportXlsx} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>↓ Excel</button>
+              <button onClick={exportXlsx} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 12,  padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>↓ Excel</button>
             )}
             {!tool.inline && <button onClick={() => { setModalOpen(false); resetForm(); setConfirmDelete(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>}
           </div>

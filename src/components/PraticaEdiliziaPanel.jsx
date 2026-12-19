@@ -88,7 +88,7 @@ function fmtDate(d) {
 // ── FIELD LABEL ───────────────────────────────────────────────────
 function FieldLabel({ children, required, T }) {
   return (
-    <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:T.muted, marginBottom:6 }}>
+    <div style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted, marginBottom:6 }}>
       {children}{required && <span style={{ color:T.red, marginLeft:2 }}>*</span>}
     </div>
   );
@@ -98,7 +98,7 @@ function FieldLabel({ children, required, T }) {
 function FineLavoriModal({ pratica, onClose, onSaved }) {
   const { T } = useTheme();
   const showToast = useToast();
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = {
     width:"100%", padding:"8px 10px", boxSizing:"border-box",
     border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm,
@@ -145,7 +145,7 @@ function FineLavoriModal({ pratica, onClose, onSaved }) {
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:24 }}>
           <div>
             <div style={{ fontSize:15, fontWeight:600, color:T.ink }}>Fine lavori</div>
-            <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>
+            <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>
               {pratica.tipo_pratica}{pratica.protocollo ? ` · ${pratica.protocollo}` : ""}
             </div>
           </div>
@@ -156,7 +156,7 @@ function FineLavoriModal({ pratica, onClose, onSaved }) {
           <div>
             <FieldLabel T={T} required>Data fine lavori</FieldLabel>
             <input type="date" value={data} onChange={e => setData(e.target.value)}
-              style={{ ...inputSt, ...mono, fontSize:11 }}/>
+              style={{ ...inputSt, ...mono, fontSize: 13 }}/>
           </div>
           <div>
             <FieldLabel T={T}>N° Protocollo</FieldLabel>
@@ -167,16 +167,16 @@ function FineLavoriModal({ pratica, onClose, onSaved }) {
 
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", paddingTop:16, borderTop:`0.5px solid ${T.border}`, gap:8 }}>
           {pratica.data_fine_lavori ? (
-            <button onClick={handleRemove} style={{ ...mono, fontSize:10, letterSpacing:"0.06em", textTransform:"uppercase", padding:"8px 16px", border:`0.5px solid ${T.red}`, borderRadius:T.radiusSm, background:"transparent", color:T.red, cursor:"pointer" }}>
+            <button onClick={handleRemove} style={{ ...mono, fontSize: 12,  padding:"8px 16px", border:`0.5px solid ${T.red}`, borderRadius:T.radiusSm, background:"transparent", color:T.red, cursor:"pointer" }}>
               Rimuovi
             </button>
           ) : <div/>}
           <div style={{ display:"flex", gap:8 }}>
-            <button onClick={onClose} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
+            <button onClick={onClose} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
               Annulla
             </button>
             <button onClick={handleSave} disabled={saving || !data}
-              style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!data ? "not-allowed" : "pointer", opacity: saving||!data ? 0.6 : 1 }}>
+              style={{ ...mono, fontSize: 13,  padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!data ? "not-allowed" : "pointer", opacity: saving||!data ? 0.6 : 1 }}>
               <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva</ProgressLabel>
             </button>
           </div>
@@ -190,7 +190,7 @@ function FineLavoriModal({ pratica, onClose, onSaved }) {
 function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
   const { T } = useTheme();
   const showToast = useToast();
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = {
     width:"100%", padding:"8px 10px", boxSizing:"border-box",
     border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm,
@@ -234,7 +234,7 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20 }}>
           <div>
             <div style={{ fontSize:15, fontWeight:600, color:T.ink }}>Varianti edilizie</div>
-            <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>
+            <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>
               {pratica.tipo_pratica}{pratica.protocollo ? ` · ${pratica.protocollo}` : ""}
             </div>
           </div>
@@ -245,10 +245,10 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
           <div style={{ marginBottom:16, display:"flex", flexDirection:"column", gap:6 }}>
             {localV.map(v => (
               <div key={v.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", background:T.surface, border:`0.5px solid ${T.border}`, borderRadius:T.radiusSm }}>
-                <span style={{ ...mono, fontSize:10, color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius:T.radiusSm, padding:"1px 6px", flexShrink:0 }}>{v.tipo}</span>
+                <span style={{ ...mono, fontSize: 12, color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius:T.radiusSm, padding:"1px 6px", flexShrink:0 }}>{v.tipo}</span>
                 <div style={{ flex:1, minWidth:0 }}>
-                  {v.protocollo && <span style={{ ...mono, fontSize:10, color:T.ink }}>{v.protocollo}</span>}
-                  {v.data && <span style={{ ...mono, fontSize:10, color:T.muted, marginLeft: v.protocollo?8:0 }}>{fmtDate(v.data)}</span>}
+                  {v.protocollo && <span style={{ ...mono, fontSize: 12, color:T.ink }}>{v.protocollo}</span>}
+                  {v.data && <span style={{ ...mono, fontSize: 12, color:T.muted, marginLeft: v.protocollo?8:0 }}>{fmtDate(v.data)}</span>}
                   {v.nota && <span style={{ fontSize:11, color:T.muted, marginLeft:8 }}>{v.nota}</span>}
                 </div>
                 <button onClick={() => removeVariante(v.id)} style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:15, lineHeight:1 }}>×</button>
@@ -260,13 +260,13 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
         {localV.length === 0 && (
           <div style={{ textAlign:"center", padding:"20px 0 16px", display:"flex", flexDirection:"column", alignItems:"center", gap:8 }}>
             <div style={{ fontSize:24, opacity:0.2 }}>🔀</div>
-            <div style={{ ...mono, fontSize:10, color:T.muted }}>Nessuna variante inserita</div>
+            <div style={{ ...mono, fontSize: 12, color:T.muted }}>Nessuna variante inserita</div>
           </div>
         )}
 
         {/* Form nuova variante */}
         <div style={{ padding:16, background:T.bg, border:`0.5px solid ${T.border}`, borderRadius:T.radiusSm, marginBottom:16 }}>
-          <div style={{ ...mono, fontSize:10, letterSpacing:"0.18em", textTransform:"uppercase", color:T.muted, marginBottom:10 }}>Nuova variante</div>
+          <div style={{ ...mono, fontSize: 12,  color:T.muted, marginBottom:10 }}>Nuova variante</div>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
             <div style={{ gridColumn:"span 2" }}>
               <FieldLabel T={T} required>Tipo variante</FieldLabel>
@@ -281,7 +281,7 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
             </div>
             <div>
               <FieldLabel T={T}>Data</FieldLabel>
-              <input type="date" value={newV.data} onChange={e => setNewV(p => ({ ...p, data:e.target.value }))} style={{ ...inputSt, fontFamily:"var(--font-label)", fontSize:11 }}/>
+              <input type="date" value={newV.data} onChange={e => setNewV(p => ({ ...p, data:e.target.value }))} style={{ ...inputSt, fontFamily:"var(--font-ui)", fontSize: 13 }}/>
             </div>
             <div style={{ gridColumn:"span 2" }}>
               <FieldLabel T={T}>Note</FieldLabel>
@@ -289,17 +289,17 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
             </div>
           </div>
           <div style={{ display:"flex", justifyContent:"flex-end", marginTop:10 }}>
-            <button onClick={addVariante} disabled={!newV.tipo} style={{ ...mono, fontSize:10, letterSpacing:"0.08em", textTransform:"uppercase", padding:"6px 16px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:newV.tipo?"pointer":"not-allowed", opacity:newV.tipo?1:0.5 }}>
+            <button onClick={addVariante} disabled={!newV.tipo} style={{ ...mono, fontSize: 12,  padding:"6px 16px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:newV.tipo?"pointer":"not-allowed", opacity:newV.tipo?1:0.5 }}>
               + Aggiungi
             </button>
           </div>
         </div>
 
         <div style={{ display:"flex", justifyContent:"flex-end", gap:10, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
-          <button onClick={onClose} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
+          <button onClick={onClose} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
             Annulla
           </button>
-          <button onClick={saveAll} disabled={saving} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:saving?"not-allowed":"pointer", opacity:saving?0.6:1 }}>
+          <button onClick={saveAll} disabled={saving} style={{ ...mono, fontSize: 13,  padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:saving?"not-allowed":"pointer", opacity:saving?0.6:1 }}>
             <ProgressLabel busy={saving} busyLabel="Salvataggio">Salva varianti</ProgressLabel>
           </button>
         </div>
@@ -312,7 +312,7 @@ function VariantiModal({ pratica, onClose, onSaved, onVarianteAdded }) {
 function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
   const { T } = useTheme();
   const showToast = useToast();
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = {
     width:"100%", padding:"8px 10px", boxSizing:"border-box",
     border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm,
@@ -382,13 +382,13 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20 }}>
           <div>
             <div style={{ fontSize:15, fontWeight:600, color:T.ink }}>{existing ? "Modifica scadenza" : "Imposta scadenza"}</div>
-            <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>{tipoPratica}</div>
+            <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>{tipoPratica}</div>
           </div>
           <button onClick={onClose} style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:20, lineHeight:1 }}>×</button>
         </div>
 
         {existing && (
-          <div style={{ ...mono, fontSize:10, color:T.muted, background:T.surface, border:`0.5px solid ${T.border}`, borderRadius:T.radiusSm, padding:"8px 10px", marginBottom:16 }}>
+          <div style={{ ...mono, fontSize: 12, color:T.muted, background:T.surface, border:`0.5px solid ${T.border}`, borderRadius:T.radiusSm, padding:"8px 10px", marginBottom:16 }}>
             Scadenza attuale: <span style={{ color:T.ink }}>{fmtDate(existing.data)}</span>
           </div>
         )}
@@ -399,7 +399,7 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
           <div style={{ display:"flex", gap:6, marginBottom:8 }}>
             {presets.map(g => (
               <button key={g} onClick={() => setGiorni(String(g))}
-                style={{ ...mono, fontSize:10, padding:"4px 10px",
+                style={{ ...mono, fontSize: 12, padding:"4px 10px",
                   border:`0.5px solid ${giorni===String(g) ? T.navy : T.border}`,
                   borderRadius:T.radiusSm,
                   background: giorni===String(g) ? (T.navyLight||"rgba(19,49,92,0.07)") : "transparent",
@@ -412,9 +412,9 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
           <input type="number" min="1" max="1825" value={giorni}
             onChange={e => setGiorni(e.target.value)}
             placeholder="oppure inserisci numero..."
-            style={{ ...inputSt, ...mono, fontSize:11 }}/>
+            style={{ ...inputSt, ...mono, fontSize: 13 }}/>
           {dataCalcolata && (
-            <div style={{ ...mono, fontSize:10, color:T.navy, marginTop:6 }}>
+            <div style={{ ...mono, fontSize: 12, color:T.navy, marginTop:6 }}>
               → Scade il {fmtDate(dataCalcolata)}
             </div>
           )}
@@ -430,16 +430,16 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
 
         <div style={{ display:"flex", justifyContent:"space-between", gap:8, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
           {existing ? (
-            <button onClick={handleRemove} style={{ ...mono, fontSize:10, letterSpacing:"0.06em", textTransform:"uppercase", padding:"8px 16px", border:`0.5px solid ${T.red}`, borderRadius:T.radiusSm, background:"transparent", color:T.red, cursor:"pointer" }}>
+            <button onClick={handleRemove} style={{ ...mono, fontSize: 12,  padding:"8px 16px", border:`0.5px solid ${T.red}`, borderRadius:T.radiusSm, background:"transparent", color:T.red, cursor:"pointer" }}>
               Rimuovi
             </button>
           ) : (
-            <button onClick={onClose} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.muted, cursor:"pointer" }}>
+            <button onClick={onClose} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.muted, cursor:"pointer" }}>
               Salta
             </button>
           )}
           <button onClick={handleSave} disabled={saving || !dataCalcolata}
-            style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 24px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!dataCalcolata?"not-allowed":"pointer", opacity: saving||!dataCalcolata?0.6:1 }}>
+            style={{ ...mono, fontSize: 13,  padding:"8px 24px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!dataCalcolata?"not-allowed":"pointer", opacity: saving||!dataCalcolata?0.6:1 }}>
             <ProgressLabel busy={saving} busyLabel="Salvataggio">Imposta scadenza</ProgressLabel>
           </button>
         </div>
@@ -454,7 +454,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
   const showToast = useToast();
   const navigate = useNavigate();
 
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = {
     width:"100%", padding:"8px 10px", boxSizing:"border-box",
     border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm,
@@ -646,7 +646,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
     const c = color || T.navy;
     return (
       <button onClick={onClick} style={{
-        ...mono, fontSize:10, whiteSpace:"nowrap",
+        ...mono, fontSize: 12, whiteSpace:"nowrap",
         color: active ? c : T.muted,
         background: active ? `color-mix(in srgb, ${c} 10%, transparent)` : "transparent",
         border:`0.5px solid ${active ? "transparent" : T.borderMd}`,
@@ -679,12 +679,12 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
         background: totale > 0 ? (T.navyLight||"rgba(19,49,92,0.07)") : "transparent",
         height:34, padding:"0 12px", cursor:"pointer",
       }}>
-        <span style={{ ...mono, fontSize:10, letterSpacing:"0.15em", textTransform:"uppercase", color:T.navy, fontWeight:600 }}>
+        <span style={{ ...mono, fontSize: 12,  color:T.navy, fontWeight:600 }}>
           Pratiche
         </span>
         {totale > 0
-          ? <span style={{ ...mono, fontSize:10, color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius:T.radiusSm, padding:"1px 6px" }}>{totale}</span>
-          : <span style={{ ...mono, fontSize:10, color:T.muted }}>+ Aggiungi</span>
+          ? <span style={{ ...mono, fontSize: 12, color:T.navy, border:`0.5px solid ${T.navy}`, borderRadius:T.radiusSm, padding:"1px 6px" }}>{totale}</span>
+          : <span style={{ ...mono, fontSize: 12, color:T.muted }}>+ Aggiungi</span>
         }
       </button>
       )}
@@ -700,7 +700,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20 }}>
               <div>
                 <div style={{ fontSize:16, fontWeight:600, color:T.ink, letterSpacing:"-0.02em" }}>Pratiche</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>Autorizzazioni e pratiche collegate al progetto</div>
+                <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Autorizzazioni e pratiche collegate al progetto</div>
               </div>
               {!tool.inline && <button onClick={() => setListOpen(false)} style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:20, lineHeight:1 }}>×</button>}
             </div>
@@ -709,7 +709,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
             {pratiche.length === 0 ? (
               <div style={{ textAlign:"center", padding:"40px 0", display:"flex", flexDirection:"column", alignItems:"center", gap:10 }}>
                 <div style={{ fontSize:28, opacity:0.2 }}>📋</div>
-                <div style={{ ...mono, fontSize:11, color:T.muted }}>Nessuna pratica inserita</div>
+                <div style={{ ...mono, fontSize: 13, color:T.muted }}>Nessuna pratica inserita</div>
               </div>
             ) : (
               <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:16 }}>
@@ -718,7 +718,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                   if (!items.length) return null;
                   return (
                     <div key={cat.id}>
-                      <div style={{ ...mono, fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:T.muted, marginBottom:6, marginTop:4 }}>
+                      <div style={{ ...mono, fontSize: 12,  color:T.muted, marginBottom:6, marginTop:4 }}>
                         {cat.icon} {cat.label}
                       </div>
                       {items.map(p => {
@@ -753,15 +753,15 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                                   onChange={e => { e.stopPropagation(); handleChangeStato(p, e.target.value); }}
                                   onClick={e => e.stopPropagation()}
                                   title="Cambia stato"
-                                  style={{ ...mono, fontSize:10, fontWeight:600, color:statoColor, background:`color-mix(in srgb, ${statoColor} 12%, transparent)`, border:"none", borderRadius:999, padding:"4px 22px 4px 10px", cursor:"pointer", outline:"none", appearance:"none", WebkitAppearance:"none", whiteSpace:"nowrap" }}>
+                                  style={{ ...mono, fontSize: 12, fontWeight:600, color:statoColor, background:`color-mix(in srgb, ${statoColor} 12%, transparent)`, border:"none", borderRadius:999, padding:"4px 22px 4px 10px", cursor:"pointer", outline:"none", appearance:"none", WebkitAppearance:"none", whiteSpace:"nowrap" }}>
                                   {STATI_PRATICA.map(s => (
                                     <option key={s.id} value={s.id}>{s.label}</option>
                                   ))}
                                 </select>
                                 <span aria-hidden style={{ position:"absolute", right:9, top:"50%", transform:"translateY(-50%)", fontSize:7, color:statoColor, pointerEvents:"none" }}>▼</span>
                               </div>
-                              {p.protocollo && <span style={{ ...mono, fontSize:10, color:T.muted, whiteSpace:"nowrap" }}>Prot. <span style={{ color:T.ink }}>{p.protocollo}</span></span>}
-                              {p.data_presentazione && <span style={{ ...mono, fontSize:10, color:T.muted, whiteSpace:"nowrap" }}>pres. {fmtDate(p.data_presentazione)}</span>}
+                              {p.protocollo && <span style={{ ...mono, fontSize: 12, color:T.muted, whiteSpace:"nowrap" }}>Prot. <span style={{ color:T.ink }}>{p.protocollo}</span></span>}
+                              {p.data_presentazione && <span style={{ ...mono, fontSize: 12, color:T.muted, whiteSpace:"nowrap" }}>pres. {fmtDate(p.data_presentazione)}</span>}
                             </div>
                             {/* Riga 2: chip azioni */}
                             <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:10, paddingTop:10, borderTop:`0.5px solid ${T.border}` }}>
@@ -798,10 +798,10 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
 
             {/* Footer lista */}
             <div style={{ borderTop:`0.5px solid ${T.border}`, paddingTop:16, display:"flex", justifyContent: tool.inline ? "flex-end" : "space-between", alignItems:"center" }}>
-              {!tool.inline && <button onClick={() => setListOpen(false)} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
+              {!tool.inline && <button onClick={() => setListOpen(false)} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
                 Chiudi
               </button>}
-              <button onClick={openNew} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:"pointer" }}>
+              <button onClick={openNew} style={{ ...mono, fontSize: 13,  padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:"pointer" }}>
                 + Aggiungi pratica
               </button>
             </div>
@@ -830,7 +830,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                       setForm(p => ({ ...p, categoria:cat.id, tipo_pratica:defaultTipo }));
                     }}
                     style={{
-                      ...mono, fontSize:10, letterSpacing:"0.06em", padding:"6px 12px",
+                      ...mono, fontSize: 12,  padding:"6px 12px",
                       border:`0.5px solid ${form.categoria===cat.id ? T.navy : T.border}`,
                       borderRadius:T.radiusSm,
                       background: form.categoria===cat.id ? (T.navyLight||"rgba(19,49,92,0.07)") : T.surface,
@@ -862,15 +862,15 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                   </div>
                   <div>
                     <FieldLabel T={T}>{isSameDate ? "Data pres. / protocollazione" : "Data presentazione"}</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                     {isSameDate && form.tipo_pratica && (
-                      <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>Coincide con protocollazione per {form.tipo_pratica}</div>
+                      <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Coincide con protocollazione per {form.tipo_pratica}</div>
                     )}
                   </div>
                   {!isSameDate && (
                     <div>
                       <FieldLabel T={T}>Data protocollazione</FieldLabel>
-                      <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                      <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                     </div>
                   )}
                   <div style={{ gridColumn:"span 2" }}>
@@ -887,11 +887,11 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                   </div>
                   <div>
                     <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div>
                     <FieldLabel T={T}>Data di rilascio autorizzazione</FieldLabel>
-                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>Note</FieldLabel>
@@ -907,7 +907,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                   </div>
                   <div>
                     <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>Note</FieldLabel>
@@ -923,7 +923,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                   </div>
                   <div>
                     <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>Note</FieldLabel>
@@ -946,7 +946,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                   </div>
                   <div>
                     <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>Note</FieldLabel>
@@ -958,16 +958,16 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                 {form.categoria === "paesaggistica" && <>
                   <div>
                     <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div>
                     <FieldLabel T={T}>Data rilascio autorizzazione</FieldLabel>
-                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>N° Protocollo / Autorizzazione</FieldLabel>
                     <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. Aut. paes. 2024-001" style={inputSt}/>
-                    <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>Il protocollo arriva con il rilascio dell'autorizzazione</div>
+                    <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Il protocollo arriva con il rilascio dell'autorizzazione</div>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>Note</FieldLabel>
@@ -979,16 +979,16 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                 {form.categoria === "monumentale" && <>
                   <div>
                     <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div>
                     <FieldLabel T={T}>Data rilascio autorizzazione</FieldLabel>
-                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize:11 }}/>
+                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>N° Protocollo / Autorizzazione</FieldLabel>
                     <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. Aut. mon. 2024-001" style={inputSt}/>
-                    <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>Il protocollo arriva con il rilascio dell'autorizzazione</div>
+                    <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Il protocollo arriva con il rilascio dell'autorizzazione</div>
                   </div>
                   <div style={{ gridColumn:"span 2" }}>
                     <FieldLabel T={T}>Note</FieldLabel>
@@ -1006,7 +1006,7 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
                   {STATI_PRATICA.map(s => (
                     <button key={s.id} onClick={() => setField("stato", s.id)}
-                      style={{ ...mono, fontSize:10, letterSpacing:"0.06em", padding:"6px 12px",
+                      style={{ ...mono, fontSize: 12,  padding:"6px 12px",
                         border:`0.5px solid ${form.stato===s.id ? s.color : T.border}`,
                         borderRadius:T.radiusSm,
                         background: form.stato===s.id ? s.color+"22" : "transparent",
@@ -1021,11 +1021,11 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
 
             {/* Footer form */}
             <div style={{ display:"flex", justifyContent:"flex-end", gap:10, marginTop:24, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
-              <button onClick={() => setFormOpen(false)} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
+              <button onClick={() => setFormOpen(false)} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
                 Annulla
               </button>
               <button onClick={handleSave} disabled={saving || !form.tipo_pratica}
-                style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!form.tipo_pratica ? "not-allowed" : "pointer", opacity: saving||!form.tipo_pratica ? 0.6 : 1 }}>
+                style={{ ...mono, fontSize: 13,  padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!form.tipo_pratica ? "not-allowed" : "pointer", opacity: saving||!form.tipo_pratica ? 0.6 : 1 }}>
                 <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Salva pratica"}</ProgressLabel>
               </button>
             </div>
@@ -1086,11 +1086,11 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
             )}
 
             <div style={{ display:"flex", justifyContent:"flex-end", gap:10, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
-              <button onClick={() => setDirittiPrompt(false)} style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
+              <button onClick={() => setDirittiPrompt(false)} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
                 Non ora
               </button>
               <button onClick={goToDiritti} disabled={commesse.length > 1 && !chosenCommessaId}
-                style={{ ...mono, fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:(commesse.length > 1 && !chosenCommessaId)?"not-allowed":"pointer", opacity:(commesse.length > 1 && !chosenCommessaId)?0.6:1 }}>
+                style={{ ...mono, fontSize: 13,  padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor:(commesse.length > 1 && !chosenCommessaId)?"not-allowed":"pointer", opacity:(commesse.length > 1 && !chosenCommessaId)?0.6:1 }}>
                 Sì, inserisci
               </button>
             </div>

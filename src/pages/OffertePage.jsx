@@ -57,8 +57,8 @@ export default function OffertePage() {
   const [teamMembers, setTeamMembers]           = useState([]);
   const [clientSuggestions, setClientSuggestions] = useState([]);
   const [loading, setLoading]           = useState(true);
-  const [filtroStato, setFiltroStato] = useState('tutti');
-  const [annoFiltro, setAnnoFiltro]   = useState(new Date().getFullYear());
+  const [filtroStato, setFiltroStato] = useState(() => { try { return new URLSearchParams(window.location.search).get('stato') || 'tutti'; } catch { return 'tutti'; } });
+  const [annoFiltro, setAnnoFiltro] = useState(() => { try { if (new URLSearchParams(window.location.search).get('stato')) return 0; } catch { /* ignore */ } return (new Date().getFullYear()); });
   const [meseFiltro, setMeseFiltro]   = useState(0); // 0 = tutti i mesi, 1..12
   const [searchQuery, setSearchQuery] = useState('');
   const [ordine, setOrdine] = useState(leggiOrdine);   // { criterio: 'creazione'|'numero', verso: 'desc'|'asc' }

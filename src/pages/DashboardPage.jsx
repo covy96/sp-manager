@@ -549,6 +549,7 @@ export default function DashboardPage() {
         {/* Offerte in attesa di risposta */}
         {riceveAlertOfferte && (
           <StackCard title="Offerte senza risposta" icon="euro" accent={AMBER} count={offerteFiltrate.length} isMobile={isMobile} storeKey="offerte"
+            onOpen={() => navigate('/offerte?stato=offerta')}
             action={offerteAttesa.length > 0 && (
               <div role="group" aria-label="Filtra offerte in attesa" style={{ display: 'flex', gap: 6 }}>
                 {[["tutte", `Tutte ${offerteAttesa.length}`], ["60", `60+ gg ${offerteAttesa.filter(o => o.soglia >= 60).length}`], ["30", `30–59 gg ${offerteAttesa.filter(o => o.soglia === 30).length}`]].map(([v, l]) => (
@@ -597,7 +598,7 @@ function MiniWidget({ label, value, note, noteColor, valueColor, onClick, bar, b
   );
 }
 
-function StackCard({ title, icon, accent, count, children, isMobile, action, storeKey }) {
+function StackCard({ title, icon, accent, count, children, isMobile, action, storeKey, onOpen }) {
   const { T } = useTheme();
   const k = storeKey ? `asm_dash_box_chiuso_${storeKey}` : null;
   const [chiuso, setChiuso] = useState(() => {
@@ -612,9 +613,9 @@ function StackCard({ title, icon, accent, count, children, isMobile, action, sto
   return (
     <div className="glass-card" style={{ padding: isMobile ? 16 : 20, minWidth: 0, alignSelf: chiuso ? 'start' : 'stretch' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: chiuso ? 0 : 12 }}>
-        <div role="button" tabIndex={0} aria-expanded={!chiuso} onClick={toggle}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
-          title={chiuso ? 'Apri' : 'Chiudi'}
+        <div role="button" tabIndex={0} aria-expanded={onOpen ? undefined : !chiuso} onClick={onOpen || toggle}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (onOpen || toggle)(); } }}
+          title={onOpen ? 'Apri la pagina' : chiuso ? 'Apri' : 'Chiudi'}
           style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
           <IconChip name={icon} color={accent} />
           <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
