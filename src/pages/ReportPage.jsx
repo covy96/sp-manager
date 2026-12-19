@@ -196,18 +196,16 @@ export default function ReportPage() {
       rows.forEach(r=>{ const d=days.find(x=>x.date===r.date); if(d) d.hours+=Number(r.hours)||0; });
       return days;
     } else {
-      // Raggruppato per settimana del mese
-      const weeks={};
+      // Raggruppato per settimana del mese: tutte le settimane, anche quelle vuote
+      const giorni = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+      const weeks = Array.from({ length: Math.ceil(giorni / 7) }, (_, i) => ({ label: `Sett. ${i + 1}`, hours: 0 }));
       rows.forEach(r=>{
-        const d=new Date(r.date);
-        const wk=Math.ceil(d.getDate()/7);
-        const key=`Sett. ${wk}`;
-        if(!weeks[key]) weeks[key]={label:key,hours:0};
-        weeks[key].hours+=Number(r.hours)||0;
+        const wk=Math.ceil(new Date(r.date).getDate()/7);
+        if (weeks[wk-1]) weeks[wk-1].hours+=Number(r.hours)||0;
       });
-      return Object.values(weeks);
+      return weeks;
     }
-  }, [rows, mode, weekRef]);
+  }, [rows, mode, weekRef, selectedYear, selectedMonth]);
 
   // ── CLICK BARRA TREND ────────────────────────────────────────
   const handleBarClick = (data, _index, event) => {
@@ -298,10 +296,10 @@ export default function ReportPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trendData} style={{ cursor:'pointer' }} margin={{ top:4, right:4, left:-12, bottom:0 }}>
                   <CartesianGrid stroke={T.border} vertical={false}/>
-                  <XAxis dataKey="label" {...axisSt} stroke="transparent"/>
+                  <XAxis dataKey="label" {...axisSt} stroke="transparent" interval={0} tickFormatter={l => mode === "week" && isMobile ? String(l).replace(/^(\w)\w+ /, "$1 ") : l}/>
                   <YAxis {...axisSt} stroke="transparent" tickFormatter={v=>formatOre(v)}/>
                   <Tooltip {...tooltipSt}/>
-                  <Bar dataKey="hours" fill={T.navy} radius={[6,6,0,0]} maxBarSize={44} onClick={handleBarClick}/>
+                  <Bar dataKey="hours" fill={T.navy} radius={[6,6,0,0]} maxBarSize={44} onClick={handleBarClick} isAnimationActive={false}/>
                 </BarChart>
               </ResponsiveContainer>
             </div>

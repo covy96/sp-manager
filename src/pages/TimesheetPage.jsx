@@ -237,7 +237,33 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
         {loading && <span style={{ ...mono, fontSize: 12, color: T.muted }}>...</span>}
       </div>
 
-      {/* tabella */}
+      {/* telefono: una riga per progetto con le ore giorno per giorno sotto */}
+      {isMobile ? (
+        <div style={{ borderTop: `0.5px solid ${T.ink10}` }}>
+          {tableData.length === 0 && !loading && (
+            <div style={{ padding: '32px 16px', textAlign: 'center', fontSize: 14, color: T.muted }}>Nessuna registrazione in questo periodo.</div>
+          )}
+          {[...tableData, ...(tableData.length > 1 ? [{ id: '__tot', label: 'Totale', total: tableData.reduce((s, r) => s + r.total, 0), tot: true }] : [])].map(row => (
+            <div key={row.id} style={{ padding: '12px 16px', borderBottom: `0.5px solid ${T.ink10}`, background: row.tot ? T.bg : 'transparent' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                <span style={{ fontSize: 15, fontWeight: row.tot ? 700 : 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: T.navy, flexShrink: 0 }}>{formatOre(row.total)} h</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns.length}, minmax(0,1fr))`, gap: 4, marginTop: 8 }}>
+                {columns.map((col, ci) => {
+                  const val = row.tot ? totalByCol[ci] : col.getVal(row.byDay);
+                  return (
+                    <div key={col.key} style={{ textAlign: 'center', borderRadius: 8, padding: '4px 0', background: val > 0 ? `${row.tot ? T.navy : (row.color || T.navy)}1c` : "transparent" }}>
+                      <div style={{ fontSize: 10.5, color: col.isToday ? T.navy : T.muted, fontWeight: col.isToday ? 700 : 400, whiteSpace: 'nowrap' }}>{col.label}{col.sub !== undefined ? ` ${col.sub}` : ''}</div>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: val > 0 ? (row.tot ? T.navy : (row.color || T.navy)) : T.ink10, marginTop: 1 }}>{val > 0 ? formatOre(val) : '–'}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', flex: 1 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: mode === 'settimana' ? 500 : 400 }}>
           <thead>
@@ -310,6 +336,7 @@ function VistaTeam({ studioId, projects, currentMemberId, refreshKey = 0 }) {
           )}
         </table>
       </div>
+      )}
     </div>
   );
 }
@@ -571,12 +598,13 @@ export default function TimesheetPage() {
                 </div>
               )}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <div style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 6 } : { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               {ORE_RAPIDE.map(h => (
                 <button key={h} type="button" onClick={() => setHours(h)}
                   style={{ ...pill, padding: '7px 12px', cursor: 'pointer', fontWeight: 600, fontSize: 13, background: hours === h ? T.navy : pill.background, color: hours === h ? '#fff' : T.ink, border: hours === h ? '1px solid transparent' : pill.border }}>{formatOre(h)} h</button>
               ))}
               <select className="asm-pill-select" value={hours} onChange={e => setHours(Number(e.target.value))} aria-label="Ore" style={{ ...pill, minWidth: 0, fontSize: 13, fontWeight: ORE_RAPIDE.includes(hours) ? 400 : 600 }}>
+                {!ORE_RAPIDE.includes(hours) ? null : <option value={hours} hidden>Altro…</option>}
                 {HOURS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label} h</option>)}
               </select>
             </div>
