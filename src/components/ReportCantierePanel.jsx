@@ -472,7 +472,7 @@ const emptyForm = (address = "") => ({
 
 export default function ReportCantierePanel({ projectId, studioId, canManage = false, openSignal }) {
   const isMobile = useIsMobile();
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const inputSt = inputCss(T);
   const fileRef = useRef(null);
   const { teamMember } = useStudio();
@@ -499,6 +499,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   const [studio, setStudio]   = useState(null);
   const [contacts, setContacts] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [menuReport, setMenuReport] = useState(null);
   const [previewReport, setPreviewReport] = useState(null); // report selezionato per anteprima
   const [previewFotos, setPreviewFotos]   = useState([]);
   const [form, setForm]           = useState(emptyForm());
@@ -847,7 +848,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
       cardStyle={{ width:'100%', maxWidth:800, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, maxHeight:'92vh', overflowY:'auto', display:'flex', flexDirection:'column', boxShadow:T.shadowLg }}>
 
         {/* ── Header modal ── */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'20px 24px 16px', borderBottom:`1px solid ${T.border}`, borderRadius:`${T.radiusLg} ${T.radiusLg} 0 0`, ...(tool.inline ? {} : { position:'sticky', top:0, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, zIndex:1 }) }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding: isMobile ? '14px 16px 12px' : '20px 24px 16px', borderBottom:`1px solid ${T.border}`, borderRadius:`${T.radiusLg} ${T.radiusLg} 0 0`, ...(tool.inline ? {} : { position:'sticky', top:0, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, zIndex:1 }) }}>
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
             {view !== "list" && (
               <button onClick={()=>{ setViewTracked("list"); setEditingId(null); setPreviewReport(null); }} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:18, padding:0 }}>←</button>
@@ -870,7 +871,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
           </div>
         </div>
 
-        <div style={{ padding:'20px 24px', flex:1 }}>
+        <div style={{ padding: isMobile ? '14px 10px' : '20px 24px', flex:1 }}>
 
           {/* ══════════════ LISTA REPORT ══════════════ */}
           {view === "list" && (
@@ -885,70 +886,78 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                 </div>
               ) : (
                 <>
-                  {canManage && (
-                    <div style={{ display:'flex', justifyContent:'flex-end', marginBottom:16 }}>
-                      <Btn onClick={openNew}>+ Nuovo report</Btn>
-                    </div>
-                  )}
-                  <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                    {reports.map(r => {
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:14 }}>
+                    <div style={{ fontSize:14, color:T.muted, paddingLeft: isMobile ? 4 : 0 }}>{reports.length} {reports.length === 1 ? 'report' : 'report'}{reports[0] ? `, l'ultimo il ${new Date(reports[0].data_ora).toLocaleDateString('it-IT', { day:'numeric', month:'long' })}` : ''}</div>
+                    {canManage && <Btn onClick={openNew} style={{ flexShrink:0 }}>+ Nuovo report</Btn>}
+                  </div>
+                  <div style={{ background:T.inputBg, border:`1px solid ${T.border}`, borderRadius:16, overflow:'hidden' }}>
+                    {reports.map((r, ri) => {
                       const isDel = confirmDel === r.id;
-                      return (
-                        <div key={r.id} style={{ display:'flex', alignItems:'center', gap:16, padding:'16px 16px', background:T.bg, border:`0.5px solid ${T.border}`, cursor:'pointer' }}
-                          onClick={(e)=>{ if(!e.target.closest('button')) openPreview(r); }}>
-                          <div style={{ width:36, height:36, background:T.navyLight, border:`0.5px solid ${T.navy}`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                            <span style={{ fontFamily:"var(--font-ui)", fontSize: 13, fontWeight:700, color:T.navy }}>#{r.numero}</span>
-                          </div>
-                          <div style={{ flex:1, minWidth:0 }}>
-                            {/* Nome nell'app */}
-                            <div style={{ fontSize:14, fontWeight:600, color:T.ink, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                              {r.nome_interno || r.titolo || "Senza nome"}
-                            </div>
-                            {/* Titolo PDF (se diverso) */}
-                            {r.titolo && r.titolo !== r.nome_interno && (
-                              <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.navy, marginTop:1 }}>
-                                PDF: {r.titolo}
-                              </div>
-                            )}
-                            <div style={{ display:'flex', gap:12, marginTop:2, flexWrap:'wrap' }}>
-                              <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>{formatDt(r.data_ora)}</span>
-                              {r.luogo && <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>{r.luogo}</span>}
-                              {Array.isArray(r.presenti) && r.presenti.length > 0 && (
-                                <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>{r.presenti.length} presenti</span>
+                      const d = r.data_ora ? new Date(r.data_ora) : null;
+                      const nPres = Array.isArray(r.presenti) ? r.presenti.length : 0;
+                      const icona = { width:36, height:36, display:'flex', alignItems:'center', justifyContent:'center', border:'none', borderRadius:'50%', background:'transparent', cursor:'pointer', flexShrink:0 };
+                      const azioni = canManage && isDel ? (
+                        <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+                          <span style={{ fontSize:13, color:T.muted }}>Eliminare?</span>
+                          <button onClick={()=>handleDelete(r.id)} style={{ border:'none', borderRadius:99, background:'#ef4444', color:'#fff', fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, padding:'6px 12px', cursor:'pointer' }}>Sì</button>
+                          <button onClick={()=>setConfirmDel(null)} style={{ border:`1px solid ${T.border}`, borderRadius:99, background:'transparent', color:T.ink, fontFamily:"var(--font-ui)", fontSize:13, padding:'6px 12px', cursor:'pointer' }}>No</button>
+                        </div>
+                      ) : (
+                        <div style={{ display:'flex', gap:2, alignItems:'center' }}>
+                          <button aria-label="Scarica PDF" title="Scarica PDF" onClick={async ()=>{
+                            const { data:rf } = await supabase.from("report_cantiere_foto").select("*").eq("report_id",r.id).order("ordine",{ascending:true});
+                            generatePdf({report:r,project,studio,fotos:rf||[]});
+                          }} style={{ ...icona, color:T.navy }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                          </button>
+                          {canManage && isMobile && (
+                            <div style={{ position:'relative' }}>
+                              <button aria-label="Altre azioni" onClick={()=>setMenuReport(m => m === r.id ? null : r.id)} style={{ ...icona, color:T.muted, fontSize:18, fontWeight:700 }}>···</button>
+                              {menuReport === r.id && (
+                                <>
+                                  <div onClick={()=>setMenuReport(null)} style={{ position:'fixed', inset:0, zIndex:199 }}/>
+                                  <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, zIndex:200, background:isDark?'#1c1c1e':'#ffffff', border:`0.5px solid ${T.borderMd}`, borderRadius:12, padding:4, boxShadow:T.shadowMd, minWidth:170 }}>
+                                    <button onClick={()=>{ setMenuReport(null); openEdit(r); }} style={{ display:'block', width:'100%', textAlign:'left', border:'none', background:'transparent', padding:'10px 12px', borderRadius:8, fontFamily:"var(--font-ui)", fontSize:15, color:T.ink, cursor:'pointer' }}>Modifica</button>
+                                    <button onClick={()=>{ setMenuReport(null); setConfirmDel(r.id); }} style={{ display:'block', width:'100%', textAlign:'left', border:'none', background:'transparent', padding:'10px 12px', borderRadius:8, fontFamily:"var(--font-ui)", fontSize:15, color:'#ef4444', cursor:'pointer' }}>Elimina</button>
+                                  </div>
+                                </>
                               )}
                             </div>
+                          )}
+                          {canManage && !isMobile && (
+                            <button aria-label="Modifica" title="Modifica" onClick={()=>openEdit(r)} style={{ ...icona, color:T.muted }}>
+                              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                            </button>
+                          )}
+                          {canManage && !isMobile && (
+                            <button aria-label="Elimina" title="Elimina" onClick={()=>setConfirmDel(r.id)} style={{ ...icona, color:'#ef4444' }}>
+                              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                            </button>
+                          )}
+                        </div>
+                      );
+                      return (
+                        <div key={r.id} role="button" tabIndex={0}
+                          onClick={(e)=>{ if(!e.target.closest('button')) openPreview(r); }}
+                          style={{ display:'flex', alignItems:'center', gap: isMobile ? 12 : 14, padding: isMobile ? '12px 10px 12px 12px' : '14px 16px', borderTop: ri ? `0.5px solid ${T.border}` : 'none', cursor:'pointer' }}>
+                          {/* Data come calendario */}
+                          <div style={{ width: isMobile ? 44 : 48, flexShrink:0, textAlign:'center', borderRadius:12, background:T.navyLight, padding:'6px 0' }}>
+                            <div style={{ fontSize:20, fontWeight:700, color:T.navy, lineHeight:1.1 }}>{d ? d.getDate() : '–'}</div>
+                            <div style={{ fontSize:11, fontWeight:600, color:T.navy, textTransform:'capitalize' }}>{d ? d.toLocaleDateString('it-IT', { month:'short' }).replace('.', '') : ''}</div>
                           </div>
-                          <div style={{ display:'flex', gap:6, flexShrink:0 }}>
-                            {canManage && isDel ? (
-                              <>
-                                <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, alignSelf:'center' }}>Sicuro?</span>
-                                <button onClick={()=>handleDelete(r.id)} style={{ border:`0.5px solid #ef4444`, background:'transparent', color:'#ef4444', fontFamily:"var(--font-ui)", fontSize: 12, padding:'4px 10px', cursor:'pointer' }}>Sì</button>
-                                <button onClick={()=>setConfirmDel(null)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, fontFamily:"var(--font-ui)", fontSize: 12, padding:'4px 10px', cursor:'pointer' }}>No</button>
-                              </>
-                            ) : (
-                              <>
-                                <button onClick={async ()=>{
-                                  const { data:rf } = await supabase.from("report_cantiere_foto").select("*").eq("report_id",r.id).order("ordine",{ascending:true});
-                                  generatePdf({report:r,project,studio,fotos:rf||[]});
-                                }}
-                                  style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.navy, fontFamily:"var(--font-ui)", fontSize: 12,  padding:'4px 10px', cursor:'pointer' }}>
-                                  ↓ PDF
-                                </button>
-                                {canManage && (
-                                  <button onClick={()=>openEdit(r)}
-                                    style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, fontFamily:"var(--font-ui)", fontSize: 12,  padding:'4px 10px', cursor:'pointer' }}>
-                                    Modifica
-                                  </button>
-                                )}
-                                {canManage && (
-                                  <button onClick={()=>setConfirmDel(r.id)}
-                                    style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:'#ef4444', fontFamily:"var(--font-ui)", fontSize: 12, padding:'4px 10px', cursor:'pointer' }}>
-                                    ✕
-                                  </button>
-                                )}
-                              </>
+                          <div style={{ flex:1, minWidth:0 }}>
+                            <div style={{ fontSize:15, fontWeight:600, color:T.ink, lineHeight:1.3, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', wordBreak:'break-word' }}>
+                              {r.nome_interno || r.titolo || "Senza nome"}
+                            </div>
+                            <div style={{ fontSize:13, color:T.muted, marginTop:3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                              {[r.numero != null && `#${r.numero}`, d && d.toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }), d && d.getFullYear() !== new Date().getFullYear() && d.getFullYear(), nPres && (isMobile ? `${nPres} pres.` : `${nPres} presenti`)].filter(Boolean).join(' · ')}
+                            </div>
+                            {r.titolo && r.titolo !== r.nome_interno && (
+                              <div style={{ fontSize:13, color:T.navy, marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>PDF: {r.titolo}</div>
                             )}
+                            {isMobile && isDel && <div style={{ marginTop:8 }}>{azioni}</div>}
                           </div>
+                          {!(isMobile && isDel) && azioni}
                         </div>
                       );
                     })}
