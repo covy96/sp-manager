@@ -21,6 +21,8 @@ import {
   sezioniCustomEffettive, isSezioneCustom, nuovoCodiceSezione, inserisciSezione, rimuoviSezione, spostaSezione,
 } from "../lib/capitolatoModel";
 import { generaCapitolatoPdf } from "../lib/capitolatoPdf";
+import { importaModulo, VersioneVecchiaError } from "../lib/importaModulo";
+import { Sentry } from "../lib/sentry";
 import { conferma } from "../lib/conferma";
 
 const STUDIO_FIELDS =
@@ -604,7 +606,7 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
     if (!righe.length) { showToast?.("Aggiungi almeno una voce", "error"); return; }
     setBusy(true);
     try { await generaCapitolatoPdf(exportSnapshot()); }
-    catch (e) { console.error(e); showToast?.("Errore nella generazione del PDF", "error"); }
+    catch (e) { console.error(e); Sentry.captureException(e); showToast?.("Errore nella generazione del PDF", "error"); }
     finally { setBusy(false); }
   };
   const handleXlsx = async (protetto, password = "") => {
@@ -614,9 +616,14 @@ export default function CapitolatoPanel({ projectId, studioId, project, openSign
     try {
       // exceljs (~1 MB) caricato solo quando serve: prima finiva nel chunk della
       // pagina progetto, scaricato in prefetch a ogni apertura dell'app.
-      const { generaCapitolatoXlsx } = await import("../lib/capitolatoXlsx");
+      const { generaCapitolatoXlsx } = await importaModulo(() => import("../lib/capitolatoXlsx"));
       await generaCapitolatoXlsx({ ...exportSnapshot(), protetto, password }); }
-    catch (e) { console.error(e); showToast?.("Errore nell'export Excel", "error"); }
+    catch (e) {
+      console.error(e);
+      if (e instanceof VersioneVecchiaError) { showToast?.("È uscita una nuova versione: ricarico la pagina, poi riprova l'export", "warning"); return; }
+      Sentry.captureException(e); // la causa vera arriva a Sentry, non solo il testo del toast
+      showToast?.("Errore nell'export Excel", "error");
+    }
     finally { setBusy(false); }
   };
 
