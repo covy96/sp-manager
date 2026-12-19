@@ -337,7 +337,7 @@ export default function AnagraficaPanel({ projectId, studioId }) {
           )}
 
           {/* Form nuovo/modifica in stile Calendar */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: contacts.length === 0 && !isMobile ? 560 : undefined }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: contacts.length === 0 && !isMobile ? 560 : undefined, background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, padding: 16 }}>
             <div style={{ fontSize: 15, fontWeight: 650, color: T.ink }}>{editingId ? "Modifica contatto" : "Nuovo contatto"}</div>
             <input type="text" value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))}
               placeholder="Nome e cognome" aria-label="Nome e cognome"

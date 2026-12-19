@@ -168,6 +168,7 @@ function RowMenu({ open, onOpen, onClose, items }) {
 
 // ── MAIN COMPONENT ────────────────────────────────────────────────
 export default function CommessaDetailPage() {
+  const [costiAperti, setCostiAperti] = useState(() => { try { return localStorage.getItem('asm_commessa_costi_aperti') === '1'; } catch { return false; } });
   const { T } = useTheme();
   const showToast = useToast();
   usePageTitleOnMount("Commessa");
@@ -921,14 +922,21 @@ export default function CommessaDetailPage() {
           );
         })()}
         <Panel style={{ padding: isMobile ? '16px 16px' : '20px 20px' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
+          <button type="button" onClick={() => setCostiAperti(v => { const n = !v; try { localStorage.setItem('asm_commessa_costi_aperti', n ? '1' : '0'); } catch {} return n; })}
+            aria-expanded={costiAperti}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%', padding: 0, marginBottom: costiAperti ? 16 : 0, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)' }}>
             <div>
               <div style={{ fontSize: 15, fontWeight: 650, color: T.ink }}>Costi extra</div>
-              <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>
-                {costiExtra.length} {costiExtra.length === 1 ? 'voce' : 'voci'} · {currency(totCostiExtra)}
+              <div style={{ fontSize: costiAperti ? 13 : 26, fontWeight: costiAperti ? 400 : 700, letterSpacing: costiAperti ? 0 : '-0.02em', color: costiAperti ? T.muted : T.ink, marginTop: costiAperti ? 2 : 8 }}>
+                {costiAperti ? `${costiExtra.length} ${costiExtra.length === 1 ? 'voce' : 'voci'} · ${currency(totCostiExtra)}` : currency(totCostiExtra)}
               </div>
             </div>
-          </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: T.muted, fontSize: 14, alignSelf: 'flex-start' }}>
+              {!costiAperti && <span>{costiExtra.length}</span>}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform .2s', transform: costiAperti ? 'rotate(180deg)' : 'none' }}><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </button>
+          {costiAperti && (<>
 
           <form onSubmit={handleQuickCosto} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, background: `color-mix(in srgb, ${T.navy} 6%, transparent)`, borderRadius: 16, marginBottom: 16 }}>
             <SlidingTabs
@@ -975,6 +983,7 @@ export default function CommessaDetailPage() {
                 </div>
               </div>
           }
+          </>)}
         </Panel>
         </div>
 

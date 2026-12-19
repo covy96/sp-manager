@@ -363,7 +363,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
 
   // ── Tab Preventivi ─────────────────────────────────────────────────
   const formPreventivo = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 650, color: extraParent ? '#b45309' : T.ink }}>
           {extraParent ? `Extra per ${extraParent.fornitore || "—"}` : editingId ? "Modifica preventivo" : "Nuovo preventivo"}
@@ -471,41 +471,39 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
     const isOpen = expanded === v.id;
     const pags = pagamenti.filter(p => p.voce_id === v.id);
     return (
-                <div key={v.id} style={{ border: `1px solid ${T.border}`, borderRadius: T.radius, overflow: 'hidden', background: isExtra ? T.surface : T.bg, marginLeft: isExtra ? 24 : 0, borderLeft: isExtra ? `2px solid ${T.brass}` : `1px solid ${T.border}` }}>
-                  <div onClick={() => { setExpanded(isOpen ? null : v.id); setPagForm(EMPTY_PAG); }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', cursor: 'pointer', flexWrap: 'wrap', rowGap: 8 }}>
-                    {isExtra
-                      ? <span style={{ ...mono, fontSize: 12,  color: T.brass, border: `1px solid ${T.brass}`, borderRadius: T.radiusSm, padding: '2px 6px', flexShrink: 0 }}>Extra</span>
-                      : <span style={{ ...mono, fontSize: 12,  color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, padding: '2px 6px', flexShrink: 0 }}>{v.categoria}</span>}
-                    <span style={{ fontSize: 13, fontWeight: 600, color: T.ink, flex: '1 1 160px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isExtra ? (v.note || "Extra") : (v.fornitore || "—")}</span>
-                    <div style={{ display: 'flex', gap: 20, flexShrink: 0, alignItems: 'baseline', marginLeft: 'auto' }}>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 11,  color: T.muted }}>Accettato</div>
-                        <div style={{ ...mono, fontSize: 12, color: T.ink }}>{currency(v.importo)}</div>
+                <div key={v.id} style={{ borderTop: `0.5px solid ${T.border}` }}>
+                  <div role="button" tabIndex={0} onClick={() => { setExpanded(isOpen ? null : v.id); setPagForm(EMPTY_PAG); }}
+                    style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr) auto' : 'minmax(120px,1fr) 104px 96px 104px 16px', alignItems: 'center', columnGap: 16, rowGap: 6, padding: isExtra ? '10px 16px 10px 40px' : '12px 16px', cursor: 'pointer', position: 'relative' }}>
+                    {isExtra && <span style={{ position: 'absolute', left: 22, top: 0, bottom: '50%', width: 10, borderLeft: `1.5px solid ${T.borderMd}`, borderBottom: `1.5px solid ${T.borderMd}`, borderBottomLeftRadius: 6 }} />}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                        {isExtra && <span style={{ fontSize: 12, fontWeight: 600, color: '#b45309', background: 'rgba(180,83,9,0.10)', borderRadius: 99, padding: '1px 8px', flexShrink: 0 }}>Extra</span>}
+                        <span style={{ fontSize: 14, fontWeight: isExtra ? 500 : 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isExtra ? (v.note || "Extra") : "Preventivo"}</span>
                       </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 11,  color: T.muted }}>Pagato</div>
-                        <div style={{ ...mono, fontSize: 12, color: overpaid ? T.red : T.green }}>{currency(pagato)}</div>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 11,  color: T.muted }}>Residuo</div>
-                        <div style={{ ...mono, fontSize: 12, color: residuo < 0 ? T.red : (residuo === 0 ? T.muted : T.navy) }}>{currency(residuo)}</div>
-                      </div>
-                      <span style={{ ...mono, fontSize: 13, color: T.muted, flexShrink: 0, width: 14, textAlign: 'center', alignSelf: 'center' }}>{isOpen ? "▾" : "▸"}</span>
+                      <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>{pags.length ? `${pags.length} ${pags.length === 1 ? 'pagamento' : 'pagamenti'}` : 'nessun pagamento'}</div>
                     </div>
+                    {isMobile ? (
+                      <div style={{ textAlign: 'right', fontSize: 14, fontWeight: 600, color: residuo < 0 ? T.red : residuo === 0 ? T.green : T.ink }}>{residuo === 0 ? 'Saldato' : currency(residuo)}</div>
+                    ) : (<>
+                      <div style={{ textAlign: 'right', fontSize: 14, color: T.ink }}>{currency(v.importo)}</div>
+                      <div style={{ textAlign: 'right', fontSize: 14, color: overpaid ? T.red : T.green }}>{currency(pagato)}</div>
+                      <div style={{ textAlign: 'right', fontSize: 14, fontWeight: 600, color: residuo < 0 ? T.red : (residuo === 0 ? T.muted : T.ink) }}>{currency(residuo)}</div>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform .15s', transform: isOpen ? 'rotate(90deg)' : 'none', justifySelf: 'end' }}><polyline points="9 18 15 12 9 6"/></svg>
+                    </>)}
                   </div>
 
                   {isOpen && (
-                    <div style={{ borderTop: `0.5px solid ${T.border}`, padding: '12px', background: T.surface }}>
+                    <div style={{ padding: isMobile ? '4px 16px 14px' : '4px 16px 14px 40px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
                         <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Registro pagamenti</div>
-                        <button onClick={() => toggleAccettato(v)} title="Riporta il preventivo tra quelli non accettati" style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 12,  padding: '4px 10px', cursor: 'pointer', flexShrink: 0 }}>
+                        <button onClick={() => toggleAccettato(v)} title="Riporta il preventivo tra quelli non accettati" style={{ border: `1px solid ${T.border}`, borderRadius: 99, background: 'transparent', color: T.muted, ...mono, fontSize: 13, padding: '5px 12px', cursor: 'pointer', flexShrink: 0 }}>
                           ↺ Togli da accettati
                         </button>
                       </div>
                       {pags.length > 0 && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
                           {pags.map(p => (
-                            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px', background: T.bg, border: `1px solid ${T.border}` }}>
+                            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', background: T.surface2, borderRadius: 10 }}>
                               <span style={{ ...mono, fontSize: 12, color: T.muted, flexShrink: 0 }}>{fmtDate(p.data_pagamento)}</span>
                               <span style={{ ...mono, fontSize: 12, color: T.ink, flex: 1 }}>{currency(p.importo)}</span>
                               {p.note && <span style={{ ...mono, fontSize: 12, color: T.muted, flex: 2, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.note}</span>}
@@ -532,7 +530,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
                           <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Nota</div>
                           <input value={pagForm.note} onChange={e => setPagForm(p => ({ ...p, note: e.target.value }))} placeholder="Es. acconto" style={inputSt} />
                         </div>
-                        <button onClick={() => handleAddPagamento(v)} disabled={savingPag} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 12,  padding: '8px 16px', cursor: savingPag ? 'not-allowed' : 'pointer', opacity: savingPag ? 0.6 : 1, height: 36 }}>
+                        <button onClick={() => handleAddPagamento(v)} disabled={savingPag} style={{ background: T.navy, color: '#fff', border: 'none', borderRadius: 99, fontWeight: 600, ...mono, fontSize: 13, padding: '8px 16px', cursor: savingPag ? 'not-allowed' : 'pointer', opacity: savingPag ? 0.6 : 1, height: 36 }}>
                           <ProgressLabel busy={savingPag}>+ Pagamento</ProgressLabel>
                         </button>
                       </div>
@@ -557,7 +555,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
     return (
       <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span style={{ ...mono, fontSize: strong ? 10 : 9,  color: strong ? T.ink : T.muted, fontWeight: strong ? 600 : 400, flex: 1, minWidth: 0 }}>{label}</span>
+          <span style={{ ...mono, fontSize: strong ? 14 : 13, color: strong ? T.ink : T.muted, fontWeight: strong ? 600 : 400, flex: 1, minWidth: 0 }}>{label}</span>
           <span style={{ ...mono, fontSize: strong ? 16 : 13, fontWeight: 600, color: over ? T.red : (p === 100 ? T.green : T.ink), flexShrink: 0 }}>
             {p === null ? "—" : `${p}%`}
           </span>
@@ -565,7 +563,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
         <div style={{ height: strong ? 8 : 6, borderRadius: 99, background: T.borderMd, overflow: 'hidden' }}>
           <div style={{ width: `${Math.min(100, p || 0)}%`, height: '100%', borderRadius: 99, background: barColor, transition: 'width .3s ease' }} />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', ...mono, fontSize: strong ? 11 : 10, color: T.muted }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', ...mono, fontSize: 13, color: T.muted }}>
           <span><span style={{ color: over ? T.red : T.green }}>{currency(b.pag)}</span> pagati su <span style={{ color: T.ink }}>{currency(b.acc)}</span></span>
           <span style={{ color: res < -0.005 ? T.red : (Math.abs(res) < 0.005 ? T.muted : T.navy) }}>
             {res < -0.005 ? `pagato in eccesso ${currency(-res)}` : Math.abs(res) < 0.005 ? "saldato" : `residuo ${currency(res)}`}
@@ -590,64 +588,85 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
 
   // ── Tab Accettati ─────────────────────────────────────────────────
   const tabAccettati = (
-    <div>
-      {accettate.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 20px', ...mono, fontSize: 13, color: T.muted }}>
-          Nessun preventivo accettato. Accetta un preventivo dalla scheda Preventivi.
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 20 }}>
-            {accettatePerOperatore.map(g => {
-              return (
-                <div key={g.rootId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {g.items.map(v => renderAccettataCard(v, !!v.parent_id))}
-                  <div style={{ marginTop: 2, border: `1px solid ${T.border}`, borderRadius: T.radius, background: T.surface, padding: '12px 16px' }}>
-                    <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 10 }}>Avanzamento pagamenti · {g.label}</div>
-                    {renderProgressBlock(splitOrigExtra(g.items))}
+    accettate.length === 0 ? (
+      <div style={{ textAlign: 'center', padding: '32px 20px', fontSize: 14, color: T.muted }}>
+        Nessun preventivo accettato. Accetta un preventivo dalla scheda Preventivi.
+      </div>
+    ) : (
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) 340px', gap: 20, alignItems: 'start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0, order: isMobile ? 2 : 0 }}>
+          {accettatePerOperatore.map(g => {
+            const sp = splitOrigExtra(g.items);
+            const p = pct(sp.tot.pag, sp.tot.acc) || 0;
+            const over = sp.tot.pag > sp.tot.acc + 0.005;
+            const res = sp.tot.acc - sp.tot.pag;
+            return (
+              <div key={g.rootId} style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: 'hidden' }}>
+                <div style={{ padding: '14px 16px 12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 16, fontWeight: 650, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.label}</div>
+                      <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{g.categoria || 'Altro'}{sp.extra.n ? ` · ${sp.extra.n} extra` : ''}</div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: over ? T.red : p >= 100 ? T.green : T.ink }}>{p}%</div>
+                      <div style={{ fontSize: 12, color: T.muted }}>pagato</div>
+                    </div>
+                  </div>
+                  <div style={{ height: 6, borderRadius: 99, background: T.borderMd, overflow: 'hidden', margin: '10px 0 6px' }}>
+                    <div style={{ width: `${Math.min(100, p)}%`, height: '100%', borderRadius: 99, background: over ? T.red : T.green }} />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', fontSize: 13, color: T.muted }}>
+                    <span><span style={{ color: T.green, fontWeight: 600 }}>{currency(sp.tot.pag)}</span> pagati su {currency(sp.tot.acc)}</span>
+                    <span style={{ color: res < -0.005 ? T.red : Math.abs(res) < 0.005 ? T.green : T.ink, fontWeight: 600 }}>{res < -0.005 ? `in eccesso ${currency(-res)}` : Math.abs(res) < 0.005 ? 'Saldato' : `da pagare ${currency(res)}`}</span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+                {!isMobile && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px,1fr) 104px 96px 104px 16px', columnGap: 16, padding: '6px 16px', borderTop: `0.5px solid ${T.border}`, fontSize: 12, color: T.muted }}>
+                    <span>Voce</span><span style={{ textAlign: 'right' }}>Accettato</span><span style={{ textAlign: 'right' }}>Pagato</span><span style={{ textAlign: 'right' }}>Residuo</span><span />
+                  </div>
+                )}
+                {g.items.map(v => renderAccettataCard(v, !!v.parent_id))}
+              </div>
+            );
+          })}
+        </div>
 
-          {/* Riepilogo totali */}
-          <div style={{ border: `1px solid ${T.navy}`, borderRadius: T.radius, background: T.navyLight, padding: 16 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 12 }}>
-              <div>
-                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Totale accettato</div>
-                <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: T.ink, marginTop: 4 }}>{currency(totaleAccettato)}</div>
-              </div>
-              <div>
-                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Totale pagato</div>
-                <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: T.green, marginTop: 4 }}>{currency(totalePagato)}</div>
-              </div>
-              <div>
-                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>Totale da pagare</div>
-                <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: totaleResiduo < 0 ? T.red : T.navy, marginTop: 4 }}>{currency(totaleResiduo)}</div>
-              </div>
-              <div>
-                <div style={{ ...mono, fontSize: 12,  color: T.muted }}>% pagato</div>
-                <div style={{ ...mono, fontSize: 16, fontWeight: 500, color: T.ink, marginTop: 4 }}>{pct(totalePagato, totaleAccettato) === null ? "—" : `${pct(totalePagato, totaleAccettato)}%`}</div>
-              </div>
-            </div>
-            <div style={{ marginTop: 16, paddingTop: 16, borderTop: `0.5px solid ${T.border}` }}>
-              <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 10 }}>Avanzamento pagamenti · tutto il cantiere</div>
-              {renderProgressBlock(splitTotale)}
-            </div>
-            {/* breakdown per categoria */}
-            {breakdownCategoria.length > 1 && (
-              <div style={{ marginTop: 16, paddingTop: 12, borderTop: `0.5px solid ${T.border}` }}>
-                <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 8 }}>Per categoria</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {breakdownCategoria.map(d => renderProgressRow(d.label, { acc: d.accettato, pag: d.pagato }, { accent: T.navy }))}
+        {/* Riepilogo cantiere */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, padding: 16 }}>
+            {(() => { const pt = pct(totalePagato, totaleAccettato) || 0; return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <svg width="72" height="72" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+                  <circle cx="18" cy="18" r="15" fill="none" stroke={T.borderMd} strokeWidth="3.5" />
+                  <circle cx="18" cy="18" r="15" fill="none" stroke={T.green} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${Math.min(100, pt) * 0.9425} 94.25`} transform="rotate(-90 18 18)" />
+                  <text x="18" y="20.5" textAnchor="middle" style={{ fontSize: 8, fontWeight: 700, fill: T.ink, fontFamily: 'var(--font-ui)' }}>{pt}%</text>
+                </svg>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, color: T.muted }}>Da pagare</div>
+                  <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: totaleResiduo < 0 ? T.red : T.ink }}>{currency(totaleResiduo)}</div>
+                  <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>pagati {currency(totalePagato)} su {currency(totaleAccettato)}</div>
                 </div>
+              </div>
+            ); })()}
+            {splitTotale.extra.n > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16, paddingTop: 14, borderTop: `0.5px solid ${T.border}` }}>
+                {renderProgressRow("Preventivi originali", splitTotale.orig, { accent: T.green })}
+                {renderProgressRow(`Extra (${splitTotale.extra.n})`, splitTotale.extra, { accent: T.brass })}
               </div>
             )}
           </div>
-        </>
-      )}
-    </div>
+          {breakdownCategoria.length > 1 && (
+            <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, padding: 16 }}>
+              <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, marginBottom: 12 }}>Per categoria</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {breakdownCategoria.map(d => renderProgressRow(d.label, { acc: d.accettato, pag: d.pagato }, { accent: T.navy }))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    )
   );
 
   // ── MODAL ────────────────────────────────────────────────────────
@@ -664,7 +683,7 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {voci.length > 0 && (
-              <button onClick={exportXlsx} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 12,  padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>↓ Excel</button>
+              <button onClick={exportXlsx} style={{ border: `1px solid ${T.border}`, borderRadius: 99, background: 'transparent', color: T.ink, ...mono, fontSize: 14, padding: '7px 14px', cursor: 'pointer', whiteSpace: 'nowrap' }}>↓ Excel</button>
             )}
             {!tool.inline && <button onClick={() => { setModalOpen(false); resetForm(); setConfirmDelete(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>}
           </div>
