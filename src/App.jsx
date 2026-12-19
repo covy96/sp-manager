@@ -39,7 +39,8 @@ class ErrorBoundary extends Component {
     return this.props.children;
   }
 }
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { titoloPagina } from "./lib/titoliPagine";
 import { PageTitleProvider } from "./contexts/PageTitleContext";
 import AppLayout from "./components/AppLayout";
 
@@ -121,6 +122,7 @@ const JoinStudioPage = lazyWithRetry(() => import("./pages/JoinStudioPage"));
 const ResetPasswordPage = lazyWithRetry(() => import("./pages/ResetPasswordPage"));
 const PrivacyPage = lazyWithRetry(() => import("./pages/PrivacyPage"));
 const TerminiPage = lazyWithRetry(() => import("./pages/TerminiPage"));
+const NotFoundPage = lazyWithRetry(() => import("./pages/NotFoundPage"));
 const CookiePolicyPage = lazyWithRetry(() => import("./pages/CookiePolicyPage"));
 const DpaPage = lazyWithRetry(() => import("./pages/DpaPage"));
 const InfoPage = lazyWithRetry(() => import("./pages/InfoPage"));
@@ -183,6 +185,10 @@ function OnboardingGuard({ session, children }) {
 
 export default function App({ session }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  // Titolo della scheda del browser diverso per ogni pagina
+  useEffect(() => { document.title = titoloPagina(pathname); }, [pathname]);
 
   // Su mobile (PWA), se non c'è sessione salta la landing e vai direttamente al login
   const isPwa    = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -550,7 +556,7 @@ export default function App({ session }) {
       <Route path="/cookie-policy" element={<CookiePolicyPage />} />
       <Route path="/dpa" element={<DpaPage />} />
       <Route path="/info" element={<ProtectedLayout session={session}><InfoPage /></ProtectedLayout>} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<NotFoundPage session={session} />} />
     </Routes>
     </Suspense>
     </ErrorBoundary>
