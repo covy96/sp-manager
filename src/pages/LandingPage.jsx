@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState, useEffect, useRef } from 'react';
 import AsmSeal from '../components/AsmSeal';
 
@@ -759,7 +760,13 @@ export default function LandingPage({ onLogin, onRegister, onJoin }) {
           </div>
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: isMobile?'16px 20px':'20px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '0.5px solid rgba(238,241,246,0.06)', flexWrap: 'wrap', gap: 8 }}>
             <AsmSeal size="sm" showBorder={false} showBottom={false} theme="dark"/>
-            <span style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', color: 'rgba(238,241,246,0.2)', textTransform: 'uppercase' }}>© 2026 ASM</span>
+            <nav aria-label="Informazioni legali e contatti" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: isMobile ? '6px 14px' : '6px 22px' }}>
+              {[['Privacy', '/privacy'], ['Termini', '/termini'], ['Cookie', '/cookie-policy']].map(([label, to]) => (
+                <Link key={to} to={to} style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', color: 'rgba(238,241,246,0.45)', textTransform: 'uppercase', textDecoration: 'none' }}>{label}</Link>
+              ))}
+              <a href="mailto:info@asmstudio.it" style={{ ...mono, fontSize: 10, letterSpacing: '0.1em', color: 'rgba(238,241,246,0.45)', textDecoration: 'none' }}>info@asmstudio.it</a>
+              <span style={{ ...mono, fontSize: 10, letterSpacing: '0.15em', color: 'rgba(238,241,246,0.2)', textTransform: 'uppercase' }}>© {new Date().getFullYear()} ASM · Milano</span>
+            </nav>
           </div>
         </section>
 

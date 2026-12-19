@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /$
+Allow: /landing
+Allow: /privacy
+Allow: /termini
+Allow: /cookie-policy
+Allow: /dpa
+Disallow: /
+
+Sitemap: https://asmstudio.it/sitemap.xml
