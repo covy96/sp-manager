@@ -863,8 +863,8 @@ export default function ProjectDetailPage() {
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     cursor: 'pointer', position: 'relative', overflow: 'hidden',
   };
-  const kicker = { fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted };
-  const statValue = { marginTop: 2, fontFamily: "var(--font-ui)", fontSize: isMobile ? 18 : 16, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  const kicker = { fontFamily: "var(--font-ui)", fontSize: isMobile ? 12 : 13, color: T.muted };
+  const statValue = { marginTop: 2, fontFamily: "var(--font-ui)", fontSize: isMobile ? 15 : 16, fontWeight: 700, letterSpacing: '-0.01em', color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const menuItem = (color) => ({ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color });
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 240, fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>
@@ -880,13 +880,13 @@ export default function ProjectDetailPage() {
   return (
     <div style={fixedTop ? { height: 'calc(100dvh - 112px)', display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}>
       {/* PROJECT HEADER — titolo, team e indicatori chiave (stile schermata commessa) */}
-      <div className="glass-card" style={{ padding: isMobile ? '16px' : '14px 22px', marginBottom: isMobile ? 16 : 12, flexShrink: 0, overflow: 'visible' }}>
+      <div className="glass-card" style={{ padding: isMobile ? '12px 14px' : '14px 22px', marginBottom: isMobile ? 12 : 12, flexShrink: 0, overflow: 'visible' }}>
         <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={kicker}>
+            <div style={{ ...kicker, ...(isMobile ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : {}) }}>
               {[project.client, project.address].filter(Boolean).join(" · ") || "Progetto"}
             </div>
-            <div style={{ marginTop: 0, fontSize: isMobile ? 26 : 24, fontWeight: 700, letterSpacing:'-0.025em', color: T.ink, lineHeight: 1.15 }}>
+            <div style={{ marginTop: isMobile ? 2 : 0, fontSize: isMobile ? 19 : 24, fontWeight: 700, letterSpacing:'-0.02em', color: T.ink, lineHeight: 1.2, ...(isMobile ? { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', wordBreak: 'break-word' } : {}) }}>
               {project.name ?? "Progetto"}
             </div>
           </div>
@@ -947,12 +947,12 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Indicatori: avanzamento, ore, incassi, prossima scadenza */}
-        <div style={{ marginTop: isMobile ? 16 : 10, paddingTop: isMobile ? 16 : 10, borderTop: `0.5px solid ${T.borderMd}`, display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: isMobile ? 16 : 24 }}>
+        <div style={{ marginTop: isMobile ? 10 : 10, paddingTop: isMobile ? 10 : 10, borderTop: `0.5px solid ${T.borderMd}`, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: isMobile ? 10 : 24 }}>
           {/* Avanzamento task */}
           <div style={{ minWidth: 0 }}>
-            <div style={kicker}>Avanzamento</div>
+            <div style={kicker}>{isMobile ? 'Task' : 'Avanzamento'}</div>
             <div style={statValue}>
-              {taskStats.done}<span style={{ color: T.muted, fontWeight: 500 }}> / {taskStats.total} task</span>
+              {taskStats.done}<span style={{ color: T.muted, fontWeight: 500 }}> / {taskStats.total}{isMobile ? '' : ' task'}</span>
             </div>
             <ProgressBar perc={taskStats.perc} color={T.navy} T={T} />
           </div>
@@ -964,14 +964,14 @@ export default function ProjectDetailPage() {
             const over   = budget > 0 && totaleOreProgetto > budget;
             const barColor = over ? '#ff3b30' : perc > 80 ? '#ff9500' : '#34c759';
             return (
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, gridColumn: isMobile && budgetEditOpen ? '1 / -1' : undefined }}>
                 <div style={{ ...kicker, display:'flex', alignItems:'center', gap:8 }}>
                   Ore
-                  {over && <span style={{ color:'#ff3b30', border:'0.5px solid #ff3b30', borderRadius:4, padding:'0 4px', letterSpacing:'0.08em' }}>Sforato</span>}
-                  <button onClick={() => { setBudgetInput(String(budget||"")); setBudgetEditOpen(v=>!v); }}
+                  {over && !isMobile && <span style={{ color:'#ff3b30', border:'0.5px solid #ff3b30', borderRadius:4, padding:'0 4px', letterSpacing:'0.08em' }}>Sforato</span>}
+                  {!isMobile && <button onClick={() => { setBudgetInput(String(budget||"")); setBudgetEditOpen(v=>!v); }}
                     style={{ marginLeft:'auto', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, color:T.navy }}>
                     {budget > 0 ? "Modifica" : "Imposta budget"}
-                  </button>
+                  </button>}
                 </div>
                 {budgetEditOpen ? (
                   <div style={{ display:'flex', gap:6, marginTop:6, alignItems:'center', minWidth:0 }}>
@@ -987,7 +987,7 @@ export default function ProjectDetailPage() {
                   <>
                     <div style={{ ...statValue, color: over ? '#ff3b30' : T.ink }}>
                       {totaleOreProgetto.toLocaleString('it-IT', { maximumFractionDigits: 1 })}h
-                      {budget > 0 && <span style={{ color: T.muted, fontWeight: 500 }}> / {budget}h</span>}
+                      {budget > 0 && !isMobile && <span style={{ color: T.muted, fontWeight: 500 }}> / {budget}h</span>}
                     </div>
                     {budget > 0 ? <ProgressBar perc={perc} color={barColor} T={T} /> : <div style={{ height: 4, marginTop: 8 }} />}
                   </>
@@ -1003,25 +1003,25 @@ export default function ProjectDetailPage() {
               <>
                 <div style={statValue}>
                   <span style={{ color: '#34c759' }}>{formatEuro(moneyStats.incassato, isMobile)}</span>
-                  <span style={{ color: T.muted, fontWeight: 500 }}> / {formatEuro(moneyStats.totale, isMobile)}</span>
+                  {!isMobile && <span style={{ color: T.muted, fontWeight: 500 }}> / {formatEuro(moneyStats.totale, isMobile)}</span>}
                 </div>
                 <ProgressBar perc={moneyStats.perc} color="#34c759" T={T} />
               </>
             ) : (
-              <div style={{ ...statValue, color: T.muted, fontWeight: 500 }}>Nessuna commessa</div>
+              <div style={{ ...statValue, color: T.muted, fontWeight: 500 }}>{isMobile ? '—' : 'Nessuna commessa'}</div>
             )}
           </div>
 
           {/* Prossima scadenza tra i task aperti */}
           <div style={{ minWidth: 0 }}>
-            <div style={kicker}>Prossima scadenza</div>
+            <div style={kicker}>{isMobile ? 'Scadenza' : 'Prossima scadenza'}</div>
             {nextDeadline ? (
               <>
                 <div style={{ ...statValue, color: nextDeadline.data_pianificata < todayIso ? '#ff3b30' : T.ink }}>
                   {formatShortDate(nextDeadline.data_pianificata)}
-                  {nextDeadline.ora_pianificata && <span style={{ color: T.muted, fontWeight: 500 }}> · {String(nextDeadline.ora_pianificata).slice(0,5)}</span>}
+                  {nextDeadline.ora_pianificata && !isMobile && <span style={{ color: T.muted, fontWeight: 500 }}> · {String(nextDeadline.ora_pianificata).slice(0,5)}</span>}
                 </div>
-                <div style={{ marginTop: isMobile ? 4 : 6, fontSize: 12, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>
+                <div style={{ marginTop: isMobile ? 5 : 6, fontSize: isMobile ? 11 : 12, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>
                   {nextDeadline.title ?? nextDeadline.name}
                 </div>
               </>
@@ -1035,7 +1035,7 @@ export default function ProjectDetailPage() {
       {/* STRUMENTI — Attività + pannelli del progetto: la pill scelta mostra
           lo strumento qui sotto (niente popup), con lo sfondo che scivola. */}
       <ProjectToolsProvider active={activeTool} setActive={setActiveTool} slot={toolSlot}>
-      <GlidePills className="pd-tools" style={fixedTop ? { marginBottom: 12, flexShrink: 0 } : { marginBottom: 16, position: 'sticky', top: 'calc(max(12px, env(safe-area-inset-top)) + 58px)', zIndex: 5, background: isDark ? 'rgba(44,44,52,0.88)' : 'rgba(228,231,239,0.9)', backdropFilter: 'blur(16px) saturate(160%)', WebkitBackdropFilter: 'blur(16px) saturate(160%)', boxShadow: '0 4px 16px rgba(19,49,92,0.08)' }}
+      <GlidePills className="pd-tools" style={fixedTop ? { marginBottom: 12, flexShrink: 0 } : { marginBottom: 14 }}
         pillStyle={{ background: isDark ? '#636366' : '#ffffff', borderRadius: 7, boxShadow: isDark ? '0 3px 8px rgba(0,0,0,0.25), 0 1px 1px rgba(0,0,0,0.2)' : '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(0,0,0,0.04)' }}>
         <button type="button" role="tab" data-glide-active={activeTool === TOOL_ATTIVITA ? "true" : "false"} aria-pressed={activeTool === TOOL_ATTIVITA}
           onClick={() => setActiveTool(TOOL_ATTIVITA)}>Attività</button>
