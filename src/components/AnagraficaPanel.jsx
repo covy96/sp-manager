@@ -7,6 +7,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
+import { FormRow, FormGroup, inputPiatto } from "./FormRows";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 const FIGURE_PROFESSIONALI = [
   "Committente",
@@ -50,6 +52,7 @@ function Avatar({ name, size = 28 }) {
 const EMPTY_FORM = { professional_role: "Contatto", full_name: "", company: "", email: "", phone: "" };
 
 export default function AnagraficaPanel({ projectId, studioId }) {
+  const isMobile = useIsMobile();
   const { T } = useTheme();
   const showToast = useToast();
 
@@ -260,66 +263,69 @@ export default function AnagraficaPanel({ projectId, studioId }) {
       cardStyle={{ width: '100%', maxWidth: 680, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusLg, padding: 28, maxHeight: '90vh', overflowY: 'auto' }}
       inlineStyle={typeof window !== "undefined" && window.innerWidth < 768 ? { padding: 18 } : undefined}>
 
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+        {/* Header: titolo + frase che cambia con il contenuto */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>Anagrafica progetto</div>
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 4 }}>
-              Figure professionali e contatti collegati a questo progetto
+            <div style={{ fontSize: 22, fontWeight: 700, color: T.ink, letterSpacing: '-0.02em' }}>Anagrafica</div>
+            <div style={{ fontSize: 14, color: T.muted, marginTop: 4 }}>
+              {contacts.length === 0 ? "Nessun contatto ancora: aggiungi committente, impresa e le altre figure del progetto."
+                : `${contacts.length} ${contacts.length === 1 ? "contatto collegato" : "contatti collegati"} a questo progetto.`}
             </div>
           </div>
-          {!tool.inline && <button onClick={() => { setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 20, lineHeight: 1 }}>×</button>}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+            {!editingId && (
+              <button onClick={openCopyModal} style={{ border: `1px solid ${T.border}`, borderRadius: 99, background: 'transparent', color: T.ink, fontFamily: "var(--font-ui)", fontSize: 14, padding: '7px 14px', cursor: 'pointer' }}>
+                Copia da progetto
+              </button>
+            )}
+            {!tool.inline && <button onClick={() => { setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted, fontSize: 22, lineHeight: 1 }}>×</button>}
+          </div>
         </div>
 
-        {/* Lista contatti esistenti */}
-        {contacts.length > 0 && (
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 10 }}>
-              Contatti ({contacts.length})
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {contacts.map(pc => {
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile || contacts.length === 0 ? '1fr' : 'minmax(0,1fr) 340px', gap: 20, alignItems: 'start' }}>
+          {/* Elenco contatti */}
+          {contacts.length > 0 && (
+            <div style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: 'hidden' }}>
+              {contacts.map((pc, i) => {
                 const gc = pc.global_contacts || {};
                 const isDeleting = confirmDelete === pc.id;
+                const inModifica = editingId === pc.id;
+                const link = { display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: T.muted, textDecoration: 'none', whiteSpace: 'nowrap' };
                 return (
-                  <div key={pc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', background: T.bg, border: `1px solid ${T.border}` }}>
-                    <Avatar name={gc.full_name} size={36} />
+                  <div key={pc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: i ? `0.5px solid ${T.border}` : 'none', background: inModifica ? T.navyLight : 'transparent' }}>
+                    <Avatar name={gc.full_name} size={38} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{gc.full_name || "—"}</span>
-                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.navy, border: `1px solid ${T.navy}`, borderRadius: T.radiusSm, padding: '1px 6px', }}>
-                          {pc.professional_role}
-                        </span>
+                        <span style={{ fontSize: 15, fontWeight: 600, color: T.ink }}>{gc.full_name || "—"}</span>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: T.navy, background: T.navyLight, borderRadius: 99, padding: '2px 9px' }}>{pc.professional_role}</span>
                       </div>
-                      <div style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
-                        {gc.company && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{gc.company}</span>}
-                        {gc.email && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{gc.email}</span>}
-                        {gc.phone && <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted }}>{gc.phone}</span>}
+                      <div style={{ display: 'flex', gap: 14, marginTop: 4, flexWrap: 'wrap' }}>
+                        {gc.company && <span style={link}>{gc.company}</span>}
+                        {gc.phone && <a href={`tel:${gc.phone}`} style={link}>{gc.phone}</a>}
+                        {gc.email && <a href={`mailto:${gc.email}`} style={{ ...link, overflow: 'hidden', textOverflow: 'ellipsis' }}>{gc.email}</a>}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center' }}>
                       {isDeleting ? (
                         <>
-                          <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, alignSelf: 'center' }}>Sicuro?</span>
+                          <span style={{ fontSize: 13, color: T.muted }}>Eliminare?</span>
                           <button onClick={() => handleDelete(pc)} disabled={deleting}
-                            style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, fontFamily: "var(--font-ui)", fontSize: 12,  padding: '4px 10px', cursor: 'pointer' }}>
+                            style={{ border: 'none', borderRadius: 99, background: T.red, color: '#fff', fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, padding: '6px 12px', cursor: 'pointer' }}>
                             <ProgressLabel busy={deleting}>Sì</ProgressLabel>
                           </button>
                           <button onClick={() => setConfirmDelete(null)}
-                            style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, fontFamily: "var(--font-ui)", fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>
-                            No
-                          </button>
+                            style={{ border: `1px solid ${T.border}`, borderRadius: 99, background: 'transparent', color: T.ink, fontFamily: "var(--font-ui)", fontSize: 13, padding: '6px 12px', cursor: 'pointer' }}>No</button>
                         </>
                       ) : (
                         <>
-                          <button onClick={() => openEdit(pc)}
-                            style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, fontFamily: "var(--font-ui)", fontSize: 12,  padding: '4px 10px', cursor: 'pointer' }}>
-                            Modifica
+                          <button onClick={() => openEdit(pc)} aria-label="Modifica" title="Modifica"
+                            style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', color: T.muted, cursor: 'pointer' }}>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                           </button>
-                          <button onClick={() => setConfirmDelete(pc.id)}
-                            style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, fontFamily: "var(--font-ui)", fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>
-                            ✕
+                          <button onClick={() => setConfirmDelete(pc.id)} aria-label="Elimina" title="Elimina"
+                            style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', color: T.red, cursor: 'pointer' }}>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
                           </button>
                         </>
                       )}
@@ -328,113 +334,57 @@ export default function AnagraficaPanel({ projectId, studioId }) {
                 );
               })}
             </div>
-          </div>
-        )}
-
-        {/* Form nuovo/modifica */}
-        <div style={{ borderTop: contacts.length > 0 ? `0.5px solid ${T.border}` : 'none', paddingTop: contacts.length > 0 ? 20 : 0 }}>
-          {contacts.length > 0 && !editingId && (
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 16 }}>
-              Aggiungi contatto
-            </div>
-          )}
-          {editingId && (
-            <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, marginBottom: 16 }}>
-              Modifica contatto
-            </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-
-            {/* Figura professionale — full width con dropdown custom */}
-            <div style={{ gridColumn: 'span 2', position: 'relative' }}>
-              <FieldLabel required>Figura professionale</FieldLabel>
-              <input
-                type="text"
-                value={form.professional_role}
-                onChange={e => setForm(p => ({ ...p, professional_role: e.target.value }))}
-                onFocus={() => setForm(p => ({ ...p, _roleFocus: true }))}
-                onBlur={() => setTimeout(() => setForm(p => ({ ...p, _roleFocus: false })), 150)}
-                placeholder="Es. Committente, Impresa, o scrivi liberamente..."
-                style={inputSt}
-                autoComplete="off"
-              />
-              {form._roleFocus && (() => {
-                const q = (form.professional_role || '').toLowerCase();
-                const matches = FIGURE_PROFESSIONALI.filter(f => f.toLowerCase().includes(q));
-                if (matches.length === 0) return null;
-                return (
-                  <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 200, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: 'hidden' }}>
-                    {matches.map(f => (
-                      <button key={f} type="button"
-                        onMouseDown={() => setForm(p => ({ ...p, professional_role: f, _roleFocus: false }))}
-                        style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: T.ink, fontFamily: "var(--font-ui)", borderBottom: `0.5px solid ${T.border}` }}
-                        onMouseEnter={e => e.currentTarget.style.background = T.surface2}
-                        onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                      >
-                        {f}
-                      </button>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Nome e cognome */}
-            <div style={{ gridColumn: 'span 2' }}>
-              <FieldLabel required>Nome e cognome</FieldLabel>
-              <input type="text" value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))}
-                placeholder="Es. Mario Rossi" style={inputSt} />
-            </div>
-
-            {/* Azienda */}
-            <div>
-              <FieldLabel>Azienda</FieldLabel>
-              <input type="text" value={form.company} onChange={e => setForm(p => ({ ...p, company: e.target.value }))}
-                placeholder="Es. Studio Rossi Srl" style={inputSt} />
-            </div>
-
-            {/* Telefono */}
-            <div>
-              <FieldLabel>Telefono</FieldLabel>
-              <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                placeholder="Es. +39 02 1234567" style={inputSt} />
-            </div>
-
-            {/* Email — full width */}
-            <div style={{ gridColumn: 'span 2' }}>
-              <FieldLabel>Email</FieldLabel>
-              <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                placeholder="Es. mario.rossi@studio.com" style={inputSt} />
-            </div>
-
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, paddingTop: 16, borderTop: `0.5px solid ${T.border}`, flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {editingId ? (
-              <button onClick={() => { setEditingId(null); setForm(EMPTY_FORM); }}
-                style={{ border: 'none', background: 'transparent', color: T.muted, fontFamily: "var(--font-ui)", fontSize: 12,  cursor: 'pointer', padding: 0 }}>
-                ← Aggiungi nuovo
+          {/* Form nuovo/modifica in stile Calendar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: contacts.length === 0 && !isMobile ? 560 : undefined }}>
+            <div style={{ fontSize: 15, fontWeight: 650, color: T.ink }}>{editingId ? "Modifica contatto" : "Nuovo contatto"}</div>
+            <input type="text" value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))}
+              placeholder="Nome e cognome" aria-label="Nome e cognome"
+              style={inputPiatto(T, { fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', padding: '2px 2px' })} />
+            <FormGroup>
+              <FormRow icon="ruolo">
+                <input type="text" value={form.professional_role}
+                  onChange={e => setForm(p => ({ ...p, professional_role: e.target.value }))}
+                  onFocus={() => setForm(p => ({ ...p, _roleFocus: true }))}
+                  onBlur={() => setTimeout(() => setForm(p => ({ ...p, _roleFocus: false })), 150)}
+                  placeholder="Figura (Committente, Impresa…)" aria-label="Figura professionale" autoComplete="off" style={inputPiatto(T)} />
+                {form._roleFocus && (() => {
+                  const q = (form.professional_role || '').toLowerCase();
+                  const matches = FIGURE_PROFESSIONALI.filter(f => f.toLowerCase().includes(q));
+                  if (matches.length === 0) return null;
+                  return (
+                    <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 40, right: 8, top: '100%', marginTop: 4, zIndex: 200, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, padding: 4, maxHeight: 240, overflowY: 'auto' }}>
+                      {matches.map(f => (
+                        <button key={f} type="button" onMouseDown={() => setForm(p => ({ ...p, professional_role: f, _roleFocus: false }))}
+                          style={{ display: 'block', width: '100%', padding: '9px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 14, color: T.ink, fontFamily: "var(--font-ui)" }}
+                          onMouseEnter={e => e.currentTarget.style.background = T.surface2}
+                          onMouseLeave={e => e.currentTarget.style.background = 'none'}>{f}</button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </FormRow>
+              <FormRow icon="edificio">
+                <input type="text" value={form.company} onChange={e => setForm(p => ({ ...p, company: e.target.value }))} placeholder="Azienda" aria-label="Azienda" style={inputPiatto(T)} />
+              </FormRow>
+              <FormRow icon="telefono">
+                <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="Telefono" aria-label="Telefono" style={inputPiatto(T)} />
+              </FormRow>
+              <FormRow icon="email" last>
+                <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="Email" aria-label="Email" style={inputPiatto(T)} />
+              </FormRow>
+            </FormGroup>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              {(!tool.inline || editingId) && <button onClick={() => { if (tool.inline) { setEditingId(null); setForm(EMPTY_FORM); } else setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
+                style={{ border: `1px solid ${T.border}`, borderRadius: 99, background: 'transparent', color: T.ink, fontFamily: "var(--font-ui)", fontSize: 14, padding: '9px 18px', cursor: 'pointer' }}>
+                {tool.inline ? "Annulla" : "Chiudi"}
+              </button>}
+              <button onClick={handleSave} disabled={saving || !form.full_name.trim()}
+                style={{ background: T.navy, color: '#fff', border: 'none', fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, padding: '9px 20px', borderRadius: 99, cursor: saving || !form.full_name.trim() ? 'not-allowed' : 'pointer', opacity: saving || !form.full_name.trim() ? 0.5 : 1 }}>
+                <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Salva modifiche" : "Aggiungi contatto"}</ProgressLabel>
               </button>
-            ) : (
-              <button onClick={openCopyModal}
-                style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, fontFamily: "var(--font-ui)", fontSize: 12,  padding: '6px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-                ⎘ Copia da progetto
-              </button>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            {(!tool.inline || editingId) && <button onClick={() => { if (tool.inline) { setEditingId(null); setForm(EMPTY_FORM); } else setModalOpen(false); setEditingId(null); setConfirmDelete(null); }}
-              style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, fontFamily: "var(--font-ui)", fontSize: 13,  padding: '8px 20px', cursor: 'pointer' }}>
-              {tool.inline ? "Annulla" : "Chiudi"}
-            </button>}
-            <button onClick={handleSave} disabled={saving || !form.full_name.trim()}
-              style={{ background: T.navy, color: T.bg, border: 'none', fontFamily: "var(--font-ui)", fontSize: 13,  padding: '8px 20px', cursor: saving || !form.full_name.trim() ? 'not-allowed' : 'pointer', opacity: saving || !form.full_name.trim() ? 0.6 : 1, borderRadius: T.radiusSm }}>
-              <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Aggiungi contatto"}</ProgressLabel>
-            </button>
+            </div>
           </div>
         </div>
     </ToolModal>

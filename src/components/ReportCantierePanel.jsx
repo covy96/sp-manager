@@ -13,6 +13,8 @@ import { useEscKey } from "../hooks/useEscKey";
 import { handleListKeyDown } from "../lib/listKeyDown";
 import { useStudio } from "../hooks/useStudio";
 import SlidingTabs from "./SlidingTabs";
+import { FormRow, FormGroup, inputPiatto } from "./FormRows";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 // Registra i font Groteska globalmente (una volta sola)
 registerGroteskaFonts();
@@ -21,33 +23,33 @@ registerGroteskaFonts();
 const FL = ({ children, required }) => {
   const { T } = useTheme();
   return (
-    <div style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted, marginBottom:6 }}>
+    <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted, marginBottom:6 }}>
       {children}{required && <span style={{ color:'#ef4444', marginLeft:2 }}>*</span>}
     </div>
   );
 };
 
 const inputCss = (T) => ({
-  width:'100%', padding:'8px 10px', boxSizing:'border-box',
-  border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink,
-  fontSize:12, fontFamily:"var(--font-ui)", outline:'none',
+  width:'100%', padding:'9px 12px', boxSizing:'border-box',
+  border:`1px solid ${T.border}`, borderRadius: 10, background:T.inputBg, color:T.ink,
+  fontSize:14, fontFamily:"var(--font-ui)", outline:'none',
 });
 
 const Btn = ({ children, onClick, disabled, ghost, danger, style={} }) => {
   const { T } = useTheme();
   if (ghost) return (
     <button onClick={onClick} disabled={disabled} style={{
-      background:'transparent', border:`0.5px solid ${danger ? '#ef4444' : T.borderMd}`, borderRadius: T.radiusSm,
+      background:'transparent', border:`1px solid ${danger ? '#ef4444' : T.border}`, borderRadius: 99,
       color: danger ? '#ef4444' : T.ink,
-      fontFamily:"var(--font-ui)", fontSize: 13,  padding:'8px 20px', cursor:disabled?'not-allowed':'pointer',
+      fontFamily:"var(--font-ui)", fontSize: 14, padding:'9px 18px', cursor:disabled?'not-allowed':'pointer',
       opacity:disabled?0.5:1, ...style,
     }}>{children}</button>
   );
   return (
     <button onClick={onClick} disabled={disabled} style={{
-      background:T.navy, color:T.bg, border:'none',
-      fontFamily:"var(--font-ui)", fontSize: 13, 
-      padding:'8px 20px', cursor:disabled?'not-allowed':'pointer', opacity:disabled?0.6:1, ...style,
+      background:T.navy, color:'#fff', border:'none', borderRadius: 99, fontWeight: 600,
+      fontFamily:"var(--font-ui)", fontSize: 14,
+      padding:'9px 20px', cursor:disabled?'not-allowed':'pointer', opacity:disabled?0.6:1, ...style,
     }}>{children}</button>
   );
 };
@@ -469,6 +471,7 @@ const emptyForm = (address = "") => ({
 });
 
 export default function ReportCantierePanel({ projectId, studioId, canManage = false, openSignal }) {
+  const isMobile = useIsMobile();
   const { T } = useTheme();
   const inputSt = inputCss(T);
   const fileRef = useRef(null);
@@ -1253,40 +1256,34 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
           {view === "form" && (
             <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
 
-              {/* Nome interno (app) + Titolo PDF */}
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-                <div>
-                  <FL required>Nome nell'app</FL>
-                  <input type="text" value={form.nome_interno} onChange={e=>setForm(f=>({...f,nome_interno:e.target.value}))}
-                    placeholder="Es. Sopralluogo cucina" style={inputSt}/>
-                  <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginTop:4 }}>Come appare nella lista dei report</div>
-                </div>
-                <div>
-                  <FL>Titolo PDF</FL>
-                  <input type="text" value={form.titolo} onChange={e=>setForm(f=>({...f,titolo:e.target.value}))}
-                    placeholder="Es. Verifica tramezzature interne" style={inputSt}/>
-                  <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginTop:4 }}>Titolo grande nel documento PDF</div>
-                </div>
-              </div>
-
-              {/* Luogo + Data/Ora */}
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-                <div>
-                  <FL>Luogo</FL>
-                  <input type="text" value={form.luogo} onChange={e=>setForm(f=>({...f,luogo:e.target.value}))}
-                    placeholder="Via e città del cantiere" style={inputSt}/>
-                </div>
-                <div>
-                  <FL>Data e ora</FL>
-                  <input type="datetime-local" value={toInputDt(form.data_ora)} onChange={e=>setForm(f=>({...f,data_ora:fromInputDt(e.target.value)}))}
-                    style={inputSt}/>
-                </div>
+              {/* Nome + dati principali in stile Calendar */}
+              <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+                <input type="text" value={form.nome_interno} onChange={e=>setForm(f=>({...f,nome_interno:e.target.value}))}
+                  placeholder="Nome del report (es. Sopralluogo cucina)" aria-label="Nome nell'app"
+                  style={inputPiatto(T, { fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', padding: '2px 2px' })}/>
+                <FormGroup>
+                  <FormRow icon="doc">
+                    <input type="text" value={form.titolo} onChange={e=>setForm(f=>({...f,titolo:e.target.value}))}
+                      placeholder="Titolo nel PDF (es. Verifica tramezzature interne)" aria-label="Titolo PDF" style={inputPiatto(T)}/>
+                  </FormRow>
+                  <FormRow icon="indirizzo">
+                    <input type="text" value={form.luogo} onChange={e=>setForm(f=>({...f,luogo:e.target.value}))}
+                      placeholder="Luogo del cantiere" aria-label="Luogo" style={inputPiatto(T)}/>
+                  </FormRow>
+                  <FormRow icon="data" last>
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+                      <span style={{ fontSize:15, color:T.ink }}>Data e ora</span>
+                      <input type="datetime-local" value={toInputDt(form.data_ora)} onChange={e=>setForm(f=>({...f,data_ora:fromInputDt(e.target.value)}))}
+                        aria-label="Data e ora" style={inputPiatto(T, { width: 210, textAlign:'right' })}/>
+                    </div>
+                  </FormRow>
+                </FormGroup>
               </div>
 
               {/* Tabella presenti */}
               <div>
                 <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-                  <FL>Presenti</FL>
+                  <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Presenti{form.presenti.length ? ` · ${form.presenti.length}` : ''}</div>
                   <div style={{ display:'flex', gap:6, alignItems:'center' }}>
                     {/* Dropdown team */}
                     {teamMembers.length > 0 && (
@@ -1298,16 +1295,16 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                             // salva posizione per dropdown fixed
                             e.currentTarget._rect = r;
                           }}
-                          style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, color:T.muted, fontFamily:"var(--font-ui)", fontSize: 12,  padding:'4px 10px', cursor:'pointer' }}>
+                          style={{ background:'none', border:`1px solid ${T.border}`, borderRadius: 99, color:T.ink, fontFamily:"var(--font-ui)", fontSize: 13, padding:'6px 12px', cursor:'pointer' }}>
                           + Dal team
                         </button>
                         {teamDropOpen && (() => {
                           const btn = document.activeElement?.closest?.('button') || null;
                           return (
-                            <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, zIndex:200, background:T.surface, border:`0.5px solid ${T.borderMd}`, boxShadow:'0 4px 16px rgba(0,0,0,0.15)', minWidth:200, maxHeight:240, overflowY:'auto' }}>
+                            <div className="asm-menu" style={{ position:'absolute', right:0, top:'100%', marginTop:4, zIndex:200, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:12, padding:4, boxShadow:T.shadowMd, minWidth:220, maxHeight:260, overflowY:'auto' }}>
                               {teamMembers.map(m => (
                                 <button key={m.id} onClick={() => addFromTeam(m)}
-                                  style={{ display:'block', width:'100%', padding:'8px 12px', textAlign:'left', background:'none', border:'none', cursor:'pointer', fontFamily:"var(--font-ui)", fontSize:12, color:T.ink, borderBottom:`0.5px solid ${T.border}` }}>
+                                  style={{ display:'block', width:'100%', padding:'8px 12px', textAlign:'left', background:'none', border:'none', borderRadius:8, cursor:'pointer', fontFamily:"var(--font-ui)", fontSize:14, color:T.ink }}>
                                   <div style={{ fontWeight:600 }}>{m.user_name || m.user_email}</div>
                                   <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, marginTop:2 }}>{m.role_internal || ""}</div>
                                 </button>
@@ -1317,22 +1314,22 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                         })()}
                       </div>
                     )}
-                    <button onClick={addP} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, color:T.navy, fontFamily:"var(--font-ui)", fontSize: 12,  padding:'4px 10px', cursor:'pointer' }}>
-                      + Aggiungi riga
+                    <button onClick={addP} style={{ background:'none', border:`1px solid ${T.border}`, borderRadius: 99, color:T.navy, fontWeight:600, fontFamily:"var(--font-ui)", fontSize: 13, padding:'6px 12px', cursor:'pointer' }}>
+                      + Aggiungi persona
                     </button>
                   </div>
                 </div>
                 {form.presenti.length === 0 ? (
-                  <div style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted, padding:'10px 0' }}>
-                    Nessun presente — aggiungi righe o compila l'Anagrafica del progetto
+                  <div style={{ fontSize: 14, color:T.muted, padding:'18px 16px', textAlign:'center', border:`1px dashed ${T.border}`, borderRadius:16 }}>
+                    Nessun presente: aggiungi le persone o compila l'Anagrafica del progetto
                   </div>
                 ) : (
-                  <div style={{ overflowX:'auto' }}>
-                    <table style={{ width:'100%', borderCollapse:'collapse', fontSize:11 }}>
+                  <div style={{ overflowX:'auto', background:T.inputBg, border:`1px solid ${T.border}`, borderRadius:16 }}>
+                    <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
                       <thead>
-                        <tr style={{ background:T.bg }}>
+                        <tr>
                           {["","Figura","Azienda","Referente","Email","Telefono",""].map((h,hi)=>(
-                            <th key={hi} style={{ fontFamily:"var(--font-ui)", fontSize: 12,  color:T.muted, padding:'6px 8px', textAlign:'left', borderBottom:`0.5px solid ${T.border}`, whiteSpace:'nowrap' }}>{h}</th>
+                            <th key={hi} style={{ fontFamily:"var(--font-ui)", fontSize: 12, fontWeight:500, color:T.muted, padding:'10px 8px 6px', textAlign:'left', borderBottom:`0.5px solid ${T.border}`, whiteSpace:'nowrap' }}>{h}</th>
                           ))}
                         </tr>
                       </thead>
@@ -1360,7 +1357,8 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                             {["figura","azienda","referente","email","telefono"].map(field=>(
                               <td key={field} style={{ padding:'4px 4px' }}>
                                 <input type="text" value={p[field]||""} onChange={e=>updateP(i,field,e.target.value)}
-                                  style={{ ...inputSt, padding:'6px 8px', fontSize:11 }}/>
+                                  placeholder={field[0].toUpperCase()+field.slice(1)}
+                                  style={inputPiatto(T, { fontSize:14, padding:'6px 4px', minWidth: field === 'email' ? 150 : 90 })}/>
                               </td>
                             ))}
                             <td style={{ padding:'4px 4px' }}>
@@ -1376,16 +1374,16 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
 
               {/* Contenuto */}
               <div>
-                <FL>Contenuto del report</FL>
+                <div style={{ fontSize:15, fontWeight:650, color:T.ink, marginBottom:8 }}>Contenuto</div>
                 <textarea value={form.contenuto} onChange={e=>setForm(f=>({...f,contenuto:e.target.value}))} onKeyDown={e=>handleListKeyDown(e,form.contenuto,val=>setForm(f=>({...f,contenuto:val})))}
                   placeholder="Descrivi cosa è stato verificato, le prescrizioni operative, l'esito del sopralluogo..."
-                  rows={10} style={{ ...inputSt, resize:'vertical', minHeight:180, lineHeight:1.6 }}/>
+                  rows={10} style={{ ...inputSt, resize:'vertical', minHeight:200, lineHeight:1.6, fontSize:15, padding:'14px 16px', borderRadius:16 }}/>
               </div>
 
               {/* ── Foto ── */}
-              <div style={{ borderTop:`0.5px solid ${T.border}`, paddingTop:16 }}>
-                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
-                  <FL>Foto</FL>
+              <div>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+                  <div style={{ fontSize:15, fontWeight:650, color:T.ink }}>Foto{fotos.length ? ` · ${fotos.length}` : ''}</div>
                   <div style={{ display:'flex', gap:8, alignItems:'center' }}>
                     {!editingId && (
                       <span style={{ fontFamily:"var(--font-ui)", fontSize: 12, color:T.muted }}>
@@ -1396,7 +1394,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                       <>
                         <input ref={fotoInputRef} type="file" accept="image/*" multiple onChange={handleFotoUpload} style={{ display:'none' }}/>
                         <button onClick={()=>fotoInputRef.current?.click()} disabled={uploadingFoto}
-                          style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.navy, fontFamily:"var(--font-ui)", fontSize: 12,  padding:'6px 12px', cursor:'pointer' }}>
+                          style={{ border:`1px solid ${T.border}`, borderRadius: 99, background:'transparent', color:T.navy, fontWeight:600, fontFamily:"var(--font-ui)", fontSize: 13, padding:'6px 12px', cursor:'pointer' }}>
                           <ProgressLabel busy={uploadingFoto} busyLabel="Caricamento">+ Aggiungi foto</ProgressLabel>
                         </button>
                       </>
@@ -1412,7 +1410,7 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(100px, 1fr))', gap:10 }}>
                     {fotos.map(foto => (
                       <div key={foto.id} style={{ position:'relative', aspect:'square' }}>
-                        <img src={foto.url} alt="" style={{ width:'100%', height:120, objectFit:'cover', display:'block', border:`0.5px solid ${T.border}` }}/>
+                        <img src={foto.url} alt="" style={{ width:'100%', height:120, objectFit:'cover', display:'block', borderRadius:12, border:`1px solid ${T.border}` }}/>
                         <button onClick={()=>handleFotoDelete(foto)}
                           style={{ position:'absolute', top:4, right:4, width:22, height:22, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'#fff', fontSize:12, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', lineHeight:1 }}>
                           ✕
@@ -1424,12 +1422,12 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
               </div>
 
               {saveOk && (
-                <div style={{ background:'#f0fdf4', border:'0.5px solid #86efac', padding:'10px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:'#16a34a' }}>
+                <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:12, padding:'10px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:'#16a34a' }}>
                   ✓ Report salvato — ora puoi aggiungere le foto qui sotto
                 </div>
               )}
               {saveError && (
-                <div style={{ background:'#fef2f2', border:'0.5px solid #fca5a5', padding:'10px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:'#b91c1c' }}>
+                <div style={{ background:'#fef2f2', border:'1px solid #fca5a5', borderRadius:12, padding:'10px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:'#b91c1c' }}>
                   ⚠ Errore: {saveError}
                 </div>
               )}

@@ -8,6 +8,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import SlidingTabs from "./SlidingTabs";
+import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 import { conferma } from "../lib/conferma";
 
 const CATEGORIE = [
@@ -321,146 +322,144 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
   </>);
 
   // ── Riga preventivo ──────────────────────────────────────────────────
-  const renderRigaPreventivo = (v, isExtra = false) => {
+  const renderRigaPreventivo = (v, isExtra = false, first = false) => {
     const isDel = confirmDelete === v.id;
+    const pill = { borderRadius: 99, fontFamily: 'var(--font-ui)', fontSize: 13, padding: '5px 12px', cursor: 'pointer', flexShrink: 0 };
+    const icona = { width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', cursor: 'pointer', flexShrink: 0 };
     return (
-      <div key={v.id} style={{ display: 'flex', alignItems: 'center', flexWrap: isMobile ? 'wrap' : 'nowrap', gap: 12, rowGap: 10, padding: isMobile ? '12px' : '12px 16px', background: isExtra ? T.surface : T.bg, border: `1px solid ${T.border}`, borderRadius: T.radius, marginLeft: isExtra ? 24 : 0, borderLeft: isExtra ? `2px solid ${T.brass}` : `1px solid ${T.border}` }}>
+      <div key={v.id} style={{ display: 'flex', alignItems: 'center', flexWrap: isMobile ? 'wrap' : 'nowrap', gap: 12, rowGap: 8, padding: isExtra ? '10px 16px 10px 40px' : '12px 16px', borderTop: first ? 'none' : `0.5px solid ${T.border}`, position: 'relative' }}>
+        {isExtra && <span style={{ position: 'absolute', left: 22, top: 0, bottom: '50%', width: 10, borderLeft: `1.5px solid ${T.borderMd}`, borderBottom: `1.5px solid ${T.borderMd}`, borderBottomLeftRadius: 6 }} />}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {isExtra && <span style={{ ...mono, fontSize: 12,  color: T.brass, border: `1px solid ${T.brass}`, borderRadius: T.radiusSm, padding: '1px 6px' }}>Extra</span>}
-            <span style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{isExtra ? (v.note || "Extra") : (v.fornitore || "—")}</span>
-            <span style={{ ...mono, fontSize: 12, color: T.muted }}>{fmtDate(v.data_preventivo)}</span>
+            {isExtra && <span style={{ fontSize: 12, fontWeight: 600, color: '#b45309', background: 'rgba(180,83,9,0.10)', borderRadius: 99, padding: '1px 8px' }}>Extra</span>}
+            <span style={{ fontSize: 15, fontWeight: 600, color: T.ink }}>{isExtra ? (v.note || "Extra") : (v.fornitore || "—")}</span>
           </div>
-          {!isExtra && v.note && <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 4 }}>{v.note}</div>}
+          <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{[fmtDate(v.data_preventivo), !isExtra && v.note].filter(Boolean).join(' · ')}</div>
         </div>
-        <div style={{ ...mono, fontSize: 13, fontWeight: 500, color: T.ink, flexShrink: 0, alignSelf: isMobile ? 'flex-start' : 'center' }}>{currency(v.importo)}</div>
-        {/* Azioni: su mobile vanno su una riga a parte, allineate a destra */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, ...(isMobile ? { flexBasis: '100%', justifyContent: 'flex-end' } : {}) }}>
-        {/* toggle accettato */}
-        <button onClick={() => toggleAccettato(v)} title={v.accettato ? "Accettato" : "Non accettato"} style={{
-          display: 'flex', alignItems: 'center', gap: 6, border: `1px solid ${v.accettato ? T.green : T.borderMd}`,
-          borderRadius: T.radiusSm, background: v.accettato ? T.greenLight : 'transparent', padding: '4px 10px', cursor: 'pointer', flexShrink: 0,
-        }}>
-          <span style={{ ...mono, fontSize: 12,  color: v.accettato ? T.green : T.muted }}>
+        <div style={{ fontSize: 15, fontWeight: 650, color: T.ink, flexShrink: 0 }}>{currency(v.importo)}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, ...(isMobile ? { flexBasis: '100%', justifyContent: 'flex-end' } : {}) }}>
+          <button onClick={() => toggleAccettato(v)} style={{ ...pill, border: `1px solid ${v.accettato ? T.green : T.border}`, background: v.accettato ? T.greenLight : 'transparent', color: v.accettato ? T.green : T.ink, fontWeight: v.accettato ? 600 : 500 }}>
             {v.accettato ? "✓ Accettato" : "Accetta"}
-          </span>
-        </button>
-        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+          </button>
           {isDel ? (
             <>
-              <button onClick={() => softDeleteVoce(v)} style={{ border: `1px solid ${T.red}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>Sì</button>
-              <button onClick={() => setConfirmDelete(null)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>No</button>
+              <button onClick={() => softDeleteVoce(v)} style={{ ...pill, border: 'none', background: T.red, color: '#fff', fontWeight: 600 }}>Elimina</button>
+              <button onClick={() => setConfirmDelete(null)} style={{ ...pill, border: `1px solid ${T.border}`, background: 'transparent', color: T.ink }}>No</button>
             </>
           ) : (
             <>
-              <button onClick={() => startEdit(v)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>Modifica</button>
-              <button onClick={() => setConfirmDelete(v.id)} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.red, ...mono, fontSize: 12, padding: '4px 10px', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => startEdit(v)} aria-label="Modifica" title="Modifica" style={{ ...icona, color: T.muted }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </button>
+              <button onClick={() => setConfirmDelete(v.id)} aria-label="Elimina" title="Elimina" style={{ ...icona, color: T.red }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+              </button>
             </>
           )}
-        </div>
         </div>
       </div>
     );
   };
 
   // ── Tab Preventivi ─────────────────────────────────────────────────
-  const tabPreventivi = (
-    <div>
-      {/* Caricamento + analisi AI di un preventivo (PDF/Excel) */}
-
-      {/* Form inserimento / modifica */}
-      <div style={{ border: `1px solid ${extraParent ? T.brass : T.border}`, borderRadius: T.radius, background: T.bg, padding: 16, marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ ...mono, fontSize: 12,  color: extraParent ? T.brass : T.muted }}>
-            {extraParent ? `Extra per ${extraParent.fornitore || "—"} · ${extraParent.categoria}` : editingId ? "Modifica preventivo" : "Nuovo preventivo"}
-          </div>
-          {extraParent && (
-            <button onClick={resetForm} style={{ border: 'none', background: 'none', color: T.muted, ...mono, fontSize: 12,  cursor: 'pointer' }}>✕ annulla extra</button>
-          )}
+  const formPreventivo = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ fontSize: 15, fontWeight: 650, color: extraParent ? '#b45309' : T.ink }}>
+          {extraParent ? `Extra per ${extraParent.fornitore || "—"}` : editingId ? "Modifica preventivo" : "Nuovo preventivo"}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1.2fr 1.4fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
-          <div style={{ position: 'relative' }}>
-            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Categoria *</div>
-            <input
-              value={form.categoria}
-              disabled={!!extraParent}
-              onChange={e => setForm(p => ({ ...p, categoria: e.target.value }))}
-              onFocus={() => setCatFocus(true)}
-              onBlur={() => setTimeout(() => setCatFocus(false), 150)}
-              placeholder="Es. Edile, o scrivi liberamente" style={{ ...inputSt, opacity: extraParent ? 0.6 : 1, cursor: extraParent ? 'not-allowed' : 'text' }} autoComplete="off" />
-            {catFocus && (() => {
-              const q = (form.categoria || '').toLowerCase();
-              const matches = CATEGORIE.filter(c => c.toLowerCase().includes(q));
-              if (matches.length === 0) return null;
-              return (
-                <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 200, background: T.surface, border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, boxShadow: T.shadowMd, overflow: 'hidden', maxHeight: 220, overflowY: 'auto' }}>
-                  {matches.map(c => (
-                    <button key={c} type="button"
-                      onMouseDown={() => { setForm(p => ({ ...p, categoria: c })); setCatFocus(false); }}
-                      style={{ display: 'block', width: '100%', padding: '8px 12px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: T.ink, fontFamily: "var(--font-ui)", borderBottom: `0.5px solid ${T.border}` }}
-                      onMouseEnter={e => e.currentTarget.style.background = T.surface2}
-                      onMouseLeave={e => e.currentTarget.style.background = 'none'}>
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              );
-            })()}
-          </div>
-          <div>
-            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Fornitore</div>
-            <input value={form.fornitore} disabled={!!extraParent} onChange={e => setForm(p => ({ ...p, fornitore: e.target.value }))} placeholder="Es. Impresa Rossi" style={{ ...inputSt, opacity: extraParent ? 0.6 : 1, cursor: extraParent ? 'not-allowed' : 'text' }} />
-          </div>
-          <div>
-            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Data preventivo</div>
-            <input type="date" value={form.data_preventivo} onChange={e => setForm(p => ({ ...p, data_preventivo: e.target.value }))} style={inputSt} />
-          </div>
-          <div>
-            <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Importo (€) *</div>
-            <input type="number" min="0" step="0.01" value={form.importo} onChange={e => setForm(p => ({ ...p, importo: e.target.value }))} placeholder="0,00" style={{ ...inputSt, ...mono }} />
-          </div>
-        </div>
-        <div style={{ marginTop: 10 }}>
-          <div style={{ ...mono, fontSize: 12,  color: T.muted, marginBottom: 6 }}>Note</div>
-          <input value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder="Note opzionali" style={inputSt} />
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
-          {editingId && (
-            <button onClick={resetForm} style={{ border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.ink, ...mono, fontSize: 13,  padding: '8px 16px', cursor: 'pointer' }}>Annulla</button>
-          )}
-          <button onClick={handleSaveVoce} disabled={saving} style={{ background: T.navy, color: T.bg, border: 'none', borderRadius: T.radiusSm, ...mono, fontSize: 13,  padding: '8px 20px', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
-            <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : extraParent ? "Aggiungi extra" : "Aggiungi preventivo"}</ProgressLabel>
-          </button>
-        </div>
+        {extraParent && <button onClick={resetForm} style={{ border: 'none', background: 'none', color: T.muted, fontFamily: 'var(--font-ui)', fontSize: 13, cursor: 'pointer' }}>Annulla extra</button>}
       </div>
+      {extraParent ? (
+        <input value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder="Descrizione extra" aria-label="Descrizione extra"
+          style={inputPiatto(T, { fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', padding: '2px 2px' })} />
+      ) : (
+        <input value={form.fornitore} onChange={e => setForm(p => ({ ...p, fornitore: e.target.value }))} placeholder="Fornitore o impresa" aria-label="Fornitore"
+          style={inputPiatto(T, { fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', padding: '2px 2px' })} />
+      )}
+      <FormGroup>
+        <FormRow icon="servizi">
+          <input value={form.categoria} disabled={!!extraParent}
+            onChange={e => setForm(p => ({ ...p, categoria: e.target.value }))}
+            onFocus={() => setCatFocus(true)} onBlur={() => setTimeout(() => setCatFocus(false), 150)}
+            placeholder="Categoria (Edile, Impianti…)" aria-label="Categoria" autoComplete="off"
+            style={inputPiatto(T, { opacity: extraParent ? 0.6 : 1 })} />
+          {catFocus && (() => {
+            const q = (form.categoria || '').toLowerCase();
+            const matches = CATEGORIE.filter(c => c.toLowerCase().includes(q));
+            if (matches.length === 0) return null;
+            return (
+              <div className="asm-menu asm-menu-t" style={{ position: 'absolute', left: 40, right: 8, top: '100%', marginTop: 4, zIndex: 200, background: T.glassBg, backdropFilter: T.blur, WebkitBackdropFilter: T.blur, border: `1px solid ${T.glassBorder}`, borderRadius: 12, boxShadow: T.shadowMd, padding: 4, maxHeight: 220, overflowY: 'auto' }}>
+                {matches.map(c => (
+                  <button key={c} type="button" onMouseDown={() => { setForm(p => ({ ...p, categoria: c })); setCatFocus(false); }}
+                    style={{ display: 'block', width: '100%', padding: '9px 12px', textAlign: 'left', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 14, color: T.ink, fontFamily: "var(--font-ui)" }}
+                    onMouseEnter={e => e.currentTarget.style.background = T.surface2}
+                    onMouseLeave={e => e.currentTarget.style.background = 'none'}>{c}</button>
+                ))}
+              </div>
+            );
+          })()}
+        </FormRow>
+        <FormRow icon="euro">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: 15, color: T.ink }}>Importo</span>
+            <input type="number" min="0" step="0.01" value={form.importo} onChange={e => setForm(p => ({ ...p, importo: e.target.value }))} placeholder="0,00 €" aria-label="Importo" style={inputPiatto(T, { width: 140, textAlign: 'right', fontWeight: 600 })} />
+          </div>
+        </FormRow>
+        <FormRow icon="data">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: 15, color: T.ink }}>Data</span>
+            <input type="date" value={form.data_preventivo} onChange={e => setForm(p => ({ ...p, data_preventivo: e.target.value }))} aria-label="Data preventivo" style={inputPiatto(T, { width: 150, textAlign: 'right' })} />
+          </div>
+        </FormRow>
+        {!extraParent && (
+          <FormRow icon="note" last>
+            <input value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder="Note" aria-label="Note" style={inputPiatto(T)} />
+          </FormRow>
+        )}
+      </FormGroup>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        {editingId && <button onClick={resetForm} style={{ border: `1px solid ${T.border}`, borderRadius: 99, background: 'transparent', color: T.ink, fontFamily: 'var(--font-ui)', fontSize: 14, padding: '9px 18px', cursor: 'pointer' }}>Annulla</button>}
+        <button onClick={handleSaveVoce} disabled={saving} style={{ background: T.navy, color: '#fff', border: 'none', borderRadius: 99, fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 600, padding: '9px 20px', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
+          <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Salva modifiche" : extraParent ? "Aggiungi extra" : "Aggiungi preventivo"}</ProgressLabel>
+        </button>
+      </div>
+    </div>
+  );
 
-      {/* Lista raggruppata per categoria */}
-      {voci.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 20px', ...mono, fontSize: 13, color: T.muted }}>
-          Nessun preventivo. Aggiungi il primo preventivo qui sopra.
-        </div>
-      ) : vociPerCategoria.map(({ label, list }) => (
-        <div key={label.toLowerCase()} style={{ marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ ...mono, fontSize: 12,  color: T.ink, fontWeight: 600 }}>{label}</span>
-            <span style={{ ...mono, fontSize: 12, color: T.muted }}>{list.length} {list.length === 1 ? "preventivo" : "preventivi"}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {list.map(v => {
-              const extras = extrasByParent[v.id] || [];
-              return (
-                <div key={v.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {renderRigaPreventivo(v, false)}
-                  {extras.map(e => renderRigaPreventivo(e, true))}
-                  <button onClick={() => startAddExtra(v)} style={{ alignSelf: 'flex-start', marginLeft: 24, border: `1px dashed ${T.borderMd}`, borderRadius: T.radiusSm, background: 'transparent', color: T.muted, ...mono, fontSize: 12,  padding: '6px 10px', cursor: 'pointer' }}>
-                    + Aggiungi extra
-                  </button>
+  const tabPreventivi = (
+    <div style={{ display: 'grid', gridTemplateColumns: isMobile || voci.length === 0 ? '1fr' : 'minmax(0,1fr) 340px', gap: 20, alignItems: 'start' }}>
+      {voci.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0, order: isMobile ? 2 : 0 }}>
+          {vociPerCategoria.map(({ label, list }) => {
+            const tot = list.reduce((s, v) => s + (Number(v.importo) || 0), 0);
+            return (
+              <div key={label.toLowerCase()} style={{ background: T.inputBg, border: `1px solid ${T.border}`, borderRadius: 16, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, padding: '12px 16px', borderBottom: `0.5px solid ${T.border}` }}>
+                  <span style={{ fontSize: 15, fontWeight: 650, color: T.ink }}>{label}</span>
+                  <span style={{ fontSize: 13, color: T.muted }}>{list.length} {list.length === 1 ? "preventivo" : "preventivi"} · {currency(tot)}</span>
                 </div>
-              );
-            })}
-          </div>
+                {list.map((v, i) => {
+                  const extras = extrasByParent[v.id] || [];
+                  return (
+                    <div key={v.id} style={{ borderTop: i ? `0.5px solid ${T.border}` : 'none' }}>
+                      {renderRigaPreventivo(v, false, true)}
+                      {extras.map(e => renderRigaPreventivo(e, true, true))}
+                      <button onClick={() => startAddExtra(v)} style={{ display: 'block', margin: '0 0 10px 40px', border: 'none', background: 'transparent', color: T.navy, fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, padding: '2px 0', cursor: 'pointer' }}>
+                        + Aggiungi extra
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
-      ))}
+      )}
+      <div style={voci.length === 0 && !isMobile ? { maxWidth: 520 } : undefined}>
+        {voci.length === 0 && <div style={{ fontSize: 14, color: T.muted, marginBottom: 14 }}>Nessun preventivo ancora: inserisci il primo qui sotto.</div>}
+        {formPreventivo}
+      </div>
     </div>
   );
 
@@ -660,8 +659,8 @@ export default function CapexPanel({ projectId, studioId, projectName }) {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>CAPEX — quadro economico cantiere</div>
-            <div style={{ ...mono, fontSize: 12, color: T.muted, marginTop: 4 }}>Preventivi di imprese e fornitori del progetto, accettazione e pagamenti.</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: T.ink, letterSpacing: '-0.02em' }}>Capex</div>
+            <div style={{ fontSize: 14, color: T.muted, marginTop: 4 }}>{voci.length === 0 ? "Raccogli qui i preventivi di imprese e fornitori, poi accettali e segna i pagamenti." : (() => { const acc = voci.filter(v => v.accettato); return `${voci.length} ${voci.length === 1 ? "preventivo" : "preventivi"}, ${acc.length} ${acc.length === 1 ? "accettato" : "accettati"} per ${currency(acc.reduce((t, v) => t + (Number(v.importo) || 0), 0))}.`; })()}</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {voci.length > 0 && (

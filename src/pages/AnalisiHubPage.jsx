@@ -211,7 +211,9 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
   const tdSt = { fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, padding: "10px 16px", borderBottom: `0.5px solid ${T.border}` };
 
   const ORDINI_OFF = [["data", "Data"], ["numero", "N° offerta"], ["importo", "Importo"], ["cliente", "Cliente"], ["stato", "Stato"]];
-  const conv = pct(nAcc, nAcc + nRif);
+  // Stesso calcolo di Statistiche → Offerte: accettate sul totale delle offerte del periodo
+  const conv = pct(nAcc, nTot);
+  const convRisposta = pct(nAcc, nAcc + nRif);
   const offerteOrdinate = [...offerteFiltrate].sort((a, b) => {
     const m = sortDir === "asc" ? 1 : -1;
     if (sortBy === "numero")   return (parseOffertaSortValue(a.numero_offerta) - parseOffertaSortValue(b.numero_offerta)) * m;
@@ -303,9 +305,9 @@ function TabOfferte({ offerte, commessaByNumero, vociTemplate, T, navigate, anno
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <Anello T={T} perc={conv} color={T.green} label={`${conv}%`} />
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: T.muted }}>Accettate su quelle con risposta</div>
-                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.ink }}>{nAcc} su {nAcc + nRif}</div>
-                <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>le {nCorso} in attesa non contano</div>
+                <div style={{ fontSize: 13, color: T.muted }}>Accettate sul totale</div>
+                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.ink }}>{nAcc} su {nTot}</div>
+                {nCorso > 0 && nAcc + nRif > 0 && <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>{convRisposta}% se escludi le {nCorso} ancora in attesa</div>}
               </div>
             </div>
             <div style={{ marginTop: 16 }}>
@@ -1348,7 +1350,7 @@ function StatOfferte({ offerte, commesse, vociTemplate, incassatoPerCommessa, st
         <KpiCard label="Offerta media"   value={currency(stats.mediaTutte)} T={T} />
         <KpiCard label="Media accettate" value={currency(stats.mediaAcc)} color={STATI.accettata.color} T={T} />
         <KpiCard label="Media rifiutate" value={currency(stats.mediaRif)} color={STATI.rifiutata.color} T={T} />
-        <KpiCard label="Conversione"     value={stats.conversione == null ? "—" : `${stats.conversione}%`} T={T} />
+        <KpiCard label="Accettate sul totale" value={stats.conversione == null ? "—" : `${stats.conversione}%`} T={T} />
         <KpiCard label="Tempo medio accett." value={stats.tempoMedio == null ? "—" : `${stats.tempoMedio}${gg}`} T={T} />
         <KpiCard label="Sconto medio"    value={`${stats.scontoMedio.toFixed(1)}%`} T={T} />
       </div>
@@ -1715,8 +1717,7 @@ export default function AnalisiHubPage() {
           {activeTab === "offerte" && (() => {
             const inAnno = offerte.filter(o => !annoOfferte || new Date(o.data_offerta || o.created_at).getFullYear() === annoOfferte);
             const acc = inAnno.filter(o => o.stato === "accettata").length;
-            const chiuse = inAnno.filter(o => o.stato === "accettata" || o.stato === "rifiutata").length;
-            return inAnno.length ? `${inAnno.length} offerte ${annoOfferte ? `nel ${annoOfferte}` : "in totale"}, ${chiuse ? `${Math.round(acc / chiuse * 100)}% accettate tra quelle che hanno già avuto una risposta` : "nessuna ancora chiusa"}.` : "Nessuna offerta nel periodo.";
+            return inAnno.length ? `${inAnno.length} offerte ${annoOfferte ? `nel ${annoOfferte}` : "in totale"}, ${acc} accettate (${Math.round(acc / inAnno.length * 100)}%).` : "Nessuna offerta nel periodo.";
           })()}
           {activeTab === "statistiche" && "Andamento di offerte, incassi, ore e cantieri."}
           {activeTab === "commesse" && `${commesse.filter(c => !c.archived).length} commesse attive.`}

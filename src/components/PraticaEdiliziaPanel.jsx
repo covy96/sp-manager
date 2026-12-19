@@ -9,6 +9,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useEscKey } from "../hooks/useEscKey";
 import { useToast } from "../contexts/ToastContext";
 import { conferma } from "../lib/conferma";
+import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 
 // ── TIPI E CATEGORIE ──────────────────────────────────────────────
 const CATEGORIE = [
@@ -450,7 +451,7 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
 
 // ── COMPONENTE PRINCIPALE ─────────────────────────────────────────
 export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [], autoOpenForm = false, openSignal }) {
-  const { T } = useTheme();
+  const { T, isDark } = useTheme();
   const showToast = useToast();
   const navigate = useNavigate();
 
@@ -807,231 +808,96 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
             </div>
       </ToolModal>
 
-      {/* ── MODAL FORM AGGIUNGI / MODIFICA ─────────────────────── */}
-      {formOpen && (
-        <div style={{ position:"fixed", inset:0, zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", background:"rgba(14,14,13,0.55)", padding:16 }}>
-          <div style={{ width:"100%", maxWidth:620, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:28, maxHeight:"90vh", overflowY:"auto" }}>
-
-            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:24 }}>
-              <div style={{ fontSize:15, fontWeight:600, color:T.ink, letterSpacing:"-0.02em" }}>
-                {editingId ? "Modifica pratica" : "Nuova pratica"}
-              </div>
-              <button onClick={() => setFormOpen(false)} style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:20, lineHeight:1 }}>×</button>
+      {/* ── MODAL FORM AGGIUNGI / MODIFICA (stile Calendar) ───── */}
+      {formOpen && (() => {
+        const c = form.categoria;
+        const tipoOpzioni = c === "edilizia" ? TIPI_EDILIZIA : c === "catasto" ? TIPI_CATASTO : null;
+        const protLabel = c === "osap" || c === "paesaggistica" || c === "monumentale" ? "N° protocollo / autorizzazione" : c === "catasto" ? "N° pratica" : "N° protocollo";
+        const protPh = { edilizia: "PG. 12345", osap: "OSP-2024-001", insegne: "PG. 12345", scia_comm: "PG. 12345", catasto: "CAT-2024-001", paesaggistica: "Aut. paes. 2024-001", monumentale: "Aut. mon. 2024-001" }[c] || "";
+        const dataPresLabel = c === "edilizia" && isSameDate ? "Presentazione / protocollo" : "Presentazione";
+        const data2Label = c === "edilizia" ? (isSameDate ? null : "Protocollazione") : (c === "osap" || c === "paesaggistica" || c === "monumentale") ? "Rilascio autorizzazione" : null;
+        const notaPh = c === "insegne" ? "Note (tipo insegna, dimensioni…)" : c === "scia_comm" ? "Note (attività, metratura…)" : "Note";
+        const rigaData = (label, field) => (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <span style={{ fontSize: 15, color: T.ink }}>{label}</span>
+            <input type="date" value={form[field]} onChange={e => setField(field, e.target.value)} aria-label={label} style={inputPiatto(T, { width: 160, textAlign: "right" })} />
+          </div>
+        );
+        const pill = (attiva, colore) => ({ fontFamily: "var(--font-ui)", fontSize: 14, padding: "7px 13px", borderRadius: 99, cursor: "pointer",
+          border: `1px solid ${attiva ? colore : T.border}`, background: attiva ? `${colore}1a` : "transparent", color: attiva ? colore : T.ink, fontWeight: attiva ? 600 : 500 });
+        return (
+        <BodyPortal>
+        <div className="asm-modal-bg" onClick={() => setFormOpen(false)} style={{ position:"fixed", inset:0, zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", background:"rgba(10,16,30,0.45)", padding:16 }}>
+          <div className="asm-modal-content" onClick={e => e.stopPropagation()} style={{ width:"100%", maxWidth:560, background: isDark ? T.glassBg : "#F2F3F7", backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, boxShadow: T.shadowLg, padding:24, maxHeight:"90vh", overflowY:"auto", display:"flex", flexDirection:"column", gap:16 }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+              <div style={{ fontSize:13, fontWeight:600, color:T.muted }}>{editingId ? "Modifica pratica" : "Nuova pratica"}</div>
+              <button onClick={() => setFormOpen(false)} aria-label="Chiudi" style={{ background:"none", border:"none", cursor:"pointer", color:T.muted, fontSize:22, lineHeight:1, padding:0 }}>×</button>
             </div>
 
-            {/* Selezione categoria */}
-            <div style={{ marginBottom:20 }}>
-              <FieldLabel T={T} required>Categoria</FieldLabel>
-              <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
-                {CATEGORIE.map(cat => (
-                  <button key={cat.id}
-                    onClick={() => {
-                      const defaultTipo = cat.id==="osap" ? "OSAP" : cat.id==="insegne" ? "Insegna" : cat.id==="scia_comm" ? "SCIA Commerciale" : cat.id==="paesaggistica" ? TIPO_PAESAGGISTICA : cat.id==="monumentale" ? TIPO_MONUMENTALE : "";
-                      setForm(p => ({ ...p, categoria:cat.id, tipo_pratica:defaultTipo }));
-                    }}
-                    style={{
-                      ...mono, fontSize: 12,  padding:"6px 12px",
-                      border:`0.5px solid ${form.categoria===cat.id ? T.navy : T.border}`,
-                      borderRadius:T.radiusSm,
-                      background: form.categoria===cat.id ? (T.navyLight||"rgba(19,49,92,0.07)") : T.surface,
-                      color: form.categoria===cat.id ? T.navy : T.ink,
-                      cursor:"pointer",
-                    }}>
-                    {cat.icon} {cat.label}
-                  </button>
-                ))}
-              </div>
+            {/* Categoria: pillole */}
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+              {CATEGORIE.map(cat => (
+                <button key={cat.id} type="button"
+                  onClick={() => {
+                    const defaultTipo = cat.id==="osap" ? "OSAP" : cat.id==="insegne" ? "Insegna" : cat.id==="scia_comm" ? "SCIA Commerciale" : cat.id==="paesaggistica" ? TIPO_PAESAGGISTICA : cat.id==="monumentale" ? TIPO_MONUMENTALE : "";
+                    setForm(p => ({ ...p, categoria:cat.id, tipo_pratica:defaultTipo }));
+                  }}
+                  style={pill(c === cat.id, T.navy)}>
+                  <span style={{ marginRight: 5 }}>{cat.icon}</span>{cat.label}
+                </button>
+              ))}
             </div>
 
-            {/* Campi per categoria */}
-            {form.categoria && (
-              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
+            {!c ? (
+              <div style={{ fontSize:14, color:T.muted, textAlign:"center", padding:"18px 0 6px" }}>Scegli il tipo di pratica per continuare.</div>
+            ) : (<>
+              {tipoOpzioni ? (
+                <select value={form.tipo_pratica} onChange={e => setField("tipo_pratica", e.target.value)} aria-label="Tipo pratica"
+                  style={inputPiatto(T, { fontSize:22, fontWeight:700, letterSpacing:"-0.02em", padding:"2px 0", cursor:"pointer", color: form.tipo_pratica ? T.ink : T.muted })}>
+                  <option value="">{c === "catasto" ? "Tipo pratica catastale…" : "Tipo pratica…"}</option>
+                  {tipoOpzioni.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              ) : (
+                <div style={{ fontSize:22, fontWeight:700, letterSpacing:"-0.02em", color:T.ink }}>{form.tipo_pratica}</div>
+              )}
 
-                {/* EDILIZIA */}
-                {form.categoria === "edilizia" && <>
-                  <div>
-                    <FieldLabel T={T} required>Tipo pratica</FieldLabel>
-                    <select value={form.tipo_pratica} onChange={e => setField("tipo_pratica", e.target.value)} style={{ ...inputSt, cursor:"pointer" }}>
-                      <option value="">— Seleziona —</option>
-                      {TIPI_EDILIZIA.map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>N° Protocollo</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. PG. 12345" style={inputSt}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>{isSameDate ? "Data pres. / protocollazione" : "Data presentazione"}</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                    {isSameDate && form.tipo_pratica && (
-                      <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Coincide con protocollazione per {form.tipo_pratica}</div>
-                    )}
-                  </div>
-                  {!isSameDate && (
-                    <div>
-                      <FieldLabel T={T}>Data protocollazione</FieldLabel>
-                      <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                    </div>
-                  )}
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Note aggiuntive..." style={inputSt}/>
-                  </div>
-                </>}
+              <FormGroup>
+                <FormRow icon="numero">
+                  <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder={`${protLabel} (es. ${protPh})`} aria-label={protLabel} style={inputPiatto(T)} />
+                  {(c === "paesaggistica" || c === "monumentale") && <div style={{ fontSize:12, color:T.muted, marginTop:4 }}>Arriva con il rilascio dell'autorizzazione</div>}
+                </FormRow>
+                <FormRow icon="data">
+                  {rigaData(dataPresLabel, "data_presentazione")}
+                  {c === "edilizia" && isSameDate && form.tipo_pratica && <div style={{ fontSize:12, color:T.muted, marginTop:4 }}>Per {form.tipo_pratica} coincide con la protocollazione</div>}
+                </FormRow>
+                {data2Label && <FormRow icon="data">{rigaData(data2Label, "data_protocollazione")}</FormRow>}
+                <FormRow icon="note" last>
+                  <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder={notaPh} aria-label="Note" style={inputPiatto(T)} />
+                </FormRow>
+              </FormGroup>
 
-                {/* OSAP */}
-                {form.categoria === "osap" && <>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>N° Protocollo / Autorizzazione</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. OSP-2024-001" style={inputSt}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data di rilascio autorizzazione</FieldLabel>
-                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Note aggiuntive..." style={inputSt}/>
-                  </div>
-                </>}
-
-                {/* INSEGNE */}
-                {form.categoria === "insegne" && <>
-                  <div>
-                    <FieldLabel T={T}>N° Protocollo</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. PG. 12345" style={inputSt}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Tipo insegna, dimensioni..." style={inputSt}/>
-                  </div>
-                </>}
-
-                {/* SCIA COMMERCIALE */}
-                {form.categoria === "scia_comm" && <>
-                  <div>
-                    <FieldLabel T={T}>N° Protocollo</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. PG. 12345" style={inputSt}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Attività, metratura..." style={inputSt}/>
-                  </div>
-                </>}
-
-                {/* CATASTO */}
-                {form.categoria === "catasto" && <>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T} required>Tipo pratica catastale</FieldLabel>
-                    <select value={form.tipo_pratica} onChange={e => setField("tipo_pratica", e.target.value)} style={{ ...inputSt, cursor:"pointer" }}>
-                      <option value="">— Seleziona —</option>
-                      {TIPI_CATASTO.map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>N° Pratica</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. CAT-2024-001" style={inputSt}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Note aggiuntive..." style={inputSt}/>
-                  </div>
-                </>}
-
-                {/* PAESAGGISTICA */}
-                {form.categoria === "paesaggistica" && <>
-                  <div>
-                    <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data rilascio autorizzazione</FieldLabel>
-                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>N° Protocollo / Autorizzazione</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. Aut. paes. 2024-001" style={inputSt}/>
-                    <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Il protocollo arriva con il rilascio dell'autorizzazione</div>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Note aggiuntive..." style={inputSt}/>
-                  </div>
-                </>}
-
-                {/* MONUMENTALE */}
-                {form.categoria === "monumentale" && <>
-                  <div>
-                    <FieldLabel T={T}>Data presentazione</FieldLabel>
-                    <input type="date" value={form.data_presentazione} onChange={e => setField("data_presentazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div>
-                    <FieldLabel T={T}>Data rilascio autorizzazione</FieldLabel>
-                    <input type="date" value={form.data_protocollazione} onChange={e => setField("data_protocollazione", e.target.value)} style={{ ...inputSt, ...mono, fontSize: 13 }}/>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>N° Protocollo / Autorizzazione</FieldLabel>
-                    <input type="text" value={form.protocollo} onChange={e => setField("protocollo", e.target.value)} placeholder="Es. Aut. mon. 2024-001" style={inputSt}/>
-                    <div style={{ ...mono, fontSize: 12, color:T.muted, marginTop:4 }}>Il protocollo arriva con il rilascio dell'autorizzazione</div>
-                  </div>
-                  <div style={{ gridColumn:"span 2" }}>
-                    <FieldLabel T={T}>Note</FieldLabel>
-                    <input type="text" value={form.nota} onChange={e => setField("nota", e.target.value)} placeholder="Note aggiuntive..." style={inputSt}/>
-                  </div>
-                </>}
-
-              </div>
-            )}
-
-            {/* Stato pratica — sempre visibile se categoria selezionata */}
-            {form.categoria && (
-              <div style={{ marginTop:16 }}>
-                <FieldLabel T={T}>Stato pratica</FieldLabel>
+              <div>
+                <div style={{ fontSize:13, color:T.muted, marginBottom:8 }}>Stato</div>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
-                  {STATI_PRATICA.map(s => (
-                    <button key={s.id} onClick={() => setField("stato", s.id)}
-                      style={{ ...mono, fontSize: 12,  padding:"6px 12px",
-                        border:`0.5px solid ${form.stato===s.id ? s.color : T.border}`,
-                        borderRadius:T.radiusSm,
-                        background: form.stato===s.id ? s.color+"22" : "transparent",
-                        color: form.stato===s.id ? s.color : T.muted,
-                        cursor:"pointer" }}>
-                      {s.label}
-                    </button>
+                  {STATI_PRATICA.map(st => (
+                    <button key={st.id} type="button" onClick={() => setField("stato", st.id)} style={pill(form.stato === st.id, st.color)}>{st.label}</button>
                   ))}
                 </div>
               </div>
-            )}
+            </>)}
 
-            {/* Footer form */}
-            <div style={{ display:"flex", justifyContent:"flex-end", gap:10, marginTop:24, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
-              <button onClick={() => setFormOpen(false)} style={{ ...mono, fontSize: 13,  padding:"8px 20px", border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:"transparent", color:T.ink, cursor:"pointer" }}>
-                Annulla
-              </button>
+            <div style={{ display:"flex", justifyContent:"flex-end", gap:8, marginTop:4 }}>
+              <button onClick={() => setFormOpen(false)} style={{ fontFamily:"var(--font-ui)", fontSize:14, padding:"9px 18px", border:`1px solid ${T.border}`, borderRadius:99, background:"transparent", color:T.ink, cursor:"pointer" }}>Annulla</button>
               <button onClick={handleSave} disabled={saving || !form.tipo_pratica}
-                style={{ ...mono, fontSize: 13,  padding:"8px 20px", background:T.navy, color:T.bg, border:"none", borderRadius:T.radiusSm, cursor: saving||!form.tipo_pratica ? "not-allowed" : "pointer", opacity: saving||!form.tipo_pratica ? 0.6 : 1 }}>
-                <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Aggiorna" : "Salva pratica"}</ProgressLabel>
+                style={{ fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, padding:"9px 20px", background:T.navy, color:"#fff", border:"none", borderRadius:99, cursor: saving||!form.tipo_pratica ? "not-allowed" : "pointer", opacity: saving||!form.tipo_pratica ? 0.5 : 1 }}>
+                <ProgressLabel busy={saving} busyLabel="Salvataggio">{editingId ? "Salva modifiche" : "Salva pratica"}</ProgressLabel>
               </button>
             </div>
           </div>
         </div>
-      )}
+        </BodyPortal>
+        );
+      })()}
 
       {/* ── MODAL FINE LAVORI ──────────────────────────────────── */}
       {fineLavoriOpen && fineLavoriPratica && (
