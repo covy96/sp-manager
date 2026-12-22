@@ -450,7 +450,7 @@ function ScadenzaModal({ praticaId, tipoPratica, onClose, onSaved }) {
 }
 
 // ── COMPONENTE PRINCIPALE ─────────────────────────────────────────
-export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [], autoOpenForm = false, openSignal }) {
+export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [], autoOpenForm = false, openSignal, newSignal }) {
   const { T, isDark } = useTheme();
   const showToast = useToast();
   const navigate = useNavigate();
@@ -527,6 +527,13 @@ export default function PraticaEdiliziaPanel({ projectId, studioId, commesse = [
     if (autoOpenForm) openNew();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Dalla commessa aperta dentro il progetto ("Sì, apri pratiche") → strumento Pratiche + form nuovo
+  useEffect(() => {
+    if (!newSignal) return;
+    setListOpen(true);
+    openNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newSignal]);
 
   // ── PROPONI DIRITTI (COSTI) SULLA COMMESSA ───────────────────────
   const proposeDiritti = () => {

@@ -173,15 +173,21 @@ const erroreDataPrevista = err => /data_prevista/.test(err?.message || "")
   : null;
 const fmtDataIt = iso => { const [y, m, d] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
 
-export default function CommessaDetailPage() {
+// embedded: la commessa mostrata dentro la pagina progetto (strumento "Commesse").
+// commessaId arriva come prop, onBack torna all'elenco, onChanged aggiorna i totali del progetto.
+export default function CommessaDetailPage({ embedded = false, commessaId: commessaIdProp, onBack, onChanged, onNuovaPratica } = {}) {
   const [costiAperti, setCostiAperti] = useState(() => { try { return localStorage.getItem('asm_commessa_costi_aperti') === '1'; } catch { return false; } });
   const { T } = useTheme();
   const showToast = useToast();
-  usePageTitleOnMount("Commessa");
+  usePageTitleOnMount(embedded ? "Progetto" : "Commessa");
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
-  const { id: commessaId } = useParams();
+  const params = useParams();
+  const commessaId = embedded ? commessaIdProp : params.id;
+  // Dopo archivia/elimina: in pagina torna all'elenco commesse, dentro il progetto torna all'elenco del progetto
+  const esci = () => { if (embedded) { onChanged?.(); onBack?.(); } else navigate('/commesse'); };
+  const caricateRef = useRef(false);
   const { studioId, studio } = useStudio();
   // Evita di riproporre "inserisci una pratica" quando arriviamo QUI da una pratica
   const skipPraticaPromptRef = useRef(false);
@@ -283,7 +289,7 @@ export default function CommessaDetailPage() {
   // Apertura automatica del popup Costo Extra (pre-impostato su "Diritti")
   // quando si arriva qui dal popup Pratiche di un progetto.
   useEffect(() => {
-    if (location.state?.openCostoDiritti) {
+    if (!embedded && location.state?.openCostoDiritti) {
       skipPraticaPromptRef.current = true;
       setCostoForm({ tipo_costo: "Diritti", data_costo: new Date().toISOString().slice(0, 10) });
       setCostoError("");
@@ -381,6 +387,8 @@ export default function CommessaDetailPage() {
     }
 
     setLoading(false);
+    if (embedded && caricateRef.current) onChanged?.();
+    caricateRef.current = true;
   };
 
   useEffect(() => { if (studioId) loadData(); }, [commessaId, studioId]);
@@ -809,20 +817,22 @@ export default function CommessaDetailPage() {
       {/* HEADER — dati commessa */}
       <div style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ minWidth: 0, flex: '1 1 320px' }}>
-          <button onClick={() => navigate("/commesse")} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.navy, padding: 0, fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 600, marginBottom: 6 }}>‹ Commesse</button>
-          <div style={{ fontSize: isMobile ? 26 : 30, fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{commessa.nome_commessa || "Commessa senza nome"}</div>
+          {(!embedded || onBack) && <button onClick={() => (embedded ? onBack() : navigate("/commesse"))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.navy, padding: 0, fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{embedded ? "‹ Tutte le commesse" : "‹ Commesse"}</button>}
+          <div style={{ fontSize: embedded ? (isMobile ? 20 : 22) : (isMobile ? 26 : 30), fontWeight: 700, color: T.ink, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{commessa.nome_commessa || "Commessa senza nome"}</div>
           <div style={{ fontSize: 15, color: T.muted, marginTop: 4 }}>
             {[commessa.cliente, commessa.numero_offerta && `offerta ${commessa.numero_offerta}`, commessa.data_commessa && new Date(commessa.data_commessa).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {commessa.project_id && <BtnGhost onClick={() => navigate(`/progetti/${commessa.project_id}`)}>Apri progetto</BtnGhost>}
+          {embedded
+            ? <BtnGhost onClick={() => navigate(`/commesse/${commessaId}`)} style={{ padding: '8px 14px', fontSize: 13 }}>Apri pagina commessa</BtnGhost>
+            : commessa.project_id && <BtnGhost onClick={() => navigate(`/progetti/${commessa.project_id}`)}>Apri progetto</BtnGhost>}
             <div style={{ position: 'relative' }}>
               <button onClick={() => setMenuOpen(p => !p)} aria-label="Altre azioni" style={{ background: T.surface, border: `0.5px solid ${T.borderMd}`, borderRadius: 99, cursor: 'pointer', color: T.ink, width: 40, height: 40, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>···</button>
               {menuOpen && (
                 <div className="asm-menu" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, width: 210, background: T.surface, border: `0.5px solid ${T.borderMd}`, borderRadius: 14, overflow: 'hidden', zIndex: 30 }}>
                   <button onClick={() => { setMenuOpen(false); if (offertaCollegataId) navigate(`/offerte/${offertaCollegataId}`, { state: { openDoc: true } }); else openEdit(); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 14, color: T.ink }}>Modifica</button>
-                  <button onClick={async()=>{ if(!(await conferma('Archiviare questa commessa? Sarà visibile in Impostazioni → Commesse archiviate.', { tieni: false }))) return; setMenuOpen(false); await supabase.from('commesse').update({archived:true}).eq('id',commessaId); navigate('/commesse'); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 14, color: T.muted }}>Archivia commessa</button>
+                  <button onClick={async()=>{ if(!(await conferma('Archiviare questa commessa? Sarà visibile in Impostazioni → Commesse archiviate.', { tieni: false }))) return; setMenuOpen(false); await supabase.from('commesse').update({archived:true}).eq('id',commessaId); esci(); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 14, color: T.muted }}>Archivia commessa</button>
                   <button onClick={()=>{ setMenuOpen(false); setDeleteCommessaModal(true); }} style={{ display: 'block', width: '100%', padding: '10px 16px', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 14, color: T.red }}>Elimina commessa</button>
                 </div>
               )}
@@ -1201,7 +1211,7 @@ export default function CommessaDetailPage() {
         <Divider />
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <BtnGhost onClick={() => setPraticaPrompt(false)}>Non ora</BtnGhost>
-          <BtnPrimary onClick={() => { setPraticaPrompt(false); navigate(`/progetti/${commessa.project_id}`, { state: { openPraticaForm: true } }); }}>Sì, apri pratiche</BtnPrimary>
+          <BtnPrimary onClick={() => { setPraticaPrompt(false); if (embedded && onNuovaPratica) onNuovaPratica(); else navigate(`/progetti/${commessa.project_id}`, { state: { openPraticaForm: true } }); }}>Sì, apri pratiche</BtnPrimary>
         </div>
       </Modal>
 
@@ -1568,13 +1578,13 @@ export default function CommessaDetailPage() {
                       const { error: oErr } = await supabase.rpc('elimina_offerta', { p_offerta_id: offId });
                       if (oErr) { showToast('Commessa eliminata, ma offerta non eliminata: ' + oErr.message, 'error'); }
                     }
-                    navigate('/commesse');
+                    esci();
                   }} style={{ flex: 1, fontSize: 10 }}>Sì, elimina entrambe</HoldButton>
                 <HoldButton busy={deletingSaving} onConfirm={async () => {
                     setDeletingSaving(true);
                     const { error } = await supabase.rpc('elimina_commessa', { p_commessa_id: commessaId });
                     if (error) { showToast('Errore: ' + error.message); setDeletingSaving(false); return; }
-                    navigate('/commesse');
+                    esci();
                   }} style={{ flex: 1, fontSize: 10 }}>No, solo la commessa</HoldButton>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -1588,7 +1598,7 @@ export default function CommessaDetailPage() {
                   setDeletingSaving(true);
                   const { error } = await supabase.rpc('elimina_commessa', { p_commessa_id: commessaId });
                   if (error) { showToast('Errore: ' + error.message); setDeletingSaving(false); return; }
-                  navigate('/commesse');
+                  esci();
                 }} style={{ fontSize: 10 }}>Elimina</HoldButton>
             </div>
           )}
