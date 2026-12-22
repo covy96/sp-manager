@@ -465,7 +465,7 @@ export default function OffertePage() {
 
   const mono = { fontFamily:"var(--font-ui)" };
   const inputSt = { width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.inputBg, color:T.inputText, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' };
-  const labelSt = { ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6, display:'block' };
+  const labelSt = { ...mono, fontSize: 13,  color:T.muted, marginBottom:6, display:'block' };
 
 
   const [menuId, setMenuId] = useState(null);
@@ -536,7 +536,7 @@ export default function OffertePage() {
     </select>
   );
 
-  if (loading) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:240, ...mono, fontSize:11, color:T.muted }}>Caricamento...</div>;
+  if (loading) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:240, ...mono, fontSize: 13, color:T.muted }}>Caricamento...</div>;
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
@@ -644,7 +644,7 @@ export default function OffertePage() {
                           <div style={{ fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.nome_offerta}</div>
                           <div style={{ fontSize:12, color:T.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{[o.cliente, currency(Number(o.importo_totale||o.importo_offerta_base||0))].filter(Boolean).join(' · ')}</div>
                         </div>
-                        <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>{gg} gg</span>
+                        <span style={{ flexShrink:0, fontSize: 13, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>{gg} gg</span>
                       </button>
                     ))}
                     {ferme.length > 4 && (
@@ -714,7 +714,7 @@ export default function OffertePage() {
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
                           <span style={{ fontSize:15, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.nome_offerta}</span>
-                          {gg >= 30 && <span style={{ flexShrink:0, fontSize:11, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>da {gg} gg</span>}
+                          {gg >= 30 && <span style={{ flexShrink:0, fontSize: 13, fontWeight:600, color: gg >= 60 ? T.red : '#b45309', background:`color-mix(in srgb, ${gg >= 60 ? T.red : '#b45309'} 12%, transparent)`, borderRadius:99, padding:'2px 8px' }}>da {gg} gg</span>}
                         </div>
                         <div style={{ fontSize:13, color:T.muted, marginTop:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                           <span style={{ fontFamily:"var(--font-ui)", fontSize: 13 }}>{o.numero_offerta}</span>
@@ -802,7 +802,7 @@ export default function OffertePage() {
                   </span>
                   <span style={{ flex:1, minWidth:0 }}>
                     <span style={{ display:'flex', alignItems:'center', gap:8, fontSize:15, fontWeight:650, color:T.ink }}>{o.titolo}
-                      {o.tag && <span style={{ fontSize:11, fontWeight:600, color:T.navy, background:T.navyLight, borderRadius:99, padding:'2px 8px' }}>{o.tag}</span>}
+                      {o.tag && <span style={{ fontSize: 13, fontWeight:600, color:T.navy, background:T.navyLight, borderRadius:99, padding:'2px 8px' }}>{o.tag}</span>}
                     </span>
                     <span style={{ display:'block', fontSize:13, color:T.muted, marginTop:3, lineHeight:1.45 }}>{o.sotto}</span>
                   </span>
@@ -821,7 +821,7 @@ export default function OffertePage() {
             <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:6 }}>
               <div>
                 <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Collega un progetto</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:4 }}>Offerta creata. Vuoi collegarla a un progetto?</div>
+                <div style={{ ...mono, fontSize: 13, color:T.muted, marginTop:4 }}>Offerta creata. Vuoi collegarla a un progetto?</div>
               </div>
               <button onClick={()=>setLinkProg(null)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
             </div>
@@ -898,8 +898,8 @@ export default function OffertePage() {
             )}
 
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:20, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
-              <button onClick={()=>setLinkProg(null)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Salta</button>
-              <button onClick={collegaProgetto} disabled={!linkMode || linkSaving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:(!linkMode||linkSaving)?'not-allowed':'pointer', opacity:(!linkMode||linkSaving)?0.5:1 }}>
+              <button onClick={()=>setLinkProg(null)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize: 13,  padding:'8px 20px', cursor:'pointer' }}>Salta</button>
+              <button onClick={collegaProgetto} disabled={!linkMode || linkSaving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize: 13,  padding:'8px 20px', cursor:(!linkMode||linkSaving)?'not-allowed':'pointer', opacity:(!linkMode||linkSaving)?0.5:1 }}>
                 <ProgressLabel busy={linkSaving} busyLabel="Collego">Collega progetto</ProgressLabel>
               </button>
             </div>
@@ -974,7 +974,7 @@ export default function OffertePage() {
                 </div>
                 {form.creaProgetto && (
                   <div style={{ gridColumn:'span 2', display:'flex', flexDirection:'column', gap:10, padding:'16px', background:T.surface2, border:`1px solid ${T.border}` }}>
-                    <div style={{ ...mono, fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:4 }}>Nuovo progetto</div>
+                    <div style={{ ...mono, fontSize: 13,  color:T.muted, marginBottom:4 }}>Nuovo progetto</div>
                     <div>
                       <label style={labelSt}>Nome progetto *</label>
                       <input type="text" value={form.nuovoProgettoNome||''} onChange={e=>setForm(p=>({...p,nuovoProgettoNome:e.target.value}))} placeholder="Es. Ristrutturazione Villa Bianchi" style={inputSt}/>
@@ -1103,11 +1103,11 @@ export default function OffertePage() {
                 </div>
               </div>
 
-              {formError && <div style={{ ...mono, fontSize:11, color:T.red }}>{formError}</div>}
+              {formError && <div style={{ ...mono, fontSize: 13, color:T.red }}>{formError}</div>}
 
               <div style={{ display:'flex', justifyContent:'flex-end', gap:10, paddingTop:16, borderTop:`0.5px solid ${T.border}` }}>
-                <button type="button" onClick={()=>setModalOpen(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
-                <button type="submit" disabled={saving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:saving?'not-allowed':'pointer', opacity:saving?0.6:1 }}>
+                <button type="button" onClick={()=>setModalOpen(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize: 13,  padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
+                <button type="submit" disabled={saving} style={{ background:T.navy, border:'none', color:'#EEF1F6', ...mono, fontSize: 13,  padding:'8px 20px', cursor:saving?'not-allowed':'pointer', opacity:saving?0.6:1 }}>
                   <ProgressLabel busy={saving} busyLabel="Salvataggio">Crea offerta</ProgressLabel>
                 </button>
               </div>
@@ -1123,19 +1123,19 @@ export default function OffertePage() {
             <div style={{ fontSize:15, fontWeight:600, color:T.ink, marginBottom:8 }}>
               Aggiornare anche l'offerta?
             </div>
-            <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:20, lineHeight:1.7 }}>
+            <div style={{ ...mono, fontSize: 13, color:T.muted, marginBottom:20, lineHeight:1.7 }}>
               Hai modificato il valore rispetto all'offerta originale.<br/>
               Vuoi allineare anche il valore dell'offerta a quello della commessa?
             </div>
             <div style={{ background:T.bg, border:`1px solid ${T.border}`, borderRadius: T.radiusSm, padding:'12px 16px', marginBottom:20, display:'flex', gap:20 }}>
               <div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:4, letterSpacing:'0.15em', textTransform:'uppercase' }}>Valore offerta originale</div>
+                <div style={{ ...mono, fontSize: 13, color:T.muted, marginBottom:4 }}>Valore offerta originale</div>
                 <div style={{ fontSize:16, fontWeight:600, color:T.muted }}>
                   {currency(offertaOriginale.importo_offerta_base)}
                 </div>
               </div>
               <div style={{ borderLeft:`0.5px solid ${T.border}`, paddingLeft:20 }}>
-                <div style={{ ...mono, fontSize:10, color:T.muted, marginBottom:4, letterSpacing:'0.15em', textTransform:'uppercase' }}>Nuovo valore commessa</div>
+                <div style={{ ...mono, fontSize: 13, color:T.muted, marginBottom:4 }}>Nuovo valore commessa</div>
                 <div style={{ fontSize:16, fontWeight:600, color:T.navy }}>
                   {(() => {
                     const lordo = (accettaForm.voci||[]).filter(v=>v.attiva!==false).reduce((s,v)=>s+Number(v.prezzo||0),0);
@@ -1149,16 +1149,16 @@ export default function OffertePage() {
             </div>
             <div style={{ display:'flex', gap:8 }}>
               <button onClick={() => _doCreaNcommessa(true)} disabled={saving}
-                style={{ flex:1, background:T.navy, color:T.bg, border:'none', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
+                style={{ flex:1, background:T.navy, color:T.bg, border:'none', ...mono, fontSize: 13,  padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
                 <ProgressLabel busy={saving} busyLabel="Creazione">Sì, aggiorna offerta</ProgressLabel>
               </button>
               <button onClick={() => _doCreaNcommessa(false)} disabled={saving}
-                style={{ flex:1, background:'transparent', color:T.ink, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
+                style={{ flex:1, background:'transparent', color:T.ink, border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, ...mono, fontSize: 13,  padding:'10px 0', cursor:'pointer', opacity:saving?0.6:1 }}>
                 <ProgressLabel busy={saving}>No, mantieni offerta</ProgressLabel>
               </button>
             </div>
             <button onClick={() => { setAllineaModal(false); setAccettaModal(true); }} disabled={saving}
-              style={{ marginTop:12, background:'none', border:'none', color:T.muted, ...mono, fontSize:10, cursor:'pointer', width:'100%', textAlign:'center' }}>
+              style={{ marginTop:12, background:'none', border:'none', color:T.muted, ...mono, fontSize: 13, cursor:'pointer', width:'100%', textAlign:'center' }}>
               ← Torna a modifica
             </button>
           </div>
@@ -1173,7 +1173,7 @@ export default function OffertePage() {
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'24px 28px 16px', borderBottom:`0.5px solid ${T.border}`, flexShrink:0 }}>
               <div>
                 <div style={{ fontSize:16, fontWeight:600, color:T.ink }}>Accetta offerta</div>
-                <div style={{ ...mono, fontSize:10, color:T.muted, marginTop:2 }}>Verifica i dati prima di creare la commessa</div>
+                <div style={{ ...mono, fontSize: 13, color:T.muted, marginTop:2 }}>Verifica i dati prima di creare la commessa</div>
               </div>
               <button onClick={()=>setAccettaModal(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, fontSize:20 }}>×</button>
             </div>
@@ -1199,7 +1199,7 @@ export default function OffertePage() {
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
                     <Toggle size="sm" id="creaProgettoAccetta" checked={accettaForm.creaProgetto||false}
                       onChange={v=>setAccettaForm(p=>({...p,creaProgetto:v}))}/>
-                    <label htmlFor="creaProgettoAccetta" style={{ ...mono, fontSize:11, color:T.ink, cursor:'pointer' }}>
+                    <label htmlFor="creaProgettoAccetta" style={{ ...mono, fontSize: 13, color:T.ink, cursor:'pointer' }}>
                       Crea nuovo progetto per questa commessa
                     </label>
                   </div>
@@ -1290,8 +1290,8 @@ export default function OffertePage() {
             </div>
             {/* Footer fisso */}
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10, padding:'16px 28px', borderTop:`0.5px solid ${T.border}`, flexShrink:0 }}>
-              <button onClick={()=>setAccettaModal(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
-              <button onClick={handleConfermaAccetta} disabled={saving} style={{ background:T.green, border:'none', color:'#fff', ...mono, fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 20px', cursor:'pointer', opacity:saving?0.6:1 }}>
+              <button onClick={()=>setAccettaModal(false)} style={{ border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:T.ink, ...mono, fontSize: 13,  padding:'8px 20px', cursor:'pointer' }}>Annulla</button>
+              <button onClick={handleConfermaAccetta} disabled={saving} style={{ background:T.green, border:'none', color:'#fff', ...mono, fontSize: 13,  padding:'8px 20px', cursor:'pointer', opacity:saving?0.6:1 }}>
                 <ProgressLabel busy={saving} busyLabel="Creazione">Crea commessa →</ProgressLabel>
               </button>
             </div>

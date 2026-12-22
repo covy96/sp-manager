@@ -86,7 +86,7 @@ function ModalShell({ title, subtitle, onClose, children, footer }) {
           <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:12, padding:"20px 20px 12px" }}>
             <div>
               <div style={{ fontFamily:"var(--font-ui)", fontSize:17, fontWeight:700, letterSpacing:"-0.02em", color:T.ink }}>{title}</div>
-              {subtitle && <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:"0.08em", color:T.muted, marginTop:4 }}>{subtitle}</div>}
+              {subtitle && <div style={{ fontFamily: "var(--font-ui)", fontSize: 13,  color:T.muted, marginTop:4 }}>{subtitle}</div>}
             </div>
             <button onClick={onClose} aria-label="Chiudi" style={{ background:T.navyLight, border:"none", borderRadius:"50%", width:28, height:28, cursor:"pointer", color:T.navy, fontSize:16, lineHeight:1, flexShrink:0 }}>×</button>
           </div>
@@ -101,11 +101,11 @@ function ModalShell({ title, subtitle, onClose, children, footer }) {
 function useStyles() {
   const { T } = useTheme();
   return useMemo(() => ({
-    label: { fontFamily:"var(--font-label)", fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:T.muted, marginBottom:8, display:"block" },
+    label: { fontFamily: "var(--font-ui)", fontSize: 13,  color:T.muted, marginBottom:8, display:"block" },
     select: { width:"100%", background:T.inputBg, border:`1px solid ${T.inputBorder}`, color:T.inputText, borderRadius:T.radiusSm, padding:"9px 12px", fontFamily:"var(--font-ui)", fontSize:13, outline:"none" },
-    navBtn: { background:T.inputBg, border:`1px solid ${T.inputBorder}`, borderRadius:T.radiusSm, cursor:"pointer", color:T.ink, padding:"8px 12px", fontFamily:"var(--font-label)", fontSize:12 },
-    primary: { background:T.navy, border:"none", borderRadius:T.radiusSm, cursor:"pointer", color:"#fff", padding:"10px 18px", fontFamily:"var(--font-label)", fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase" },
-    secondary: { background:"transparent", border:`1px solid ${T.borderMd}`, borderRadius:T.radiusSm, cursor:"pointer", color:T.ink, padding:"10px 16px", fontFamily:"var(--font-label)", fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase" },
+    navBtn: { background:T.inputBg, border:`1px solid ${T.inputBorder}`, borderRadius:T.radiusSm, cursor:"pointer", color:T.ink, padding:"8px 12px", fontFamily: "var(--font-ui)", fontSize:12 },
+    primary: { background:T.navy, border:"none", borderRadius:99, fontWeight:600, cursor:"pointer", color:"#fff", padding:"10px 18px", fontFamily: "var(--font-ui)", fontSize: 13 },
+    secondary: { background:"transparent", border:`1px solid ${T.borderMd}`, borderRadius:99, fontWeight:600, cursor:"pointer", color:T.ink, padding:"10px 16px", fontFamily: "var(--font-ui)", fontSize: 13 },
     section: { marginTop:16 },
   }), [T]);
 }
@@ -196,16 +196,16 @@ export function ReportFatturaModal({ studioId, teamMember, projectMap, onClose }
       <PeriodNav label={`${MONTHS[month]} ${year}`} onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)}/>
       <div style={S.section}>
         {!teamMember?.id ? (
-          <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted, textAlign:"center", padding:"24px 0" }}>Utente non trovato nel team.</div>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color:T.muted, textAlign:"center", padding:"24px 0" }}>Utente non trovato nel team.</div>
         ) : loading ? (
-          <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted, textAlign:"center", padding:"24px 0" }}>Caricamento…</div>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color:T.muted, textAlign:"center", padding:"24px 0" }}>Caricamento…</div>
         ) : error ? (
-          <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.red, padding:"12px 0" }}>{error}</div>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color:T.red, padding:"12px 0" }}>{error}</div>
         ) : list.length === 0 ? (
-          <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.muted, textAlign:"center", padding:"24px 0" }}>Nessuna ora registrata in questo mese.</div>
+          <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color:T.muted, textAlign:"center", padding:"24px 0" }}>Nessuna ora registrata in questo mese.</div>
         ) : (
           <>
-            <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:T.muted, marginBottom:8 }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize: 13,  color:T.muted, marginBottom:8 }}>
               {list.length} {list.length === 1 ? "progetto" : "progetti"} · {formatOre(list.reduce((s, p) => s + p.hours, 0))}
             </div>
             <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.radiusSm, overflow:"hidden" }}>
@@ -213,9 +213,9 @@ export function ReportFatturaModal({ studioId, teamMember, projectMap, onClose }
                 <div key={p.name} style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:12, padding:"10px 14px", borderTop: i ? `0.5px solid ${T.borderMd}` : "none", userSelect:"text" }}>
                   <div style={{ minWidth:0 }}>
                     <div style={{ fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, color:T.ink }}>{p.name}</div>
-                    {p.client && <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:T.muted, marginTop:2 }}>{p.client}</div>}
+                    {p.client && <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted, marginTop:2 }}>{p.client}</div>}
                   </div>
-                  <div style={{ fontFamily:"var(--font-label)", fontSize:11, color:T.navy, whiteSpace:"nowrap" }}>{formatOre(p.hours)}</div>
+                  <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color:T.navy, whiteSpace:"nowrap" }}>{formatOre(p.hours)}</div>
                 </div>
               ))}
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ClientiLista from "../components/ClientiLista";
 import ProgressLabel from "../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../hooks/usePageTitle";
@@ -23,7 +24,7 @@ function currency(v) {
 function BtnPrimary({ children, onClick, disabled, type="button" }) {
   const { T } = useTheme();
   return (
-    <button type={type} onClick={onClick} disabled={disabled} style={{ background:T.navy, color:T.bg, border:'none', fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:disabled?'not-allowed':'pointer', opacity:disabled?0.6:1 }}>
+    <button type={type} onClick={onClick} disabled={disabled} style={{ background:T.navy, color:'#fff', border:'none', borderRadius:99, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, whiteSpace:'nowrap', padding:'10px 18px', cursor:disabled?'not-allowed':'pointer', opacity:disabled?0.6:1 }}>
       {children}
     </button>
   );
@@ -31,14 +32,14 @@ function BtnPrimary({ children, onClick, disabled, type="button" }) {
 function BtnGhost({ children, onClick, disabled, danger }) {
   const { T } = useTheme();
   return (
-    <button type="button" onClick={onClick} disabled={disabled} style={{ border:`0.5px solid ${danger?T.red:T.borderMd}`, borderRadius: T.radiusSm, background:'transparent', color:danger?T.red:T.ink, fontFamily:"var(--font-label)", fontSize:11, letterSpacing:'0.08em', textTransform:'uppercase', padding:'8px 16px', cursor:disabled?'not-allowed':'pointer', opacity:disabled?0.5:1 }}>
+    <button type="button" onClick={onClick} disabled={disabled} style={{ border:`0.5px solid ${danger?T.red:T.borderMd}`, borderRadius:99, background:T.surface, color:danger?T.red:T.ink, fontFamily:"var(--font-ui)", fontSize:14, fontWeight:600, padding:'10px 18px', cursor:disabled?'not-allowed':'pointer', opacity:disabled?0.5:1 }}>
       {children}
     </button>
   );
 }
 function FieldLabel({ children }) {
   const { T } = useTheme();
-  return <div style={{ fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.2em', textTransform:'uppercase', color:T.muted, marginBottom:6 }}>{children}</div>;
+  return <div style={{ fontFamily:"var(--font-ui)", fontSize:13, color:T.muted, marginBottom:6 }}>{children}</div>;
 }
 
 export default function ClientiPage() {
@@ -129,7 +130,7 @@ export default function ClientiPage() {
   const inputSt = { width:'100%', padding:'8px 12px', boxSizing:'border-box', border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, background:T.surface, color:T.ink, fontSize:13, fontFamily:"var(--font-ui)", outline:'none' };
 
   if (loading) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento...</div>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,fontFamily:"var(--font-ui)",fontSize:13,color:T.muted}}>Caricamento...</div>
   );
 
 
@@ -141,153 +142,41 @@ export default function ClientiPage() {
     <div>
 
       {/* Header */}
-      <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:16,flexWrap:'wrap'}}>
-        <div>
-          <div style={{fontSize: 26,fontWeight: 700,color:T.ink,letterSpacing: '-0.025em',marginBottom:4}}>Clienti</div>
-          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>
-            {filtered.length !== contacts.length
-              ? `${filtered.length} di ${contacts.length} clienti`
-              : `${contacts.length} clienti`}
-          </div>
-        </div>
-        {/* Ricerca + Aggiungi */}
-        <div style={{display:'flex',gap:8,flex:'0 0 auto'}}>
-          <div style={{position:'relative'}}>
-            <svg style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',width:13,height:13,color:T.muted,pointerEvents:'none'}} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-            <input
-              type="text"
-              placeholder="Cerca cliente..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              style={{width:220,padding:'8px 28px 8px 32px',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,background:T.surface,color:T.ink,fontSize:12,fontFamily:"var(--font-label)",outline:'none'}}
-            />
-            {searchQuery && (
-              <button onClick={()=>setSearchQuery("")} style={{position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',color:T.muted,fontSize:15,lineHeight:1,padding:0}}>×</button>
-            )}
+      <div style={{marginBottom:16}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,marginBottom:10}}>
+          <div>
+            <div style={{fontSize: isMobile ? 26 : 30,fontWeight: 700,color:T.ink,letterSpacing: '-0.025em',marginBottom:4}}>Clienti</div>
+            <div style={{fontFamily:"var(--font-ui)",fontSize: 15,color:T.muted}}>
+              {filtered.length !== contacts.length ? `${filtered.length} di ${contacts.length} clienti` : `${contacts.length} clienti`}
+            </div>
           </div>
           <BtnPrimary onClick={()=>{ setFormError(""); setAddModalOpen(true); }}>+ Aggiungi</BtnPrimary>
         </div>
+        <div style={{position:'relative'}}>
+          <svg style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',width:14,height:14,color:T.muted,pointerEvents:'none'}} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input type="text" placeholder="Cerca cliente o azienda" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+            style={{width:'100%',boxSizing:'border-box',padding:'10px 32px 10px 34px',border:`0.5px solid ${T.borderMd}`, borderRadius: 12,background:T.surface,color:T.ink,fontSize: 15,fontFamily:"var(--font-ui)",outline:'none'}} />
+          {searchQuery && (
+            <button onClick={()=>setSearchQuery("")} aria-label="Cancella ricerca" style={{position:'absolute',right:10,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',color:T.muted,fontSize:16,lineHeight:1,padding:0}}>×</button>
+          )}
+        </div>
       </div>
 
-      {error && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red,marginBottom:16}}>{error}</div>}
+      {error && <div style={{fontFamily:"var(--font-ui)",fontSize:13,color:T.red,marginBottom:16}}>{error}</div>}
 
       {/* Lista vuota */}
       {contacts.length===0 ? (
         <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding:'48px 0',textAlign:'center'}}>
-          <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.muted,lineHeight:1.8}}>
+          <div style={{fontFamily:"var(--font-ui)",fontSize:13,color:T.muted,lineHeight:1.8}}>
             Nessun cliente ancora.<br/>
             I clienti vengono salvati automaticamente quando crei un progetto o una commessa.
           </div>
         </div>
       ) : (
-        <div className="asm-list asm-fade-in" style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(2,1fr)',gap: 16}}>
-          {filtered.map(c => {
-            const isOpen = expandedId===c.id;
-            const projs  = getProjects(c);
-            const comms  = getCommesse(c);
-            const totale = comms.reduce((s,com)=>s+(Number(com.importo_offerta_base)||0),0);
-
-            return (
-              <div key={c.id} className="asm-card" style={{background:T.surface,border:`1px solid ${isOpen?T.navy:T.border}`,transition:'border-color 0.1s',borderRadius:T.radius,backdropFilter:T.blurSm,WebkitBackdropFilter:T.blurSm,boxShadow:T.shadow,minWidth:0,overflow:'hidden'}}>
-
-                {/* Riga cliente */}
-                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 16px'}}>
-                  <button onClick={()=>setExpandedId(isOpen?null:c.id)}
-                    style={{display:'flex',alignItems:'center',gap:12,flex:1,minWidth:0,background:'none',border:'none',cursor:'pointer',textAlign:'left'}}>
-                    {/* Avatar */}
-                    <div style={{width:36,height:36,borderRadius:'50%',flexShrink:0,background:isOpen?T.navy:T.bg,display:'flex',alignItems:'center',justifyContent:'center',transition:'background 0.1s'}}>
-                      <span style={{fontSize:14}}>{c.company?'🏢':'👤'}</span>
-                    </div>
-                    {/* Testo */}
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:13,fontWeight:600,color:T.ink,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
-                        {c.full_name}
-                      </div>
-                      <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:4,display:'flex',gap:10,flexWrap:'wrap'}}>
-                        {c.company && <span>{c.company}</span>}
-                        <span>{projs.length} {projs.length===1?'progetto':'progetti'}</span>
-                        <span>{comms.length} {comms.length===1?'commessa':'commesse'}</span>
-                        {totale>0 && <span style={{color:T.navy,fontWeight:500}}>{currency(totale)}</span>}
-                      </div>
-                    </div>
-                    <span style={{fontSize:10,color:T.muted,marginLeft:8,flexShrink:0}}>{isOpen?'▲':'▼'}</span>
-                  </button>
-
-                  {/* Elimina */}
-                  <button onClick={()=>handleDelete(c.id)}
-                    style={{background:'none',border:`0.5px solid ${T.red}`, borderRadius: T.radiusSm,padding:'4px 10px',cursor:'pointer',fontFamily:"var(--font-label)",fontSize:10,color:T.red,marginLeft:12,flexShrink:0}}>
-                    Elimina
-                  </button>
-                </div>
-
-                {/* Pannello espanso */}
-                {isOpen && (
-                  <div style={{borderTop:`0.5px solid ${T.border}`,padding:'16px 16px',background:T.bg}}>
-                    <div style={{display:'flex',flexDirection:'column',gap:10}}>
-
-                      {/* Progetti */}
-                      <div>
-                        <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,marginBottom:8}}>
-                          Progetti ({projs.length})
-                        </div>
-                        {projs.length===0 ? (
-                          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Nessun progetto</div>
-                        ) : (
-                          <div style={{display:'flex',flexDirection:'column',gap:4}}>
-                            {projs.map(p=>(
-                              <button key={p.id} onClick={()=>navigate(`/progetti/${p.id}`)}
-                                style={{display:'block',width:'100%',padding:'8px 12px',background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, cursor:'pointer',textAlign:'left',transition:'border-color 0.1s'}}
-                                onMouseEnter={e=>e.currentTarget.style.borderColor=T.navy}
-                                onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}
-                              >
-                                <div style={{display:'flex',alignItems:'center',gap:6}}>
-                                  <div style={{fontSize:12,fontWeight:600,color:p.archived?T.muted:T.ink}}>{p.name}</div>
-                                  {p.archived && <span style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.1em',textTransform:'uppercase',color:T.muted,border:`1px solid ${T.border}`, borderRadius: T.radiusSm,padding:'1px 6px'}}>archiviato</span>}
-                                </div>
-                                <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:2,textTransform:'uppercase',letterSpacing:'0.05em'}}>{p.status||"—"}</div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Commesse */}
-                      <div>
-                        <div style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,marginBottom:8}}>
-                          Commesse ({comms.length})
-                        </div>
-                        {comms.length===0 ? (
-                          <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>Nessuna commessa</div>
-                        ) : (
-                          <div style={{display:'flex',flexDirection:'column',gap:4}}>
-                            {comms.map(com=>(
-                              <button key={com.id} onClick={()=>navigate(`/commesse/${com.id}`)}
-                                style={{display:'block',width:'100%',padding:'8px 12px',background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, cursor:'pointer',textAlign:'left',transition:'border-color 0.1s'}}
-                                onMouseEnter={e=>e.currentTarget.style.borderColor=T.navy}
-                                onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}
-                              >
-                                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:8}}>
-                                  <div style={{fontSize:12,fontWeight:600,color:T.ink,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{com.nome_commessa}</div>
-                                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.navy,flexShrink:0,fontWeight:500}}>{currency(com.importo_offerta_base)}</div>
-                                </div>
-                                {com.numero_offerta && (
-                                  <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginTop:2}}>{com.numero_offerta}</div>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <ClientiLista clienti={filtered} getProjects={getProjects} getCommesse={getCommesse}
+          expandedId={expandedId} setExpandedId={setExpandedId} onDelete={handleDelete} navigate={navigate} isMobile={isMobile} />
       )}
 
       {/* Modal aggiungi cliente */}
@@ -295,7 +184,7 @@ export default function ClientiPage() {
         <div className="asm-modal-bg" style={{position:'fixed',inset:0,zIndex:50,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
           <div className="asm-modal-content" style={{width:'100%',maxWidth:400,background:T.glassBg,backdropFilter:T.blur,WebkitBackdropFilter:T.blur,border:`1px solid ${T.glassBorder}`,boxShadow:T.shadowLg,borderRadius:T.radiusLg,padding:28}}>
             <div style={{fontSize:15,fontWeight:600,color:T.ink,marginBottom:4}}>Aggiungi Cliente</div>
-            <div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,marginBottom:20}}>
+            <div style={{fontFamily:"var(--font-ui)",fontSize:13,color:T.muted,marginBottom:20}}>
               I clienti si aggiungono anche automaticamente dai progetti e commesse
             </div>
             <form onSubmit={handleAdd} style={{display:'flex',flexDirection:'column',gap:12}}>
@@ -311,7 +200,7 @@ export default function ClientiPage() {
                   onChange={e=>setNewContact({...newContact,company:e.target.value})}
                   style={inputSt}/>
               </div>
-              {formError && <div style={{fontFamily:"var(--font-label)",fontSize:11,color:T.red}}>{formError}</div>}
+              {formError && <div style={{fontFamily:"var(--font-ui)",fontSize:13,color:T.red}}>{formError}</div>}
               <div style={{height:'0.5px',background:T.border,margin:'4px 0'}}/>
               <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
                 <BtnGhost onClick={()=>{ setAddModalOpen(false); setNewContact({full_name:"",company:""}); setFormError(""); }} disabled={saving}>Annulla</BtnGhost>
