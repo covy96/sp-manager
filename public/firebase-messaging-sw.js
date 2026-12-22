@@ -136,6 +136,12 @@ async function cachePoiRete(request, cacheName) {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  // Conteggi Supabase (HEAD, es. "progetti attivi"): salvati come risposta vuota con le intestazioni
+  if (req.method === "HEAD" && new URL(req.url).pathname.startsWith("/rest/v1/")) {
+    const chiave = `${req.url}${req.url.includes("?") ? "&" : "?"}__head=1`;
+    event.respondWith(retePoiCache(req, CACHE_DATI, chiave));
+    return;
+  }
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const stessoSito = url.origin === self.location.origin;

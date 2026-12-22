@@ -5,7 +5,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
-import { supabase } from "./lib/supabase";
+import { supabase, getSessionAncheOffline } from "./lib/supabase";
 import { initTheme } from "./contexts/ThemeContext";
 import { upsertSavedAccount } from "./lib/accounts";
 import { initSentry } from "./lib/sentry";
@@ -34,8 +34,8 @@ function Root() {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      setSession(data.session);
+      const sessione = await getSessionAncheOffline();
+      setSession(sessione);
       setLoading(false);
     };
 
@@ -44,6 +44,8 @@ function Root() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      // Offline il rinnovo del token fallisce: non è un'uscita, teniamo la sessione salvata
+      if (!nextSession && _event !== "SIGNED_OUT" && navigator.onLine === false) return;
       setSession(nextSession);
       // dati offline legati all'utente: si svuotano all'uscita o se entra un altro account
       try {
