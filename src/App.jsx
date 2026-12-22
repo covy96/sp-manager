@@ -180,13 +180,23 @@ function OnboardingGuard({ session, children }) {
   const navigate = useNavigate();
   // Riusa lo stato studio condiviso (stessa richiesta del layout) invece di
   // una query team_members in più che bloccava il rendering della pagina.
-  const { studioId, loading } = useStudio();
+  const { studioId, loading, offlineSenzaDati } = useStudio();
   const checking = !!session?.user?.id && loading;
 
   useEffect(() => {
     if (!session?.user?.id || loading) return;
+    // Senza rete non sappiamo se lo studio c'è: mai mandare a crearne uno.
+    if (offlineSenzaDati || navigator.onLine === false) return;
     if (!studioId) navigate("/onboarding", { replace: true });
-  }, [session, loading, studioId, navigate]);
+  }, [session, loading, studioId, offlineSenzaDati, navigate]);
+
+  if (!checking && !studioId && offlineSenzaDati) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-6 text-center font-ui" style={{ fontSize: 15, opacity: 0.75 }}>
+        Sei offline e su questo dispositivo non ci sono ancora dati salvati.<br />Apri l'app una volta con la rete e poi funzionerà anche senza.
+      </div>
+    );
+  }
 
   if (checking) {
     return (

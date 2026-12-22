@@ -201,6 +201,11 @@ export default function DashboardPage() {
   useEffect(() => {
     if (studioLoading || !studioId) return;
     const init = async () => {
+      try { await initDati(); }
+      catch (err) { console.error("Dashboard:", err); }
+      finally { setLoading(false); }
+    };
+    const initDati = async () => {
       setLoading(true);
       setUser(studioUser);
       setTeamMember(studioMember);
@@ -212,7 +217,8 @@ export default function DashboardPage() {
         // Le query sono indipendenti: partono tutte insieme invece che una
         // dopo l'altra (prima erano ~10 round-trip in fila prima di mostrare la pagina).
         const today = new Date().toISOString().split("T")[0];
-        await Promise.all([
+        // allSettled: offline una sola lettura fallita non deve lasciare la pagina in caricamento
+        await Promise.allSettled([
           // 1. Progetti attivi — filtrati per utente se scope=mine
           (async () => {
             let projQ = supabase.from("projects").select("*", { count: "exact", head: true })
