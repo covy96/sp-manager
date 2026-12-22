@@ -597,6 +597,12 @@ html.dark .glass-row { border-bottom-color: rgba(255,255,255,0.07); }
 
 /* Dialogo di conferma */
 @keyframes asm-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+/* Foglio dal basso (pulsante + rapido) e pulsante tondo che si "schiaccia" */
+.asm-sheet-in { animation: asm-sheet-in 320ms var(--ease-spring, cubic-bezier(.2,.9,.3,1.1)) both; }
+@keyframes asm-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.asm-fab { transition: transform 160ms ease, box-shadow 160ms ease; -webkit-tap-highlight-color: transparent; }
+.asm-fab:active { transform: scale(0.9); }
+@media (prefers-reduced-motion: reduce) { .asm-sheet-in { animation: none; } }
 @keyframes asm-fade-out    { from { opacity: 1; } to { opacity: 0; } }
 @keyframes asm-dialog-in   { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
 @keyframes asm-dialog-out  { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }

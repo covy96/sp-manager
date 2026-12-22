@@ -478,7 +478,7 @@ const emptyForm = (address = "") => ({
   presenti: [],
 });
 
-export default function ReportCantierePanel({ projectId, studioId, canManage = false, openSignal }) {
+export default function ReportCantierePanel({ projectId, studioId, canManage = false, openSignal, newSignal }) {
   const isMobile = useIsMobile();
   const { T, isDark } = useTheme();
   const inputSt = inputCss(T);
@@ -611,6 +611,15 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   };
 
   // ── nuovo report ─────────────────────────────────────────────────
+  // "+ rapido" del telefono: apre direttamente il form del nuovo report
+  const newHandled = useRef(0);
+  useEffect(() => {
+    if (!newSignal || newHandled.current === newSignal || loading || !project || !canManage) return;
+    newHandled.current = newSignal;
+    setOpen(true); openNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newSignal, loading, project, canManage]);
+
   const openNew = () => {
     const nextNum = (reports[0]?.numero ?? 0) + 1;
     const base = emptyForm(project?.address || "");

@@ -1,4 +1,5 @@
 import React from 'react';
+import QuickAddFab from "./QuickAddFab";
 import { useEffect, useRef, useState } from "react";
 import { Sentry } from "../lib/sentry";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -173,6 +174,8 @@ export default function MobileLayout({ session, children }) {
     };
   }, [T.sidebarBg]);
 
+  // Il "+" rapido non serve nelle impostazioni né nelle pagine informative
+  const showFab = !/^\/(impostazioni|info|onboarding)/.test(loc.pathname);
   const handleLogout = async () => { await supabase.auth.signOut(); navigate("/login"); };
   const handleResultClick = (item) => {
     clear(); setSearchOpen(false);
@@ -375,11 +378,14 @@ export default function MobileLayout({ session, children }) {
       <div aria-hidden style={{ height:HEADER_H, flexShrink:0 }}/>
 
       {/* ── CONTENT ── */}
-      <main className="asm-glass-bg" style={{ flex:1, padding:'16px 16px 80px', overflowX:'clip' }}>
+      <main className="asm-glass-bg" style={{ flex:1, padding:`16px 16px ${showFab ? 100 : 80}px`, overflowX:'clip' }}>
         <ErrorBoundary>
           {children}
         </ErrorBoundary>
       </main>
+
+      {/* ── PULSANTE + RAPIDO ── */}
+      <QuickAddFab hidden={!showFab || menuOpen} />
 
       {/* ── TAB BAR ── */}
       <nav style={{ position:'fixed', bottom:0, left:0, right:0, zIndex:40, height:64, background:T.surface, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, borderTop:`0.5px solid ${T.border}`, display:'flex', alignItems:'stretch', paddingBottom:'env(safe-area-inset-bottom)', transition:'background 0.2s, border-color 0.2s' }}>

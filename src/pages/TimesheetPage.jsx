@@ -8,6 +8,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import SlidingTabs from "../components/SlidingTabs";
 import { useToast } from "../contexts/ToastContext";
 import { conferma } from "../lib/conferma";
+import { useLocation } from "react-router-dom";
 
 function getTodayDate() { return new Date().toISOString().slice(0, 10); }
 function formatDateDisplay(dateStr) {
@@ -370,6 +371,15 @@ export default function TimesheetPage() {
   const [savingEdit, setSavingEdit]         = useState(false);
 
   const searchRef = useRef(null);
+  const projectInputRef = useRef(null);
+  // arrivo dal "+" rapido del telefono: cursore subito su "Su quale progetto…"
+  const location = useLocation();
+  const quickN = location.state?.quick === "ore" ? location.state.n : 0;
+  useEffect(() => {
+    if (!quickN) return;
+    const t = setTimeout(() => { const el = projectInputRef.current; if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus(); }, 150);
+    return () => clearTimeout(t);
+  }, [quickN]);
 
   const loadEntries = async (date) => {
     if (!studioId || !currentMember?.id) return;
@@ -568,7 +578,7 @@ export default function TimesheetPage() {
           <form onSubmit={handleAddEntry} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div ref={searchRef} style={{ position: 'relative' }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.muted} strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 13, top: 13 }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
-              <input type="text" value={projectSearch}
+              <input ref={projectInputRef} type="text" value={projectSearch}
                 onChange={e => { setProjectSearch(e.target.value); setShowDrop(true); if (selectedProject && e.target.value !== selectedProject.name) setSelectedProject(null); }}
                 onFocus={() => setShowDrop(true)}
                 placeholder="Su quale progetto hai lavorato?"
