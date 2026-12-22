@@ -471,7 +471,7 @@ function GanttVersionsList({ project, studioId, onSelectVersion, onBack }) {
   const [renamingId, setRenamingId]   = useState(null);
   const [renamingName, setRenamingName] = useState('');
 
-  const mono = { fontFamily:"var(--font-label)" };
+  const mono = { fontFamily: "var(--font-ui)" };
 
   const loadVersions = useCallback(async () => {
     setLoading(true);
@@ -923,7 +923,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
     const first = ganttFirstDate(lavorazioni);
     const fromOk = !!parseDate(pdfFrom);
     const hidden = fromOk ? lavorazioni.filter(l => l.data_inizio && l.data_fine && l.data_fine < pdfFrom).length : 0;
-    const lbl = { fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase', color:T.muted };
+    const lbl = { fontFamily: "var(--font-ui)", fontSize:10,  color:T.muted };
     return (
       <BodyPortal>
         <div onClick={() => setPdfFrom(null)} style={{ position:'fixed', inset:0, zIndex:200, background:'rgba(10,16,30,0.35)', backdropFilter:'blur(4px)', WebkitBackdropFilter:'blur(4px)', display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'center', padding: isMobile ? 0 : 16 }}>
@@ -937,15 +937,15 @@ function ProjectGantt({ project, studioId, onBack, version }) {
               <input type="date" value={pdfFrom} onChange={e => setPdfFrom(e.target.value)}
                 style={{ marginTop:6, width:'100%', boxSizing:'border-box', padding:'9px 10px', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, background:T.surface, color:T.ink, fontFamily:"var(--font-ui)", fontSize:15 }}/>
             </label>
-            <div style={{ fontFamily:"var(--font-label)", fontSize:10, color:T.muted, marginTop:8, lineHeight:1.5, minHeight:15 }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontSize:10, color:T.muted, marginTop:8, lineHeight:1.5, minHeight:15 }}>
               {pdfFrom !== first
                 ? <>{hidden > 0 ? `${hidden} ${hidden === 1 ? 'lavorazione finita prima non verrà mostrata' : 'lavorazioni finite prima non verranno mostrate'}. ` : ''}<button onClick={() => setPdfFrom(first)} style={{ background:'none', border:'none', padding:0, cursor:'pointer', color:T.navy, fontFamily:'inherit', fontSize:'inherit', textDecoration:'underline' }}>Dall'inizio del Gantt</button></>
                 : 'Inizio del Gantt'}
             </div>
             <div style={{ display:'flex', justifyContent:'flex-end', gap:8, marginTop:18 }}>
-              <button onClick={() => setPdfFrom(null)} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, cursor:'pointer', color:T.muted, padding:'8px 14px', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase' }}>Annulla</button>
+              <button onClick={() => setPdfFrom(null)} style={{ background:'none', border:`0.5px solid ${T.borderMd}`, borderRadius:T.radiusSm, cursor:'pointer', color:T.muted, padding:'8px 14px', fontFamily: "var(--font-ui)", fontSize:10 }}>Annulla</button>
               <button disabled={!fromOk} onClick={() => { exportPDF(lavorazioni, project.name, pdfFrom); setPdfFrom(null); }}
-                style={{ background:T.navy, border:'none', borderRadius:T.radiusSm, cursor: fromOk ? 'pointer' : 'default', opacity: fromOk ? 1 : 0.5, color:'#fff', padding:'8px 16px', fontFamily:"var(--font-label)", fontSize:10, letterSpacing:'0.08em', textTransform:'uppercase' }}>Esporta</button>
+                style={{ background:T.navy, border:'none', borderRadius:T.radiusSm, cursor: fromOk ? 'pointer' : 'default', opacity: fromOk ? 1 : 0.5, color:'#fff', padding:'8px 16px', fontFamily: "var(--font-ui)", fontSize:10 }}>Esporta</button>
             </div>
           </div>
         </div>
@@ -1267,10 +1267,10 @@ function ProjectGantt({ project, studioId, onBack, version }) {
     document.addEventListener("pointerup",onUp);
   }, [dayW, loadData]);
 
-  const inputSt = {padding:'2px 4px', border:'none', background:'transparent', color:T.ink, fontSize:10, fontFamily:"var(--font-label)", outline:'none', width:'100%', boxSizing:'border-box'};
+  const inputSt = {padding:'2px 4px', border:'none', background:'transparent', color:T.ink, fontSize:10, fontFamily: "var(--font-ui)", outline:'none', width:'100%', boxSizing:'border-box'};
 
   if (loading) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>Caricamento...</div>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,fontFamily: "var(--font-ui)",fontSize:11,color:T.muted}}>Caricamento...</div>
   );
 
   const totalH = Math.max(newRowTop + ROW_H, window.innerHeight);
@@ -1288,7 +1288,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
             const label=new Date(Number(year),Number(month),1).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
             return (
               <div key={i} style={{width:m.width,flexShrink:0,padding:'0 8px',display:'flex',alignItems:'center',borderRight:`0.5px solid ${T.border}`,overflow:'hidden',background:T.bg}}>
-                <span style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.1em',textTransform:'uppercase',color:T.ink,whiteSpace:'nowrap'}}>{label}</span>
+                <span style={{fontFamily: "var(--font-ui)",fontSize:10, color:T.ink,whiteSpace:'nowrap'}}>{label}</span>
               </div>
             );
           })}
@@ -1298,7 +1298,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
           {timeHeaders.weeks.map((w,i)=>(
             <div key={i} title={`Settimana ${w.num}`} style={{width:w.width,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',borderRight:`0.5px solid ${T.border}`,overflow:'hidden',background:T.bg}}>
               {w.width>=18 && (
-                <span style={{fontFamily:"var(--font-label)",fontSize:9,fontWeight:600,letterSpacing:'0.04em',color:T.ink,whiteSpace:'nowrap'}}>
+                <span style={{fontFamily: "var(--font-ui)",fontSize:9,fontWeight:600, color:T.ink,whiteSpace:'nowrap'}}>
                   {w.width>=40?`SETT. ${w.num}`:w.num}
                 </span>
               )}
@@ -1309,7 +1309,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
         <div style={{height:26,display:'flex'}}>
           {viewMode==='week' ? timeHeaders.weeks.map((w,i)=>(
             <div key={i} style={{width:w.width,flexShrink:0,padding:'0 6px',display:'flex',alignItems:'center',borderRight:`0.5px solid ${T.border}`,overflow:'hidden',background:T.bg}}>
-              <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,whiteSpace:'nowrap'}}>
+              <span style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.muted,whiteSpace:'nowrap'}}>
                 {w.date?w.date.toLocaleDateString('it-IT',{day:'numeric',month:'short'}):''}
               </span>
             </div>
@@ -1317,7 +1317,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
             const d=addDays(startDate,i*5);
             return (
               <div key={i} style={{width:dayW*5,flexShrink:0,padding:'0 4px',display:'flex',alignItems:'center',borderRight:`0.5px solid ${T.border}`,background:T.bg}}>
-                <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{d.getDate()}</span>
+                <span style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.muted}}>{d.getDate()}</span>
               </div>
             );
           })}
@@ -1410,7 +1410,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                 {/* Progress */}
                 <div style={{position:'absolute',left:0,top:0,height:'100%',width:`${pct}%`,background:'rgba(255,255,255,0.3)',pointerEvents:'none'}}/>
                 {/* Date sotto la barra */}
-                <div style={{position:'absolute',top:'100%',left:0,marginTop:2,fontFamily:"var(--font-label)",fontSize:10,color:T.muted,whiteSpace:'nowrap',pointerEvents:'none'}}>
+                <div style={{position:'absolute',top:'100%',left:0,marginTop:2,fontFamily: "var(--font-ui)",fontSize:10,color:T.muted,whiteSpace:'nowrap',pointerEvents:'none'}}>
                   {fmtDate(lav.data_inizio)} → {fmtDate(lav.data_fine)}
                 </div>
                 {/* Resize handle */}
@@ -1434,7 +1434,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   <span style={{width:8,height:8,borderRadius:'50%',background:color,flexShrink:0,marginTop:5}}/>
                   <span style={{fontSize:13,fontWeight:600,color:T.ink,lineHeight:1.35,whiteSpace:'normal',overflowWrap:'anywhere'}}>{lav.descrizione||'—'}</span>
                 </div>
-                <div style={{marginTop:4,paddingLeft:15,fontFamily:"var(--font-label)",fontSize:10,color:T.muted,lineHeight:1.5}}>
+                <div style={{marginTop:4,paddingLeft:15,fontFamily: "var(--font-ui)",fontSize:10,color:T.muted,lineHeight:1.5}}>
                   {lav.operatore&&<div>{lav.operatore}</div>}
                   <div>{fmtDate(lav.data_inizio)} → {fmtDate(lav.data_fine)} · {lav.durata_giorni} gg{pct?` · ${pct}%`:''}</div>
                 </div>
@@ -1459,9 +1459,9 @@ function ProjectGantt({ project, studioId, onBack, version }) {
   // ══════════════════════════════════════════════════════════════════
   if (isMobile) {
     const NAME_W = 132;
-    const mBtn = {background:'none',border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,cursor:'pointer',color:T.muted,padding:'7px 12px',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.06em',textTransform:'uppercase',minHeight:36,whiteSpace:'nowrap'};
-    const mLabel = {fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.12em',textTransform:'uppercase',color:T.muted,marginBottom:4,display:'block'};
-    const mInput = {width:'100%',boxSizing:'border-box',padding:'9px 10px',border:`1px solid ${T.border}`,borderRadius:8,background:T.surface2,color:T.ink,fontSize:13,fontFamily:"var(--font-label)",outline:'none'};
+    const mBtn = {background:'none',border:`0.5px solid ${T.borderMd}`,borderRadius:T.radiusSm,cursor:'pointer',color:T.muted,padding:'7px 12px',fontFamily: "var(--font-ui)",fontSize:10, minHeight:36,whiteSpace:'nowrap'};
+    const mLabel = {fontFamily: "var(--font-ui)",fontSize:10, color:T.muted,marginBottom:4,display:'block'};
+    const mInput = {width:'100%',boxSizing:'border-box',padding:'9px 10px',border:`1px solid ${T.border}`,borderRadius:8,background:T.surface2,color:T.ink,fontSize:13,fontFamily: "var(--font-ui)",outline:'none'};
     const impresaOptions = Object.keys(impresaColorMap);
 
     return (
@@ -1474,8 +1474,8 @@ function ProjectGantt({ project, studioId, onBack, version }) {
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontSize:15,fontWeight:600,color:T.ink,letterSpacing:'-0.02em',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{project.name}</div>
               <div style={{display:'flex',gap:8,marginTop:2,flexWrap:'wrap'}}>
-                {version&&<span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.navy}}>{version.name}</span>}
-                {project.client&&<span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{project.client}</span>}
+                {version&&<span style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.navy}}>{version.name}</span>}
+                {project.client&&<span style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.muted}}>{project.client}</span>}
               </div>
             </div>
           </div>
@@ -1502,7 +1502,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
             {/* Colonna nomi (sincronizzata) */}
             <div ref={leftRef} className="no-scrollbar" onScroll={e=>syncScroll(e.currentTarget, chartRef.current)} style={{width:NAME_W,flexShrink:0,overflowY:'auto',overflowX:'hidden',borderRight:`0.5px solid ${T.border}`,position:'relative',overscrollBehavior:'contain'}}>
               <div style={{height:HDR_H,position:'sticky',top:0,zIndex:11,background:T.bg,borderBottom:`0.5px solid ${T.border}`,display:'flex',alignItems:'flex-end',padding:'0 8px 6px',boxSizing:'border-box'}}>
-                <span style={{fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.12em',textTransform:'uppercase',color:T.muted}}>Lavorazione</span>
+                <span style={{fontFamily: "var(--font-ui)",fontSize:10, color:T.muted}}>Lavorazione</span>
               </div>
               {lavorazioni.map((lav,i)=>{
                 const color = lavColor(lav, impresaColorMap, T.navy);
@@ -1561,7 +1561,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                         <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',maxHeight:160,overflowY:'auto'}}>
                           {impresaOptions.filter(o=>!lav.operatore||o.toLowerCase().includes(lav.operatore.toLowerCase())).map(opt=>(
                             <div key={opt} onMouseDown={()=>{handleInlineEdit(lav,'operatore',opt);setImpresaSuggest(null);}}
-                              style={{padding:'9px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:12,display:'flex',alignItems:'center',gap:8}}>
+                              style={{padding:'9px 10px',cursor:'pointer',color:T.ink,fontFamily: "var(--font-ui)",fontSize:12,display:'flex',alignItems:'center',gap:8}}>
                               <span style={{width:8,height:8,borderRadius:'50%',background:impresaColorMap[opt]||T.navy,flexShrink:0}}/>
                               {opt}
                             </div>
@@ -1613,14 +1613,14 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   style={{flex:1,minWidth:0,border:'none',background:'transparent',color:T.ink,fontSize:15,fontWeight:600,fontFamily:"var(--font-ui)",outline:'none',padding:0}}/>
                 {voceSuggest && voceOptions.length>0 && (
                   <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:220,maxHeight:220,overflowY:'auto'}}>
-                    <div style={{padding:'6px 10px 2px',fontFamily:"var(--font-label)",fontSize:9,letterSpacing:'0.12em',textTransform:'uppercase',color:T.muted}}>Dal registro</div>
+                    <div style={{padding:'6px 10px 2px',fontFamily: "var(--font-ui)",fontSize:9, color:T.muted}}>Dal registro</div>
                     {voceOptions.map(v=>(
                       <div key={v.id} onMouseDown={e=>{e.preventDefault();pickVoce(v);}}
                         style={{padding:'10px 12px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-ui)",fontSize:13,display:'flex',justifyContent:'space-between',gap:8}}
                         onMouseEnter={e=>e.currentTarget.style.background=T.surface2}
                         onMouseLeave={e=>e.currentTarget.style.background='none'}>
                         <span style={{fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{v.descrizione}</span>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,whiteSpace:'nowrap'}}>{[v.operatore,`${v.durata_giorni||7} gg`].filter(Boolean).join(' · ')}</span>
+                        <span style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.muted,whiteSpace:'nowrap'}}>{[v.operatore,`${v.durata_giorni||7} gg`].filter(Boolean).join(' · ')}</span>
                       </div>
                     ))}
                   </div>
@@ -1638,7 +1638,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                     <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',maxHeight:160,overflowY:'auto'}}>
                       {impresaOptions.filter(o=>!newRow.operatore||o.toLowerCase().includes(newRow.operatore.toLowerCase())).map(opt=>(
                         <div key={opt} onMouseDown={()=>{updateNewRow('operatore',opt);setImpresaSuggest(null);}}
-                          style={{padding:'9px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:12,display:'flex',alignItems:'center',gap:8}}>
+                          style={{padding:'9px 10px',cursor:'pointer',color:T.ink,fontFamily: "var(--font-ui)",fontSize:12,display:'flex',alignItems:'center',gap:8}}>
                           <span style={{width:8,height:8,borderRadius:'50%',background:impresaColorMap[opt]||T.navy,flexShrink:0}}/>
                           {opt}
                         </div>
@@ -1674,7 +1674,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                 </div>
               </div>
               <button onClick={handleSaveNew} disabled={savingNew||!newRow.descrizione.trim()}
-                style={{background:T.navy,border:'none',cursor:'pointer',color:T.bg,padding:'11px',borderRadius:8,fontFamily:"var(--font-label)",fontSize:11,letterSpacing:'0.08em',textTransform:'uppercase',opacity:savingNew||!newRow.descrizione.trim()?0.4:1}}>
+                style={{background:T.navy,border:'none',cursor:'pointer',color:T.bg,padding:'11px',borderRadius:8,fontFamily: "var(--font-ui)",fontSize:11, opacity:savingNew||!newRow.descrizione.trim()?0.4:1}}>
                 <ProgressLabel busy={savingNew}>+ Aggiungi lavorazione</ProgressLabel>
               </button>
             </div>
@@ -1692,25 +1692,25 @@ function ProjectGantt({ project, studioId, onBack, version }) {
       {/* Toolbar */}
       <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, padding:'10px 16px',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
         <div style={{display:'flex',alignItems:'center',gap:12}}>
-          <button onClick={onBack} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.muted,padding:'5px 12px',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.08em',textTransform:'uppercase'}}>← Versioni</button>
+          <button onClick={onBack} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.muted,padding:'5px 12px',fontFamily: "var(--font-ui)",fontSize:10}}>← Versioni</button>
           <div style={{fontSize:16,fontWeight:600,color:T.ink,letterSpacing:'-0.02em'}}>{project.name}</div>
-          {version&&<div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.navy,border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm,padding:'2px 8px'}}>{version.name}</div>}
-          {project.client&&<div style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted}}>{project.client}</div>}
+          {version&&<div style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.navy,border:`0.5px solid ${T.navy}`, borderRadius: T.radiusSm,padding:'2px 8px'}}>{version.name}</div>}
+          {project.client&&<div style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.muted}}>{project.client}</div>}
         </div>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
           {/* Registro voci */}
-          <button onClick={()=>setShowRegistro(true)} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.navy,padding:'5px 12px',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.08em',textTransform:'uppercase'}}>
+          <button onClick={()=>setShowRegistro(true)} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.navy,padding:'5px 12px',fontFamily: "var(--font-ui)",fontSize:10}}>
             Registro voci
           </button>
           {/* Export */}
-          <button onClick={()=>exportExcel(lavorazioni,project.name)} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.muted,padding:'5px 12px',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.08em',textTransform:'uppercase'}}>
+          <button onClick={()=>exportExcel(lavorazioni,project.name)} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.muted,padding:'5px 12px',fontFamily: "var(--font-ui)",fontSize:10}}>
             Excel
           </button>
-          <button onClick={()=>setPdfFrom(ganttFirstDate(lavorazioni))} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.muted,padding:'5px 12px',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.08em',textTransform:'uppercase'}}>
+          <button onClick={()=>setPdfFrom(ganttFirstDate(lavorazioni))} style={{background:'none',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,cursor:'pointer',color:T.muted,padding:'5px 12px',fontFamily: "var(--font-ui)",fontSize:10}}>
             PDF
           </button>
           {/* Solo grafico */}
-          <button onClick={()=>setOnlyChart(p=>!p)} style={{background:onlyChart?T.navy:'transparent',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,color:onlyChart?T.bg:T.muted,padding:'6px 14px',cursor:'pointer',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.08em',textTransform:'uppercase'}}>
+          <button onClick={()=>setOnlyChart(p=>!p)} style={{background:onlyChart?T.navy:'transparent',border:`0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm,color:onlyChart?T.bg:T.muted,padding:'6px 14px',cursor:'pointer',fontFamily: "var(--font-ui)",fontSize:10}}>
             {onlyChart ? '⊞ Tabella' : '▦ Solo grafico'}
           </button>
           {/* Vista */}
@@ -1731,7 +1731,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
           {/* Header colonne */}
           <div style={{height:HDR_H,borderBottom:`0.5px solid ${T.border}`,display:'grid',gridTemplateColumns:`${COL.drag}px ${COL.attivita}px ${COL.impresa}px ${COL.dipende}px ${COL.inizio}px ${COL.fine}px ${COL.durata}px ${COL.del}px`,background:T.bg,flexShrink:0}}>
             {['','Attività','Impresa','Dipende da','Inizio','Fine','Durata',''].map((h,i)=>(
-              <div key={i} style={{padding:'0 10px',display:'flex',alignItems:'center',fontFamily:"var(--font-label)",fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase',color:T.muted,borderRight:i<7?`0.5px solid ${T.border}`:'none'}}>{h}</div>
+              <div key={i} style={{padding:'0 10px',display:'flex',alignItems:'center',fontFamily: "var(--font-ui)",fontSize:10, color:T.muted,borderRight:i<7?`0.5px solid ${T.border}`:'none'}}>{h}</div>
             ))}
           </div>
           {/* Righe */}
@@ -1776,7 +1776,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                       <div className="asm-menu asm-menu-tl" style={{position:'absolute',top:'100%',left:0,zIndex:1000,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:130,maxHeight:160,overflowY:'auto'}}>
                         {Object.keys(impresaColorMap).filter(o=>!lav.operatore||o.toLowerCase().includes(lav.operatore.toLowerCase())).map(opt=>(
                           <div key={opt} onMouseDown={()=>{handleInlineEdit(lav,'operatore',opt);setImpresaSuggest(null);}}
-                            style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:10,display:'flex',alignItems:'center',gap:8}}
+                            style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily: "var(--font-ui)",fontSize:10,display:'flex',alignItems:'center',gap:8}}
                             onMouseEnter={e=>e.currentTarget.style.background=T.surface2}
                             onMouseLeave={e=>e.currentTarget.style.background='none'}>
                             <span style={{width:7,height:7,borderRadius:'50%',background:impresaColorMap[opt]||T.navy,flexShrink:0,display:'inline-block'}}/>
@@ -1841,14 +1841,14 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   style={{...inputSt,fontSize:12,fontFamily:"var(--font-ui)",color:T.muted}}/>
                 {voceSuggest && voceOptions.length>0 && (
                   <div className="asm-menu asm-menu-t" style={{position:'absolute',top:'100%',left:0,right:0,zIndex:1000,marginTop:2,background:T.glassBg,border:`0.5px solid ${T.borderMd}`,borderRadius:8,boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:220,maxHeight:220,overflowY:'auto'}}>
-                    <div style={{padding:'6px 10px 2px',fontFamily:"var(--font-label)",fontSize:9,letterSpacing:'0.12em',textTransform:'uppercase',color:T.muted}}>Dal registro</div>
+                    <div style={{padding:'6px 10px 2px',fontFamily: "var(--font-ui)",fontSize:9, color:T.muted}}>Dal registro</div>
                     {voceOptions.map(v=>(
                       <div key={v.id} onMouseDown={e=>{e.preventDefault();pickVoce(v);}}
                         style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-ui)",fontSize:11,display:'flex',justifyContent:'space-between',gap:8}}
                         onMouseEnter={e=>e.currentTarget.style.background=T.surface2}
                         onMouseLeave={e=>e.currentTarget.style.background='none'}>
                         <span style={{fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{v.descrizione}</span>
-                        <span style={{fontFamily:"var(--font-label)",fontSize:10,color:T.muted,whiteSpace:'nowrap'}}>{[v.operatore,`${v.durata_giorni||7} gg`].filter(Boolean).join(' · ')}</span>
+                        <span style={{fontFamily: "var(--font-ui)",fontSize:10,color:T.muted,whiteSpace:'nowrap'}}>{[v.operatore,`${v.durata_giorni||7} gg`].filter(Boolean).join(' · ')}</span>
                       </div>
                     ))}
                   </div>
@@ -1867,7 +1867,7 @@ function ProjectGantt({ project, studioId, onBack, version }) {
                   <div className="asm-menu asm-menu-tl" style={{position:'absolute',top:'100%',left:0,zIndex:1000,background:T.surface,border:`0.5px solid ${T.borderMd}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow:'0 4px 12px rgba(0,0,0,0.12)',minWidth:130,maxHeight:160,overflowY:'auto'}}>
                     {Object.keys(impresaColorMap).filter(o=>!newRow.operatore||o.toLowerCase().includes(newRow.operatore.toLowerCase())).map(opt=>(
                       <div key={opt} onMouseDown={()=>{updateNewRow('operatore',opt);setImpresaSuggest(null);}}
-                        style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily:"var(--font-label)",fontSize:10,display:'flex',alignItems:'center',gap:8}}
+                        style={{padding:'7px 10px',cursor:'pointer',color:T.ink,fontFamily: "var(--font-ui)",fontSize:10,display:'flex',alignItems:'center',gap:8}}
                         onMouseEnter={e=>e.currentTarget.style.background=T.surface2}
                         onMouseLeave={e=>e.currentTarget.style.background='none'}>
                         <span style={{width:7,height:7,borderRadius:'50%',background:impresaColorMap[opt]||T.navy,flexShrink:0,display:'inline-block'}}/>
@@ -2022,7 +2022,7 @@ export default function GanttPage() {
   );
 
   if (loading) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily:"var(--font-label)",fontSize:11,color:T.muted}}>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:240,fontFamily: "var(--font-ui)",fontSize:11,color:T.muted}}>
       Caricamento...
     </div>
   );

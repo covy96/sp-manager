@@ -9,9 +9,24 @@ import { supabase } from "./lib/supabase";
 import { initTheme } from "./contexts/ThemeContext";
 import { upsertSavedAccount } from "./lib/accounts";
 import { initSentry } from "./lib/sentry";
+import { avviaSincronizzazione } from "./lib/offlineOutbox";
 
 initSentry();
 initTheme();
+avviaSincronizzazione();
+
+// Service worker (notifiche + offline): registrato sempre, poi a riposo chiede di
+// salvare sul dispositivo i file della versione attuale per aprire l'app senza campo.
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register("/firebase-messaging-sw.js").then(() => navigator.serviceWorker.ready).then((reg) => {
+    setTimeout(() => reg.active?.postMessage({ type: "precache" }), 3000);
+  }).catch(() => {});
+}
+// Cambio utente o uscita: via i dati salvati per l'offline (non devono restare a un altro account)
+const svuotaDatiOffline = () => {
+  try { navigator.serviceWorker?.controller?.postMessage({ type: "svuota-dati" }); } catch { /* niente */ }
+  try { window.caches?.delete("asm-dati-v1"); } catch { /* niente */ }
+};
 
 function Root() {
   const [session, setSession] = useState(null);
@@ -30,6 +45,13 @@ function Root() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
+      // dati offline legati all'utente: si svuotano all'uscita o se entra un altro account
+      try {
+        const prev = localStorage.getItem("asm-offline-user");
+        const cur = nextSession?.user?.id || null;
+        if (_event === "SIGNED_OUT" || (cur && prev && prev !== cur)) svuotaDatiOffline();
+        if (cur) localStorage.setItem("asm-offline-user", cur);
+      } catch { /* storage non disponibile */ }
       // Salva il refresh token ogni volta che la sessione cambia
       if (nextSession?.user?.id) {
         upsertSavedAccount({

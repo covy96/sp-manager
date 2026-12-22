@@ -115,7 +115,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
     (async () => {
       const ids = commesse.map(c => c.id);
       const [rate, pfStudio, pfComm] = await Promise.all([
-        fetchIn(() => supabase.from("suddivisione_pagamenti").select("id,commessa_id,percentuale,importo_fisso,pagato,data_pagamento,label").is("deleted_at", null).order("id"), "commessa_id", ids),
+        fetchIn(() => supabase.from("suddivisione_pagamenti").select("*").is("deleted_at", null).order("id"), "commessa_id", ids),
         fetchAll(() => supabase.from("proforma").select("*").eq("studio", studioId).is("deleted_at", null).order("id")),
         // proforma vecchie senza colonna studio: le prende dalla commessa
         fetchIn(() => supabase.from("proforma").select("*").is("studio", null).is("deleted_at", null).order("id"), "commessa_id", ids),
@@ -155,7 +155,7 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
       <div style={griglia(isMobile)}>
         <Kpi T={T} label="Da incassare" action={selPeriodo} value={eur(daIncassare)} sub={periodoInc === 0 ? "tutte le proforma non scadute" : `proforma in scadenza, ${periodoInc === 1 ? "questo mese" : `prossimi ${periodoInc} mesi`}`} />
         <Kpi T={T} label="Scaduto" value={eur(previsti.totScaduto)} color={previsti.totScaduto > 0 ? T.red : T.ink} sub={`${previsti.scadute.length} proforma`} />
-        <Kpi T={T} label="Rate da fatturare" value={eur(previsti.totDaFatturare)} sub={`${previsti.nRateDaFatturare} rate, senza proforma`} />
+        <Kpi T={T} label="Rate da fatturare" value={eur(previsti.totDaFatturare)} color={previsti.rateInRitardo > 0 ? T.red : T.ink} sub={previsti.rateInRitardo > 0 ? `${previsti.nRateInRitardo} in ritardo sulla data prevista` : `${previsti.nRateDaFatturare} rate, senza proforma`} />
         <Kpi T={T} label="Giorni medi d'incasso" value={gg(tempi.mediaIncasso)} sub={`dall'emissione · ${periodo}`} />
         <Kpi T={T} label="Ritardo medio" value={gg(tempi.mediaRitardo)} color={tempi.mediaRitardo > 0 ? T.red : T.ink} sub={tempi.pctInRitardo == null ? "sulla scadenza" : `${tempi.pctInRitardo}% pagate in ritardo`} />
         <Kpi T={T} label={`Fatturato ${periodo}`} value={eur(fatt.totFatt)} sub={`incassato ${eur(fatt.totInc)}`} />
@@ -163,9 +163,9 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
 
       {/* Incassi previsti mese per mese */}
       <Panel T={T} title="Incassi previsti mese per mese"
-        foot={<>Proforma emesse e non pagate, nel mese della loro scadenza{previsti.oltre > 0 ? ` (oltre 12 mesi: ${eur(previsti.oltre)})` : ""}{previsti.senzaScad > 0 ? ` · senza scadenza: ${eur(previsti.senzaScad)}` : ""}. Le rate non ancora in proforma non hanno una data: sono nel riquadro "Rate da fatturare".</>}>
+        foot={<>Blu pieno: proforma emesse e non pagate, nel mese della scadenza{previsti.oltre > 0 ? ` (oltre 12 mesi: ${eur(previsti.oltre)})` : ""}{previsti.senzaScad > 0 ? ` · senza scadenza: ${eur(previsti.senzaScad)}` : ""}. Blu chiaro: rate non ancora in proforma, nel mese dell'incasso previsto (quelle in ritardo sono nel mese corrente). {previsti.senzaDataRate > 0 ? `Rate senza data prevista: ${eur(previsti.senzaDataRate)} (${previsti.nSenzaDataRate}): aggiungi la data dalla commessa, ⋮ → Modifica rata.` : ""}</>}>
         <div style={{ padding: "16px 12px 8px 4px", height: 250 }}>
-          {previsti.totMesi + previsti.totScaduto === 0
+          {previsti.totMesi + previsti.totScaduto + previsti.totRateMesi === 0
             ? <Vuoto T={T}>Nessuna proforma da incassare.</Vuoto>
             : (
               <ResponsiveContainer width="100%" height="100%">
@@ -173,10 +173,11 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
                   <CartesianGrid stroke={T.border} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" interval={isMobile ? 1 : 0} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={{ stroke: T.border }} tickLine={false} />
                   <YAxis width={44} tickFormatter={eurK} tick={{ fill: T.muted, fontSize: 12, fontFamily: "var(--font-ui)" }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: T.surface2 }} contentStyle={tooltipStyle(T)} formatter={v => [eur(v), "Da incassare"]} />
-                  <Bar dataKey="importo" radius={[4, 4, 0, 0]} maxBarSize={36}>
+                  <Tooltip cursor={{ fill: T.surface2 }} contentStyle={tooltipStyle(T)} formatter={(v, n) => [eur(v), n]} />
+                  <Bar dataKey="importo" name="Proforma" stackId="inc" maxBarSize={36}>
                     {chartPrev.map(d => <Cell key={d.label} fill={d.scaduto ? T.red : T.navy} />)}
                   </Bar>
+                  <Bar dataKey="rate" name="Rate previste" stackId="inc" fill={T.navy} fillOpacity={0.35} radius={[4, 4, 0, 0]} maxBarSize={36} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -205,15 +206,16 @@ export function StatCommesseIncassi({ T, studioId, commesse, offerte, anno, isMo
 
         {/* Rate ancora da fatturare */}
         <Panel T={T} title="Rate ancora da fatturare" style={{ overflowX: "auto" }}
-          foot="Rate non pagate e non ancora inserite in una proforma, delle commesse attive (non archiviate).">
+          foot="Rate non pagate e non ancora inserite in una proforma, delle commesse attive (non archiviate). Prevista = la data d'incasso prevista più vicina; in rosso se già passata.">
           {previsti.daFatturare.length === 0
             ? <Vuoto T={T}>Nessuna rata in sospeso.</Vuoto>
-            : <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 340 }}>
-                <thead><tr><th style={st.th}>Commessa</th><th style={{ ...st.th, textAlign: "right" }}>Rate</th><th style={{ ...st.th, textAlign: "right" }}>Importo</th></tr></thead>
+            : <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 400 }}>
+                <thead><tr><th style={st.th}>Commessa</th><th style={{ ...st.th, textAlign: "right" }}>Prevista</th><th style={{ ...st.th, textAlign: "right" }}>Rate</th><th style={{ ...st.th, textAlign: "right" }}>Importo</th></tr></thead>
                 <tbody>
                   {previsti.daFatturare.slice(0, 10).map(r => (
                     <tr key={r.commessaId} onClick={() => navigate(`/commesse/${r.commessaId}`)} style={{ cursor: "pointer" }}>
                       <td style={{ ...st.td, ...st.tdNome }}>{r.commessa}<div style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 400, color: T.muted, marginTop: 2 }}>{r.cliente}</div></td>
+                      <td style={{ ...st.td, textAlign: "right", color: r.inRitardo ? T.red : T.muted, fontWeight: r.inRitardo ? 600 : 400, whiteSpace: "nowrap" }}>{r.prossima ? dataIt(r.prossima) : "—"}</td>
                       <td style={{ ...st.td, textAlign: "right", color: T.muted }}>{r.n}</td>
                       <td style={{ ...st.td, textAlign: "right", fontWeight: 600 }}>{eur(r.importo)}</td>
                     </tr>

@@ -465,12 +465,33 @@ export default function ProjectDetailPage() {
   // si apre in linea al posto dei task, ricordato per progetto nella sessione.
   const toolKey = `asm_pd_tool_${projectId}`;
   const [activeTool, setActiveTool] = useState(() => {
+    // link da notifica pratica (/progetti/:id?pratica=…): apre subito Pratiche
+    if (new URLSearchParams(location.search).has("pratica")) return "pratiche";
     try { return sessionStorage.getItem(`asm_pd_tool_${projectId}`) || TOOL_ATTIVITA; } catch { return TOOL_ATTIVITA; }
   });
   useEffect(() => {
     try { sessionStorage.setItem(toolKey, activeTool); } catch { /* ignore */ }
   }, [toolKey, activeTool]);
   const [toolSlot, setToolSlot] = useState(null);
+  // Arrivo dal "+" rapido del telefono (location.state.quick):
+  // "task" → Attività con il cursore sul primo "Nuovo task…", "report" → nuovo report di cantiere.
+  const [quickReq] = useState(() => (location.state?.quick === "task" || location.state?.quick === "report") ? { tipo: location.state.quick, n: location.state.n || Date.now() } : null);
+  const [quickReportN, setQuickReportN] = useState(0);
+  useEffect(() => {
+    if (!quickReq) return;
+    navigate(location.pathname, { replace: true, state: {} });
+    if (quickReq.tipo === "report") { setActiveTool("report"); setQuickReportN(quickReq.n); }
+    else setActiveTool(TOOL_ATTIVITA);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (quickReq?.tipo !== "task" || loading) return;
+    const t = setTimeout(() => {
+      const el = Object.values(inputRefs.current).find(Boolean);
+      if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus(); }
+    }, 200);
+    return () => clearTimeout(t);
+  }, [quickReq, loading]);
   // su mobile la barra scorre: porta in vista la pill attiva
   useEffect(() => {
     const bar = document.querySelector('.pd-tools');
@@ -1048,6 +1069,7 @@ export default function ProjectDetailPage() {
             studioId={studioId}
             canManage={permissions.canManageReportCantiere}
             openSignal={docOpenReq.type === "report" ? docOpenReq.n : 0}
+            newSignal={quickReportN}
           />
         )}
         <CommessePanel commesse={commesseProgetto} />

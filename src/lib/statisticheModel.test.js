@@ -40,6 +40,19 @@ describe("incassi previsti", () => {
   it("rate da fatturare: escluse quelle in proforma e delle commesse archiviate", () => {
     expect(r.totDaFatturare).toBe(4000); // r3 = 40% di 10000
   });
+  it("rate con data prevista: nel loro mese, se passata nel mese corrente", () => {
+    const rate2 = [
+      ...rate,
+      { id: "r6", commessa_id: "c2", importo_fisso: 500, pagato: false, data_prevista: "2027-02-10" },
+      { id: "r7", commessa_id: "c2", importo_fisso: 200, pagato: false, data_prevista: "2026-09-01" },
+    ];
+    const x = calcolaIncassiPrevisti({ commesse, rate: rate2, proforma, oggi });
+    expect(x.mesi[3].rate).toBe(500); // Feb 27
+    expect(x.mesi[0].rate).toBe(200); // in ritardo → Nov 26
+    expect(x.rateInRitardo).toBe(200);
+    expect(x.senzaDataRate).toBe(4000);
+    expect(x.daFatturare[0].commessaId).toBe("c2"); // in ritardo prima
+  });
 });
 
 describe("tempi incasso", () => {

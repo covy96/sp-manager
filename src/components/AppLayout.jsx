@@ -15,6 +15,7 @@ import { getUnreadNotifications, markAllRead, markOneRead, isMuted } from "../li
 import { refreshPush } from "../lib/webPush";
 import AsmSeal from "./AsmSeal";
 import MobileLayout from "./MobileLayout";
+import OfflineBanner from "./OfflineBanner";
 
 // divider: true = linea separatrice (non è una voce di menu)
 const ALL_MENU_ITEMS = [
@@ -360,6 +361,7 @@ export default function AppLayout({ session, children }) {
 
   return (
     <div style={{ display:'flex', height:'100vh', overflow:'hidden', background:T.bg, color:T.ink, fontFamily:"var(--font-ui)" }}>
+      <OfflineBanner />
 
       {/* ── SIDEBAR — glass scura ── */}
       <aside style={{

@@ -17,7 +17,7 @@ class ErrorBoundary extends Component {
     console.error("ErrorBoundary caught:", error, info);
     // Rete di sicurezza per i chunk incoerenti post-deploy: un solo reload
     // (stessa guardia di lazyWithRetry/vite:preloadError per evitare loop).
-    if (isChunkError(error) && !sessionStorage.getItem("chunk-reload")) {
+    if (isChunkError(error) && !offline() && !sessionStorage.getItem("chunk-reload")) {
       sessionStorage.setItem("chunk-reload", "1");
       window.location.reload();
       return;
@@ -25,6 +25,17 @@ class ErrorBoundary extends Component {
     Sentry.captureException(error, { extra: info });
   }
   render() {
+    const err = this.state.error;
+    if (err && (err.message === OFFLINE_CHUNK || (offline() && isChunkError(err)))) {
+      return (
+        <div style={{ padding: 40, fontFamily: "var(--font-ui)", textAlign: "center", color: "#475569" }}>
+          <div style={{ fontSize: 28, marginBottom: 8 }}>📶</div>
+          <strong>Questa pagina non è ancora salvata sul dispositivo.</strong><br />
+          Aprila una volta con la connessione e poi sarà disponibile anche senza campo.<br /><br />
+          <button onClick={() => this.setState({ error: null })} style={{ padding: "6px 14px", cursor: "pointer" }}>Riprova</button>
+        </div>
+      );
+    }
     if (this.state.error) {
       return (
         <div style={{ padding: 40, fontFamily: "monospace", color: "#dc2626" }}>
@@ -48,6 +59,8 @@ import AppLayout from "./components/AppLayout";
 // che non esistono più: il dynamic import fallisce ("Failed to fetch dynamically
 // imported module"). In quel caso forziamo UN solo reload per prendere il nuovo
 // index.html. La guardia in sessionStorage evita loop di ricaricamenti.
+const OFFLINE_CHUNK = "OFFLINE_CHUNK";
+const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 function lazyWithRetry(importFn) {
   return lazy(async () => {
     try {
@@ -55,6 +68,8 @@ function lazyWithRetry(importFn) {
       sessionStorage.removeItem("chunk-reload");
       return mod;
     } catch (err) {
+      // senza rete ricaricare non serve (e mostrerebbe la pagina d'errore del browser)
+      if (offline()) throw new Error(OFFLINE_CHUNK);
       if (!sessionStorage.getItem("chunk-reload")) {
         sessionStorage.setItem("chunk-reload", "1");
         window.location.reload();
@@ -68,7 +83,7 @@ if (typeof window !== "undefined") {
   // Evento ufficiale Vite: fallimento nel precaricare un modulo (chunk mancante)
   window.addEventListener("vite:preloadError", (e) => {
     e.preventDefault();
-    if (!sessionStorage.getItem("chunk-reload")) {
+    if (!offline() && !sessionStorage.getItem("chunk-reload")) {
       sessionStorage.setItem("chunk-reload", "1");
       window.location.reload();
     }

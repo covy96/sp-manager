@@ -15,6 +15,9 @@ import { useStudio } from "../hooks/useStudio";
 import SlidingTabs from "./SlidingTabs";
 import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { condividiFile, scaricaFile } from "../lib/condividiFile";
+import { salvaInCoda, leggiDaCoda, elencoCoda, ascoltaCoda, erroreDiRete, sincronizzaCoda } from "../lib/offlineOutbox";
+import BodyPortal from "./BodyPortal";
 
 // Registra i font Groteska globalmente (una volta sola)
 registerGroteskaFonts();
@@ -123,7 +126,7 @@ async function urlToBase64(url, { maxPx = 1200, quality = 0.78, format = "image/
 
 // ── PDF generator ─────────────────────────────────────────────────────────────
 // Usa lo snapshot salvato nel report se disponibile, altrimenti le impostazioni correnti
-async function generatePdf({ report, project, studio, fotos = [] }) {
+async function generatePdf({ report, project, studio, fotos = [], modo = "download" }) {
   const s = report.header_snapshot ? { ...studio, ...report.header_snapshot } : studio;
   const doc = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4" });
   const W = 210, ml = 20, mr = 20, cw = W - ml - mr;
@@ -457,8 +460,14 @@ async function generatePdf({ report, project, studio, fotos = [] }) {
   }
 
   const safeTitle = (report.titolo || "report").replace(/[^a-zA-Z0-9_\-\. ]/g,"").trim() || "report";
+  // modo "file": ritorna il PDF come File (per la condivisione dal telefono)
+  if (modo === "file") return new File([doc.output("blob")], `${safeTitle}.pdf`, { type: "application/pdf" });
   doc.save(`${safeTitle}.pdf`);
 }
+
+const IconaCondividi = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>
+);
 
 // ── MAIN COMPONENT ────────────────────────────────────────────────────────────
 const emptyForm = (address = "") => ({
@@ -470,7 +479,7 @@ const emptyForm = (address = "") => ({
   presenti: [],
 });
 
-export default function ReportCantierePanel({ projectId, studioId, canManage = false, openSignal }) {
+export default function ReportCantierePanel({ projectId, studioId, canManage = false, openSignal, newSignal }) {
   const isMobile = useIsMobile();
   const { T, isDark } = useTheme();
   const inputSt = inputCss(T);
@@ -500,6 +509,25 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   const [contacts, setContacts] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [menuReport, setMenuReport] = useState(null);
+  // Condividi PDF: id del report in preparazione + file pronto se Safari chiede un nuovo tocco
+  const [shareBusy, setShareBusy] = useState(null);
+  const [shareReady, setShareReady] = useState(null);
+  const [shareMsg, setShareMsg] = useState("");
+  const shareReport = async (r) => {
+    if (shareBusy) return;
+    setShareBusy(r.id); setShareMsg("");
+    try {
+      const { data:rf } = await supabase.from("report_cantiere_foto").select("*").eq("report_id",r.id).order("ordine",{ascending:true});
+      const file = await generatePdf({ report:r, project, studio, fotos:rf||[], modo:"file" });
+      const d = r.data_ora ? new Date(r.data_ora).toLocaleDateString("it-IT") : "";
+      const info = { title: r.titolo || "Report di cantiere", text: `Report di cantiere${project?.name ? ` · ${project.name}` : ""}${d ? ` · ${d}` : ""}` };
+      const esito = await condividiFile(file, info);
+      if (esito === "serve-tocco") setShareReady({ file, ...info });
+      else if (esito === "non-supportato") { scaricaFile(file); setShareMsg("Questo browser non permette di condividere: ho scaricato il PDF."); }
+    } catch (e) {
+      setShareMsg("Non sono riuscito a preparare il PDF: " + (e?.message || e));
+    } finally { setShareBusy(null); }
+  };
   const [previewReport, setPreviewReport] = useState(null); // report selezionato per anteprima
   const [previewFotos, setPreviewFotos]   = useState([]);
   const [form, setForm]           = useState(emptyForm());
@@ -568,10 +596,40 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   // Carica tutto quando si apre il modal
   useEffect(() => { if (open) load(); }, [open, load]);
 
+  // ── offline: report salvati sul telefono in attesa di connessione ──
+  const [coda, setCoda] = useState([]);
+  const isLocale = (id) => String(id || "").startsWith("local-");
+  const caricaCoda = useCallback(async () => {
+    const tutti = await elencoCoda();
+    setCoda(tutti.filter(x => x.tipo === "report" && x.projectId === projectId));
+  }, [projectId]);
+  useEffect(() => {
+    caricaCoda();
+    const stop = ascoltaCoda(caricaCoda);
+    const inviati = () => { caricaCoda(); if (open) load(); };
+    window.addEventListener("asm-outbox-inviati", inviati);
+    return () => { stop(); window.removeEventListener("asm-outbox-inviati", inviati); };
+  }, [caricaCoda, open, load]);
+  // foto in coda mostrate con URL locali
+  const fotoLocali = (el) => (el?.foto || []).map((b, i) => ({ id: `lf-${el.id}-${i}`, url: URL.createObjectURL(b), locale: true, idx: i }));
+
   const loadFotos = async (reportId) => {
+    if (isLocale(reportId)) { setFotos(fotoLocali(await leggiDaCoda(reportId))); return; }
     const { data } = await supabase.from("report_cantiere_foto")
       .select("*").eq("report_id", reportId).order("ordine", { ascending:true });
-    setFotos(data || []);
+    // foto scattate offline per un report già esistente, non ancora inviate
+    const inAttesa = coda.find(x => x.reportId === reportId);
+    setFotos([...(data || []), ...fotoLocali(inAttesa)]);
+  };
+
+  const openLocale = async (el) => {
+    const p = el.payload || {};
+    setForm({
+      nome_interno: p.nome_interno || "", titolo: p.titolo || "", luogo: p.luogo || "",
+      data_ora: p.data_ora, contenuto: p.contenuto, presenti: Array.isArray(p.presenti) ? p.presenti : [], _numero: p.numero,
+    });
+    setEditingId(el.id); setSaveError(""); setSaveOk(false); setViewTracked("form");
+    setFotos(fotoLocali(el));
   };
 
   // ── anteprima report ─────────────────────────────────────────────
@@ -584,6 +642,15 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   };
 
   // ── nuovo report ─────────────────────────────────────────────────
+  // "+ rapido" del telefono: apre direttamente il form del nuovo report
+  const newHandled = useRef(0);
+  useEffect(() => {
+    if (!newSignal || newHandled.current === newSignal || loading || !project || !canManage) return;
+    newHandled.current = newSignal;
+    setOpen(true); openNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newSignal, loading, project, canManage]);
+
   const openNew = () => {
     const nextNum = (reports[0]?.numero ?? 0) + 1;
     const base = emptyForm(project?.address || "");
@@ -664,12 +731,35 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
       }}),
     };
     let err, newId = editingId;
+    // Report ancora sul telefono: aggiorna solo la copia in coda
+    if (isLocale(editingId)) {
+      const el = await leggiDaCoda(editingId);
+      await salvaInCoda({ ...(el || {}), id: editingId, tipo: "report", studioId, projectId, payload: { ...(el?.payload || {}), ...payload, header_snapshot: el?.payload?.header_snapshot ?? payload.header_snapshot } });
+      setSaving(false);
+      setViewTracked("list"); setEditingId(null); setFotos([]); setSaveOk(false);
+      sincronizzaCoda();
+      return;
+    }
+    const salvaOffline = async () => {
+      const el = await salvaInCoda({ tipo: "report", studioId, projectId, reportId: editingId || null, payload, foto: [] });
+      setSaving(false);
+      if (!editingId) {
+        // resta nel form: si possono aggiungere le foto, partiranno col report
+        setEditingId(el.id); setFotos([]);
+        setSaveError(""); setSaveOk("offline");
+        setTimeout(() => setSaveOk(false), 6000);
+      } else {
+        setViewTracked("list"); setEditingId(null); setFotos([]); setSaveOk(false);
+      }
+    };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { await salvaOffline(); return; }
     if (editingId) {
       ({ error:err } = await supabase.from("report_cantiere").update(payload).eq("id",editingId));
     } else {
       const { data:ins, error:insErr } = await supabase.from("report_cantiere").insert(payload).select("id").single();
       err = insErr; newId = ins?.id;
     }
+    if (err && erroreDiRete(err)) { await salvaOffline(); return; }
     setSaving(false);
     if (err) { setSaveError(err.message); return; }
 
@@ -700,6 +790,21 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
     const files = Array.from(e.target.files || []);
     if (!files.length || !editingId) return;
     setUploadingFoto(true);
+    // Offline (o report ancora sul telefono): le foto restano in coda col report
+    if (isLocale(editingId) || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+      const blobs = [];
+      for (const file of files) blobs.push(await compressImage(file));
+      const idCoda = isLocale(editingId) ? editingId : (coda.find(x => x.reportId === editingId)?.id);
+      const el = idCoda ? await leggiDaCoda(idCoda) : null;
+      const nuovo = await salvaInCoda(el
+        ? { ...el, foto: [...(el.foto || []), ...blobs] }
+        : { tipo: "report", studioId, projectId, reportId: editingId, payload: null, foto: blobs, ordineBase: fotos.filter(f => !f.locale).length });
+      if (isLocale(editingId)) setFotos(fotoLocali(nuovo));
+      else setFotos(f => [...f.filter(x => !x.locale), ...fotoLocali(nuovo)]);
+      setUploadingFoto(false);
+      if (fotoInputRef.current) fotoInputRef.current.value = "";
+      return;
+    }
     for (const file of files) {
       // Comprimi prima dell'upload (max 1800px, ~300-500KB)
       const compressed = await compressImage(file);
@@ -719,6 +824,16 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   };
 
   const handleFotoDelete = async (foto) => {
+    if (foto.locale) {
+      const idCoda = isLocale(editingId) ? editingId : coda.find(x => x.reportId === editingId)?.id;
+      const el = idCoda && await leggiDaCoda(idCoda);
+      if (el) {
+        const nuovo = await salvaInCoda({ ...el, foto: (el.foto || []).filter((_, i) => i !== foto.idx) });
+        if (isLocale(editingId)) setFotos(fotoLocali(nuovo));
+        else setFotos(f => [...f.filter(x => !x.locale), ...fotoLocali(nuovo)]);
+      }
+      return;
+    }
     const { error: delErr } = await supabase.from("report_cantiere_foto").delete().eq("id", foto.id);
     if (delErr) { showToast("Errore eliminazione foto: " + delErr.message); return; }
     const path = foto.url.split("/report-foto/")[1]?.split("?")[0];
@@ -876,6 +991,28 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
           {/* ══════════════ LISTA REPORT ══════════════ */}
           {view === "list" && (
             <>
+              {coda.length > 0 && (
+                <div style={{ background:T.yellowLight, border:`0.5px solid ${T.yellow}`, borderRadius:16, overflow:'hidden', marginBottom:14 }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'10px 16px' }}>
+                    <div style={{ fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, color:T.ink }}>Da inviare · {coda.length}</div>
+                    <button onClick={()=>sincronizzaCoda()} style={{ border:`0.5px solid ${T.borderMd}`, background:'transparent', color:T.navy, borderRadius:99, padding:'5px 12px', fontFamily:"var(--font-ui)", fontSize:12, fontWeight:600, cursor:'pointer' }}>Invia ora</button>
+                  </div>
+                  {coda.map(el => {
+                    const titolo = el.payload?.titolo || el.payload?.nome_interno || reports.find(r => r.id === el.reportId)?.titolo || "Report";
+                    const nFoto = (el.foto || []).length;
+                    return (
+                      <button key={el.id} onClick={()=> isLocale(el.reportId) || !el.reportId ? openLocale(el) : openEdit(reports.find(r => r.id === el.reportId) || {})}
+                        style={{ display:'flex', alignItems:'center', gap:10, width:'100%', textAlign:'left', padding:'10px 16px', border:'none', borderTop:`0.5px solid ${T.border}`, background:'transparent', cursor:'pointer', fontFamily:"var(--font-ui)" }}>
+                        <span style={{ fontSize:15 }}>⏳</span>
+                        <span style={{ flex:1, minWidth:0 }}>
+                          <span style={{ display:'block', fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{titolo}</span>
+                          <span style={{ display:'block', fontSize:12, color:T.muted }}>{el.reportId && !isLocale(el.reportId) ? (el.payload ? "modifiche" : "foto aggiunte") : "nuovo report"}{nFoto ? ` · ${nFoto} foto` : ""} · in attesa di connessione</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {loading ? (
                 <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted, textAlign:'center', padding:'40px 0' }}>Caricamento...</div>
               ) : reports.length === 0 ? (
@@ -909,6 +1046,10 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                             generatePdf({report:r,project,studio,fotos:rf||[]});
                           }} style={{ ...icona, color:T.navy }}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                          </button>
+                          <button aria-label="Condividi PDF" title="Condividi (WhatsApp, Mail…)" onClick={()=>shareReport(r)} disabled={shareBusy===r.id}
+                            style={{ ...icona, color:T.navy, opacity: shareBusy===r.id ? 0.4 : 1 }}>
+                            {shareBusy===r.id ? <span className="asm-spin" style={{ width:14, height:14 }}/> : <IconaCondividi />}
                           </button>
                           {canManage && isMobile && (
                             <div style={{ position:'relative' }}>
@@ -1255,6 +1396,9 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                     const { data:rf } = await supabase.from("report_cantiere_foto").select("*").eq("report_id",previewReport.id).order("ordine",{ascending:true});
                     generatePdf({ report:previewReport, project, studio, fotos:rf||[] });
                   }}>↓ PDF</Btn>
+                  <Btn ghost onClick={()=>shareReport(previewReport)} disabled={shareBusy===previewReport.id}>
+                    <span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><IconaCondividi size={15}/>{shareBusy===previewReport.id ? "Preparo…" : "Condividi"}</span>
+                  </Btn>
                   {canManage && <Btn onClick={()=>{ openEdit(previewReport); }}>Modifica</Btn>}
                 </div>
               </div>
@@ -1432,7 +1576,9 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
 
               {saveOk && (
                 <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:12, padding:'10px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:'#16a34a' }}>
-                  ✓ Report salvato — ora puoi aggiungere le foto qui sotto
+                  {saveOk === "offline"
+                    ? "✓ Salvato sul telefono: niente campo, lo invio appena torna la connessione. Puoi aggiungere le foto qui sotto."
+                    : "✓ Report salvato — ora puoi aggiungere le foto qui sotto"}
                 </div>
               )}
               {saveError && (
@@ -1454,5 +1600,25 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
     </ToolModal>
   );
 
-  return <>{widget}{modal}</>;
+  // Foglio "PDF pronto": Safari vuole un tocco nuovo per aprire la condivisione
+  const sheetShare = (shareReady || shareMsg) && (
+    <BodyPortal>
+      <div onClick={()=>{ setShareReady(null); setShareMsg(""); }} style={{ position:'fixed', inset:0, zIndex:400, background:'rgba(0,0,0,0.25)', display:'flex', alignItems:'flex-end', justifyContent:'center', padding:16 }}>
+        <div onClick={e=>e.stopPropagation()} className="asm-menu" style={{ width:'100%', maxWidth:420, background:isDark?'#1c1c1e':'#ffffff', borderRadius:16, padding:16, boxShadow:T.shadowMd, display:'flex', flexDirection:'column', gap:12, marginBottom:'env(safe-area-inset-bottom)' }}>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize:15, fontWeight:600, color:T.ink }}>{shareReady ? "PDF pronto" : "Condivisione"}</div>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize:13, color:T.muted }}>{shareReady ? shareReady.file.name : shareMsg}</div>
+          <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+            <Btn ghost onClick={()=>{ setShareReady(null); setShareMsg(""); }}>{shareReady ? "Annulla" : "Chiudi"}</Btn>
+            {shareReady && <Btn onClick={async ()=>{
+              const r = shareReady; setShareReady(null);
+              const esito = await condividiFile(r.file, { title:r.title, text:r.text });
+              if (esito === "non-supportato" || esito === "serve-tocco") scaricaFile(r.file);
+            }}><span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><IconaCondividi size={15}/>Condividi</span></Btn>}
+          </div>
+        </div>
+      </div>
+    </BodyPortal>
+  );
+
+  return <>{widget}{modal}{sheetShare}</>;
 }

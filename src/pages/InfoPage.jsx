@@ -19,8 +19,8 @@ export default function InfoPage() {
   const { T, isDark } = useTheme();
   const { plan }  = usePlan();
 
-  const mono = { fontFamily: "var(--font-label)" };
-  const label = { ...mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted };
+  const mono = { fontFamily: "var(--font-ui)" };
+  const label = { ...mono, fontSize: 13, fontWeight: 600, color: T.muted };
   const card  = {
     background: T.surface,
     border: `1px solid ${T.border}`,
@@ -61,37 +61,37 @@ export default function InfoPage() {
         <div style={{ fontSize: 30, flexShrink: 0 }}>📘</div>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, marginBottom: 4 }}>Guida all'uso</div>
-          <div style={{ ...mono, fontSize: 10, color: T.muted, lineHeight: 1.5 }}>
+          <div style={{ ...mono, fontSize: 13, color: T.muted, lineHeight: 1.5 }}>
             Slide esplicative su come usare l'app e sfruttarla al massimo
           </div>
         </div>
-        <span style={{ ...mono, fontSize: 12, color: T.navy, fontWeight: 600, flexShrink: 0 }}>Apri →</span>
+        <span style={{ ...mono, fontSize: 14, color: T.navy, fontWeight: 600, flexShrink: 0 }}>Apri →</span>
       </button>
 
       {/* Prodotto */}
       <div style={{ ...card, marginBottom: 16 }}>
         <div style={{ ...label, marginBottom: 16 }}>Prodotto</div>
         <div style={row}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Nome</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Nome</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>SP Manager</span>
         </div>
         <div style={row}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Versione</span>
-          <span style={{ ...mono, fontSize: 11, color: T.ink }}>{APP_VERSION}</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Versione</span>
+          <span style={{ ...mono, fontSize: 14, color: T.ink }}>{APP_VERSION}</span>
         </div>
         <div style={row}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Piano attivo</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Piano attivo</span>
           <span style={{
-            ...mono, fontSize: 10,
+            ...mono, fontSize: 13, fontWeight: 600,
             color: plan?.id === 'pro' ? '#d97706' : plan?.id === 'studio' ? T.navy : T.muted,
             background: plan?.id === 'pro' ? 'rgba(217,119,6,0.1)' : plan?.id === 'studio' ? `${T.navy}18` : T.surface2,
-            padding: "2px 8px", borderRadius: 2, textTransform: "uppercase", letterSpacing: "0.08em",
+            padding: "2px 10px", borderRadius: 99,
           }}>
             {plan?.name || plan?.id || "Free"}
           </span>
         </div>
         <div style={rowLast}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Sviluppato da</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Sviluppato da</span>
           <span style={{ fontSize: 13, color: T.ink }}>ASM</span>
         </div>
       </div>
@@ -100,11 +100,11 @@ export default function InfoPage() {
       <div style={{ ...card, marginBottom: 16 }}>
         <div style={{ ...label, marginBottom: 16 }}>Azienda</div>
         <div style={row}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Ragione sociale</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Ragione sociale</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>Giacomo Coviello, arch. libero professionista</span>
         </div>
         <div style={rowLast}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Sede</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Sede</span>
           <span style={{ fontSize: 13, color: T.ink }}>Milano (MI), Italia</span>
         </div>
       </div>
@@ -113,13 +113,13 @@ export default function InfoPage() {
       <div style={{ ...card, marginBottom: 16 }}>
         <div style={{ ...label, marginBottom: 16 }}>Assistenza</div>
         <div style={row}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Email supporto</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Email supporto</span>
           <a href="mailto:info@asmstudio.it" style={{ fontSize: 13, color: T.navy, textDecoration: "none", fontWeight: 500 }}>
             info@asmstudio.it
           </a>
         </div>
         <div style={rowLast}>
-          <span style={{ ...mono, fontSize: 11, color: T.muted }}>Orari</span>
+          <span style={{ ...mono, fontSize: 14, color: T.muted }}>Orari</span>
           <span style={{ fontSize: 13, color: T.ink }}>Lun–Ven, 9:00–18:00</span>
         </div>
       </div>
@@ -129,7 +129,7 @@ export default function InfoPage() {
         <div style={{ ...label, marginBottom: 16 }}>Legale</div>
         {LINKS.map((l, i) => (
           <div key={l.path} style={i < LINKS.length - 1 ? row : rowLast}>
-            <span style={{ ...mono, fontSize: 11, color: T.muted }}>{l.label}</span>
+            <span style={{ ...mono, fontSize: 14, color: T.muted }}>{l.label}</span>
             <button
               onClick={() => navigate(l.path)}
               style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.navy, padding: 0, fontFamily: "var(--font-ui)", fontWeight: 500 }}
@@ -142,7 +142,7 @@ export default function InfoPage() {
 
       {/* Footer */}
       <div style={{ textAlign: "center", paddingBottom: 40 }}>
-        <div style={{ ...mono, fontSize: 10, color: T.muted, letterSpacing: "0.15em" }}>
+        <div style={{ ...mono, fontSize: 12, color: T.muted }}>
           © {new Date().getFullYear()} Giacomo Coviello, architetto libero professionista · Tutti i diritti riservati
         </div>
       </div>

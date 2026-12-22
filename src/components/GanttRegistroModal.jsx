@@ -112,14 +112,14 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
 
   const s = {
     input: { width: "100%", boxSizing: "border-box", background: T.inputBg, border: `1px solid ${T.inputBorder}`, color: T.inputText, borderRadius: T.radiusSm, padding: "9px 12px", fontFamily: "var(--font-ui)", fontSize: 13, outline: "none" },
-    label: { fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted, marginBottom: 4, display: "block" },
-    primary: { background: T.navy, border: "none", borderRadius: T.radiusSm, cursor: "pointer", color: "#fff", padding: "10px 18px", fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase" },
-    secondary: { background: "transparent", border: `1px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: "pointer", color: T.ink, padding: "10px 16px", fontFamily: "var(--font-label)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase" },
-    small: { background: "none", border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: "pointer", color: T.navy, padding: "5px 10px", fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" },
+    label: { fontFamily: "var(--font-ui)", fontSize: 13,  color: T.muted, marginBottom: 4, display: "block" },
+    primary: { background: T.navy, border: "none", borderRadius: 99, fontWeight: 600, cursor: "pointer", color: "#fff", padding: "10px 18px", fontFamily: "var(--font-ui)", fontSize: 13 },
+    secondary: { background: "transparent", border: `1px solid ${T.borderMd}`, borderRadius: 99, fontWeight: 600, cursor: "pointer", color: T.ink, padding: "10px 16px", fontFamily: "var(--font-ui)", fontSize: 13 },
+    small: { background: "none", border: `0.5px solid ${T.borderMd}`, borderRadius: T.radiusSm, cursor: "pointer", color: T.navy, padding: "5px 10px", fontFamily: "var(--font-ui)", fontSize: 13,  whiteSpace: "nowrap" },
     row: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderBottom: `0.5px solid ${T.border}` },
     list: { background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, overflow: "hidden" },
-    meta: { fontFamily: "var(--font-label)", fontSize: 10, color: T.muted },
-    empty: { fontFamily: "var(--font-label)", fontSize: 11, color: T.muted, textAlign: "center", padding: "24px 12px" },
+    meta: { fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted },
+    empty: { fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted, textAlign: "center", padding: "24px 12px" },
   };
 
   const voceText = (descrizione, operatore, durata) => (
@@ -194,7 +194,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
             <label style={s.label}>Inizio</label>
             <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ ...s.input, width: 150, padding: "7px 10px" }} />
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-label)", fontSize: 11, color: T.ink, cursor: "pointer", paddingBottom: 8 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink, cursor: "pointer", paddingBottom: 8 }}>
             <Toggle size="sm" checked={inSequenza} onChange={v => setInSequenza(v)} />
             Una dopo l'altra
           </label>
@@ -224,7 +224,7 @@ export default function GanttRegistroModal({ studioId, registro, registroError, 
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, padding: "20px 20px 12px" }}>
             <div>
               <div style={{ fontFamily: "var(--font-ui)", fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em", color: T.ink }}>Registro voci</div>
-              <div style={{ fontFamily: "var(--font-label)", fontSize: 10, letterSpacing: "0.08em", color: T.muted, marginTop: 4 }}>Lavorazioni salvate, riutilizzabili in tutti i Gantt</div>
+              <div style={{ fontFamily: "var(--font-ui)", fontSize: 13,  color: T.muted, marginTop: 4 }}>Lavorazioni salvate, riutilizzabili in tutti i Gantt</div>
             </div>
             <button onClick={onClose} aria-label="Chiudi" style={{ background: T.navyLight, border: "none", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", color: T.navy, fontSize: 16, lineHeight: 1, flexShrink: 0 }}>×</button>
           </div>

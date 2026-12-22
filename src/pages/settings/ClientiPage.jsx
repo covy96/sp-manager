@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ClientiLista from "../../components/ClientiLista";
 import ProgressLabel from "../../components/ProgressLabel";
 import { useNavigate } from "react-router-dom";
 import { usePageTitleOnMount } from "../../hooks/usePageTitle";
@@ -174,109 +175,8 @@ export default function ClientiPage() {
           Nessun cliente trovato per "{searchQuery}"
         </div>
       ) : (
-        <div style={{display:'grid',gridTemplateColumns: isMobile ? '1fr' : 'repeat(2,1fr)',gap:8}}>
-          {filtered.map(c => {
-            const isOpen = expandedId===c.id;
-            const projs  = getProjects(c);
-            const comms  = getCommesse(c);
-            const totale = comms.reduce((s,com)=>s+(Number(com.importo_offerta_base)||0),0);
-
-            return (
-              <div key={c.id} style={{background:T.surface,border:`0.5px solid ${isOpen?T.navy:T.border}`,transition:'border-color 0.1s',minWidth:0,overflow:'hidden'}}>
-
-                {/* Riga cliente */}
-                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 16px'}}>
-                  <button onClick={()=>setExpandedId(isOpen?null:c.id)}
-                    style={{display:'flex',alignItems:'center',gap:12,flex:1,minWidth:0,background:'none',border:'none',cursor:'pointer',textAlign:'left'}}>
-                    {/* Avatar */}
-                    <div style={{width:36,height:36,borderRadius:'50%',flexShrink:0,background:isOpen?T.navy:T.bg,display:'flex',alignItems:'center',justifyContent:'center',transition:'background 0.1s'}}>
-                      <span style={{fontSize:14}}>{c.company?'🏢':'👤'}</span>
-                    </div>
-                    {/* Testo */}
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:13,fontWeight:600,color:T.ink,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
-                        {c.full_name}
-                      </div>
-                      <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:4,display:'flex',gap:10,flexWrap:'wrap'}}>
-                        {c.company && <span>{c.company}</span>}
-                        <span>{projs.length} {projs.length===1?'progetto':'progetti'}</span>
-                        <span>{comms.length} {comms.length===1?'commessa':'commesse'}</span>
-                        {totale>0 && <span style={{color:T.navy,fontWeight:500}}>{currency(totale)}</span>}
-                      </div>
-                    </div>
-                    <span style={{fontSize:10,color:T.muted,marginLeft:8,flexShrink:0}}>{isOpen?'▲':'▼'}</span>
-                  </button>
-
-                  {/* Elimina */}
-                  <button onClick={()=>handleDelete(c.id)}
-                    style={{background:'none',border:`0.5px solid ${T.red}`, borderRadius: T.radiusSm,padding:'4px 10px',cursor:'pointer',fontFamily:"var(--font-ui)",fontSize: 12,color:T.red,marginLeft:12,flexShrink:0}}>
-                    Elimina
-                  </button>
-                </div>
-
-                {/* Pannello espanso */}
-                {isOpen && (
-                  <div style={{borderTop:`0.5px solid ${T.border}`,padding:'16px 16px',background:T.bg}}>
-                    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
-
-                      {/* Progetti */}
-                      <div>
-                        <div style={{fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,marginBottom:8}}>
-                          Progetti ({projs.length})
-                        </div>
-                        {projs.length===0 ? (
-                          <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>Nessun progetto</div>
-                        ) : (
-                          <div style={{display:'flex',flexDirection:'column',gap:4}}>
-                            {projs.map(p=>(
-                              <button key={p.id} onClick={()=>navigate(`/progetti/${p.id}`)}
-                                style={{display:'block',width:'100%',padding:'8px 12px',background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, cursor:'pointer',textAlign:'left',transition:'border-color 0.1s'}}
-                                onMouseEnter={e=>e.currentTarget.style.borderColor=T.navy}
-                                onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}
-                              >
-                                <div style={{fontSize:12,fontWeight:600,color:T.ink}}>{p.name}</div>
-                                <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:2,  }}>{p.status||"—"}</div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Commesse */}
-                      <div>
-                        <div style={{fontFamily:"var(--font-ui)",fontSize: 12, color:T.muted,marginBottom:8}}>
-                          Commesse ({comms.length})
-                        </div>
-                        {comms.length===0 ? (
-                          <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted}}>Nessuna commessa</div>
-                        ) : (
-                          <div style={{display:'flex',flexDirection:'column',gap:4}}>
-                            {comms.map(com=>(
-                              <button key={com.id} onClick={()=>navigate(`/commesse/${com.id}`)}
-                                style={{display:'block',width:'100%',padding:'8px 12px',background:T.surface,border:`1px solid ${T.border}`,borderRadius: T.radius, backdropFilter: T.blurSm, WebkitBackdropFilter: T.blurSm, boxShadow: T.shadow, cursor:'pointer',textAlign:'left',transition:'border-color 0.1s'}}
-                                onMouseEnter={e=>e.currentTarget.style.borderColor=T.navy}
-                                onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}
-                              >
-                                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:8}}>
-                                  <div style={{fontSize:12,fontWeight:600,color:T.ink,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{com.nome_commessa}</div>
-                                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.navy,flexShrink:0,fontWeight:500}}>{currency(com.importo_offerta_base)}</div>
-                                </div>
-                                {com.numero_offerta && (
-                                  <div style={{fontFamily:"var(--font-ui)",fontSize: 12,color:T.muted,marginTop:2}}>{com.numero_offerta}</div>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <ClientiLista clienti={filtered} getProjects={getProjects} getCommesse={getCommesse}
+          expandedId={expandedId} setExpandedId={setExpandedId} onDelete={handleDelete} navigate={navigate} isMobile={isMobile} />
       )}
 
       {/* Modal aggiungi cliente */}
