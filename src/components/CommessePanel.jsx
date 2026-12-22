@@ -1,22 +1,32 @@
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProjectTool, ToolModal, ToolPill } from "./ProjectTools";
 import { useTheme } from '../contexts/ThemeContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscKey } from '../hooks/useEscKey';
 
+// La pagina commessa completa, mostrata qui dentro il progetto (costi, rate, proforma…)
+const CommessaDetailPage = lazy(() => import('../pages/CommessaDetailPage'));
+
 function currency(v) {
   return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(Number(v)||0);
 }
 
-export default function CommessePanel({ commesse = [] }) {
+export default function CommessePanel({ commesse = [], onChanged, onNuovaPratica }) {
   const { T } = useTheme();
   const navigate = useNavigate();
   const tool = useProjectTool("commesse");
   const { open: modalOpen, setOpen: setModalOpen } = tool;
   useBodyScrollLock(tool.modal);
   useEscKey(() => setModalOpen(false), tool.modal);
+  // Commessa aperta dentro il progetto. Con una sola commessa attiva si apre subito.
+  const [scelta, setScelta] = useState(null);
 
   if (commesse.length === 0) return null;
+
+  const unica = commesse.length === 1 ? commesse[0] : null;
+  const apertaId = tool.inline ? (scelta ?? unica?.id ?? null) : null;
+  const aperta = apertaId ? commesse.find(c => c.id === apertaId) : null;
 
   const incOf        = (c) => Number(c._incassato ?? c.importo_incassato ?? 0);
   const totale       = commesse.reduce((s,c)=>s+Number(c.importo_offerta_base||0),0);
@@ -42,6 +52,15 @@ export default function CommessePanel({ commesse = [] }) {
         )}
       </button>
       )}
+      {aperta ? (
+      <ToolModal tool={tool} inlineStyle={{ background:'transparent', border:'none', boxShadow:'none', padding:0, borderRadius:0 }}>
+        <Suspense fallback={<div style={{ padding:24, fontFamily:"var(--font-ui)", fontSize:13, color:T.muted }}>Caricamento commessa...</div>}>
+          <CommessaDetailPage key={aperta.id} embedded commessaId={aperta.id}
+            onBack={commesse.length > 1 ? () => setScelta(null) : undefined}
+            onChanged={onChanged} onNuovaPratica={onNuovaPratica} />
+        </Suspense>
+      </ToolModal>
+      ) : (
       <ToolModal tool={tool}
           overlayStyle={{ position:'fixed', inset:0, zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.5)', padding:16 }}
           cardStyle={{ width:'100%', maxWidth:560, background:T.glassBg, backdropFilter:T.blur, WebkitBackdropFilter:T.blur, border:`1px solid ${T.glassBorder}`, borderRadius:T.radiusLg, padding:24, maxHeight:'85vh', overflowY:'auto' }}>
@@ -61,7 +80,7 @@ export default function CommessePanel({ commesse = [] }) {
                 const perc = val > 0 ? (inc/val)*100 : 0;
                 return (
                   <button key={c.id}
-                    onClick={()=>{ setModalOpen(false); navigate(`/commesse/${c.id}`); }}
+                    onClick={()=>{ if (tool.inline) { setScelta(c.id); return; } setModalOpen(false); navigate(`/commesse/${c.id}`); }}
                     style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 16px', background:T.surface2, border:`0.5px solid ${T.border}`, cursor:'pointer', textAlign:'left', width:'100%' }}
                     onMouseEnter={e=>e.currentTarget.style.borderColor=T.navy}
                     onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}
@@ -91,6 +110,7 @@ export default function CommessePanel({ commesse = [] }) {
               </button>
             </div>}
       </ToolModal>
+      )}
     </>
   );
 }

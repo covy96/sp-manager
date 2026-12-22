@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormRow, FormGroup, inputPiatto } from "../components/FormRows";
 import Toggle from "../components/Toggle";
 import ProgressLabel from "../components/ProgressLabel";
@@ -393,6 +393,7 @@ export default function ProjectDetailPage() {
   // Apertura di un documento dal Centro documenti: offerte via rotta, gli altri
   // aprendo il pannello corrispondente (openSignal come nonce).
   const [docOpenReq, setDocOpenReq] = useState({ type: null, n: 0 });
+  const [nuovaPraticaN, setNuovaPraticaN] = useState(0);
   const openDoc = (type, docId) => {
     if (type === "offerte") { navigate(`/offerte/${docId}`, { state: { openDoc: true } }); return; }
     setDocOpenReq({ type, n: Date.now() });
@@ -503,6 +504,27 @@ export default function ProjectDetailPage() {
     else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: right - bar.clientWidth, behavior: 'smooth' });
   }, [activeTool]);
 
+  // Commesse del progetto + incassato live (riusato anche dopo modifiche fatte dalla commessa aperta qui dentro)
+  const ricaricaCommesse = useCallback(async () => {
+    if (!projectId || !studioId) return;
+    const { data: commProg } = await supabase.from('commesse').select('id,nome_commessa,cliente,importo_offerta_base,importo_totale,importo_incassato,stato_pagamento,archived').eq('project_id', projectId).eq('studio', studioId).order('created_at', { ascending: false });
+    // Incassato live dalle RATE PAGATE (il campo importo_incassato può essere disallineato)
+    const commIds = (commProg ?? []).map(c => c.id);
+    let rateMap = {};
+    if (commIds.length) {
+      const { data: rate } = await supabase
+        .from('suddivisione_pagamenti')
+        .select('commessa_id,pagato,importo_fisso,percentuale')
+        .in('commessa_id', commIds)
+        .is('deleted_at', null);
+      (rate ?? []).filter(r => r.pagato).forEach(r => {
+        const base = Number((commProg ?? []).find(c => c.id === r.commessa_id)?.importo_offerta_base || 0);
+        rateMap[r.commessa_id] = (rateMap[r.commessa_id] || 0) + (Number(r.importo_fisso) || (base * (Number(r.percentuale) || 0) / 100));
+      });
+    }
+    setCommesseProgetto((commProg ?? []).map(c => ({ ...c, _incassato: rateMap[c.id] || 0 })));
+  }, [projectId, studioId]);
+
   useEffect(() => {
     if (!projectId || projectId === "null" || projectId === "undefined") { navigate("/progetti"); return; }
     if (!studioId) return;
@@ -525,22 +547,7 @@ export default function ProjectDetailPage() {
       setServiceTemplates(sR.data ?? []);
       setGlobalContacts(gcR.data ?? []);
       setCompletedCategories(pR.data?.completed_categories ?? {});
-      const { data: commProg } = await supabase.from('commesse').select('id,nome_commessa,cliente,importo_offerta_base,importo_totale,importo_incassato,stato_pagamento,archived').eq('project_id', projectId).eq('studio', studioId).order('created_at', { ascending: false });
-      // Incassato live dalle RATE PAGATE (il campo importo_incassato può essere disallineato)
-      const commIds = (commProg ?? []).map(c => c.id);
-      let rateMap = {};
-      if (commIds.length) {
-        const { data: rate } = await supabase
-          .from('suddivisione_pagamenti')
-          .select('commessa_id,pagato,importo_fisso,percentuale')
-          .in('commessa_id', commIds)
-          .is('deleted_at', null);
-        (rate ?? []).filter(r => r.pagato).forEach(r => {
-          const base = Number((commProg ?? []).find(c => c.id === r.commessa_id)?.importo_offerta_base || 0);
-          rateMap[r.commessa_id] = (rateMap[r.commessa_id] || 0) + (Number(r.importo_fisso) || (base * (Number(r.percentuale) || 0) / 100));
-        });
-      }
-      setCommesseProgetto((commProg ?? []).map(c => ({ ...c, _incassato: rateMap[c.id] || 0 })));
+      await ricaricaCommesse();
       const { data: allComm } = await supabase.from('commesse').select('id,nome_commessa,numero_offerta').eq('studio', studioId).eq('archived', false).order('created_at', { ascending: false });
       setCommesseList(allComm ?? []);
       const { data: tsRows } = await supabase.from('timesheet').select('hours').eq('project_id', projectId).is('deleted_at', null);
@@ -1060,7 +1067,7 @@ export default function ProjectDetailPage() {
         pillStyle={{ background: isDark ? '#636366' : '#ffffff', borderRadius: 7, boxShadow: isDark ? '0 3px 8px rgba(0,0,0,0.25), 0 1px 1px rgba(0,0,0,0.2)' : '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(0,0,0,0.04)' }}>
         <button type="button" role="tab" data-glide-active={activeTool === TOOL_ATTIVITA ? "true" : "false"} aria-pressed={activeTool === TOOL_ATTIVITA}
           onClick={() => setActiveTool(TOOL_ATTIVITA)}>Attività</button>
-        <PraticaEdiliziaPanel projectId={id} studioId={studioId} commesse={commesseProgetto.filter(c => !c.archived)} autoOpenForm={autoOpenPratica} openSignal={docOpenReq.type === "pratiche" ? docOpenReq.n : 0} />
+        <PraticaEdiliziaPanel projectId={id} studioId={studioId} commesse={commesseProgetto.filter(c => !c.archived)} autoOpenForm={autoOpenPratica} openSignal={docOpenReq.type === "pratiche" ? docOpenReq.n : 0} newSignal={nuovaPraticaN} />
         <DocumentiPanel projectId={id} studioId={studioId} project={project} commesse={commesseProgetto} onOpen={openDoc} />
         <CapitolatoPanel projectId={id} studioId={studioId} project={project} openSignal={docOpenReq.type === "capitolati" ? docOpenReq.n : 0} />
         {isPro && permissions.canViewReportCantiere && (
@@ -1072,7 +1079,7 @@ export default function ProjectDetailPage() {
             newSignal={quickReportN}
           />
         )}
-        <CommessePanel commesse={commesseProgetto} />
+        <CommessePanel commesse={commesseProgetto} onChanged={ricaricaCommesse} onNuovaPratica={() => setNuovaPraticaN(n => n + 1)} />
         {isPro && <CapexPanel projectId={id} studioId={studioId} projectName={project?.name} />}
         <AnagraficaPanel projectId={id} studioId={studioId} />
         <OrePanel projectId={id} studioId={studioId} projectName={project?.name} />
