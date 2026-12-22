@@ -16,6 +16,7 @@ import SlidingTabs from "./SlidingTabs";
 import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { condividiFile, scaricaFile } from "../lib/condividiFile";
+import { salvaInCoda, leggiDaCoda, elencoCoda, ascoltaCoda, erroreDiRete, sincronizzaCoda } from "../lib/offlineOutbox";
 import BodyPortal from "./BodyPortal";
 
 // Registra i font Groteska globalmente (una volta sola)
@@ -595,10 +596,40 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   // Carica tutto quando si apre il modal
   useEffect(() => { if (open) load(); }, [open, load]);
 
+  // ── offline: report salvati sul telefono in attesa di connessione ──
+  const [coda, setCoda] = useState([]);
+  const isLocale = (id) => String(id || "").startsWith("local-");
+  const caricaCoda = useCallback(async () => {
+    const tutti = await elencoCoda();
+    setCoda(tutti.filter(x => x.tipo === "report" && x.projectId === projectId));
+  }, [projectId]);
+  useEffect(() => {
+    caricaCoda();
+    const stop = ascoltaCoda(caricaCoda);
+    const inviati = () => { caricaCoda(); if (open) load(); };
+    window.addEventListener("asm-outbox-inviati", inviati);
+    return () => { stop(); window.removeEventListener("asm-outbox-inviati", inviati); };
+  }, [caricaCoda, open, load]);
+  // foto in coda mostrate con URL locali
+  const fotoLocali = (el) => (el?.foto || []).map((b, i) => ({ id: `lf-${el.id}-${i}`, url: URL.createObjectURL(b), locale: true, idx: i }));
+
   const loadFotos = async (reportId) => {
+    if (isLocale(reportId)) { setFotos(fotoLocali(await leggiDaCoda(reportId))); return; }
     const { data } = await supabase.from("report_cantiere_foto")
       .select("*").eq("report_id", reportId).order("ordine", { ascending:true });
-    setFotos(data || []);
+    // foto scattate offline per un report già esistente, non ancora inviate
+    const inAttesa = coda.find(x => x.reportId === reportId);
+    setFotos([...(data || []), ...fotoLocali(inAttesa)]);
+  };
+
+  const openLocale = async (el) => {
+    const p = el.payload || {};
+    setForm({
+      nome_interno: p.nome_interno || "", titolo: p.titolo || "", luogo: p.luogo || "",
+      data_ora: p.data_ora, contenuto: p.contenuto, presenti: Array.isArray(p.presenti) ? p.presenti : [], _numero: p.numero,
+    });
+    setEditingId(el.id); setSaveError(""); setSaveOk(false); setViewTracked("form");
+    setFotos(fotoLocali(el));
   };
 
   // ── anteprima report ─────────────────────────────────────────────
@@ -700,12 +731,35 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
       }}),
     };
     let err, newId = editingId;
+    // Report ancora sul telefono: aggiorna solo la copia in coda
+    if (isLocale(editingId)) {
+      const el = await leggiDaCoda(editingId);
+      await salvaInCoda({ ...(el || {}), id: editingId, tipo: "report", studioId, projectId, payload: { ...(el?.payload || {}), ...payload, header_snapshot: el?.payload?.header_snapshot ?? payload.header_snapshot } });
+      setSaving(false);
+      setViewTracked("list"); setEditingId(null); setFotos([]); setSaveOk(false);
+      sincronizzaCoda();
+      return;
+    }
+    const salvaOffline = async () => {
+      const el = await salvaInCoda({ tipo: "report", studioId, projectId, reportId: editingId || null, payload, foto: [] });
+      setSaving(false);
+      if (!editingId) {
+        // resta nel form: si possono aggiungere le foto, partiranno col report
+        setEditingId(el.id); setFotos([]);
+        setSaveError(""); setSaveOk("offline");
+        setTimeout(() => setSaveOk(false), 6000);
+      } else {
+        setViewTracked("list"); setEditingId(null); setFotos([]); setSaveOk(false);
+      }
+    };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { await salvaOffline(); return; }
     if (editingId) {
       ({ error:err } = await supabase.from("report_cantiere").update(payload).eq("id",editingId));
     } else {
       const { data:ins, error:insErr } = await supabase.from("report_cantiere").insert(payload).select("id").single();
       err = insErr; newId = ins?.id;
     }
+    if (err && erroreDiRete(err)) { await salvaOffline(); return; }
     setSaving(false);
     if (err) { setSaveError(err.message); return; }
 
@@ -736,6 +790,21 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
     const files = Array.from(e.target.files || []);
     if (!files.length || !editingId) return;
     setUploadingFoto(true);
+    // Offline (o report ancora sul telefono): le foto restano in coda col report
+    if (isLocale(editingId) || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+      const blobs = [];
+      for (const file of files) blobs.push(await compressImage(file));
+      const idCoda = isLocale(editingId) ? editingId : (coda.find(x => x.reportId === editingId)?.id);
+      const el = idCoda ? await leggiDaCoda(idCoda) : null;
+      const nuovo = await salvaInCoda(el
+        ? { ...el, foto: [...(el.foto || []), ...blobs] }
+        : { tipo: "report", studioId, projectId, reportId: editingId, payload: null, foto: blobs, ordineBase: fotos.filter(f => !f.locale).length });
+      if (isLocale(editingId)) setFotos(fotoLocali(nuovo));
+      else setFotos(f => [...f.filter(x => !x.locale), ...fotoLocali(nuovo)]);
+      setUploadingFoto(false);
+      if (fotoInputRef.current) fotoInputRef.current.value = "";
+      return;
+    }
     for (const file of files) {
       // Comprimi prima dell'upload (max 1800px, ~300-500KB)
       const compressed = await compressImage(file);
@@ -755,6 +824,16 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   };
 
   const handleFotoDelete = async (foto) => {
+    if (foto.locale) {
+      const idCoda = isLocale(editingId) ? editingId : coda.find(x => x.reportId === editingId)?.id;
+      const el = idCoda && await leggiDaCoda(idCoda);
+      if (el) {
+        const nuovo = await salvaInCoda({ ...el, foto: (el.foto || []).filter((_, i) => i !== foto.idx) });
+        if (isLocale(editingId)) setFotos(fotoLocali(nuovo));
+        else setFotos(f => [...f.filter(x => !x.locale), ...fotoLocali(nuovo)]);
+      }
+      return;
+    }
     const { error: delErr } = await supabase.from("report_cantiere_foto").delete().eq("id", foto.id);
     if (delErr) { showToast("Errore eliminazione foto: " + delErr.message); return; }
     const path = foto.url.split("/report-foto/")[1]?.split("?")[0];
@@ -912,6 +991,28 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
           {/* ══════════════ LISTA REPORT ══════════════ */}
           {view === "list" && (
             <>
+              {coda.length > 0 && (
+                <div style={{ background:T.yellowLight, border:`0.5px solid ${T.yellow}`, borderRadius:16, overflow:'hidden', marginBottom:14 }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'10px 16px' }}>
+                    <div style={{ fontFamily:"var(--font-ui)", fontSize:13, fontWeight:600, color:T.ink }}>Da inviare · {coda.length}</div>
+                    <button onClick={()=>sincronizzaCoda()} style={{ border:`0.5px solid ${T.borderMd}`, background:'transparent', color:T.navy, borderRadius:99, padding:'5px 12px', fontFamily:"var(--font-ui)", fontSize:12, fontWeight:600, cursor:'pointer' }}>Invia ora</button>
+                  </div>
+                  {coda.map(el => {
+                    const titolo = el.payload?.titolo || el.payload?.nome_interno || reports.find(r => r.id === el.reportId)?.titolo || "Report";
+                    const nFoto = (el.foto || []).length;
+                    return (
+                      <button key={el.id} onClick={()=> isLocale(el.reportId) || !el.reportId ? openLocale(el) : openEdit(reports.find(r => r.id === el.reportId) || {})}
+                        style={{ display:'flex', alignItems:'center', gap:10, width:'100%', textAlign:'left', padding:'10px 16px', border:'none', borderTop:`0.5px solid ${T.border}`, background:'transparent', cursor:'pointer', fontFamily:"var(--font-ui)" }}>
+                        <span style={{ fontSize:15 }}>⏳</span>
+                        <span style={{ flex:1, minWidth:0 }}>
+                          <span style={{ display:'block', fontSize:14, fontWeight:600, color:T.ink, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{titolo}</span>
+                          <span style={{ display:'block', fontSize:12, color:T.muted }}>{el.reportId && !isLocale(el.reportId) ? (el.payload ? "modifiche" : "foto aggiunte") : "nuovo report"}{nFoto ? ` · ${nFoto} foto` : ""} · in attesa di connessione</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {loading ? (
                 <div style={{ fontFamily:"var(--font-ui)", fontSize: 13, color:T.muted, textAlign:'center', padding:'40px 0' }}>Caricamento...</div>
               ) : reports.length === 0 ? (
@@ -1475,7 +1576,9 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
 
               {saveOk && (
                 <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:12, padding:'10px 16px', fontFamily:"var(--font-ui)", fontSize: 13, color:'#16a34a' }}>
-                  ✓ Report salvato — ora puoi aggiungere le foto qui sotto
+                  {saveOk === "offline"
+                    ? "✓ Salvato sul telefono: niente campo, lo invio appena torna la connessione. Puoi aggiungere le foto qui sotto."
+                    : "✓ Report salvato — ora puoi aggiungere le foto qui sotto"}
                 </div>
               )}
               {saveError && (

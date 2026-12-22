@@ -9,6 +9,7 @@ import SlidingTabs from "../components/SlidingTabs";
 import { useToast } from "../contexts/ToastContext";
 import { conferma } from "../lib/conferma";
 import { useLocation } from "react-router-dom";
+import { salvaInCoda, erroreDiRete } from "../lib/offlineOutbox";
 
 function getTodayDate() { return new Date().toISOString().slice(0, 10); }
 function formatDateDisplay(dateStr) {
@@ -402,6 +403,12 @@ export default function TimesheetPage() {
   }, [studioId]);
 
   useEffect(() => { if (studioId && currentMember?.id) loadEntries(selectedDate); }, [selectedDate, studioId, currentMember?.id]);
+  // ore salvate offline appena inviate: ricarica il giorno
+  useEffect(() => {
+    const h = () => { if (studioId && currentMember?.id) loadEntries(selectedDate); };
+    window.addEventListener("asm-outbox-inviati", h);
+    return () => window.removeEventListener("asm-outbox-inviati", h);
+  });
 
   // Ore della settimana del giorno scelto, per la striscia dei giorni
   const lunediSel = getMonday(selectedDate);
@@ -442,8 +449,25 @@ export default function TimesheetPage() {
     if (!hours || hours <= 0) { setError("Inserisci un numero di ore valido"); return; }
     setAdding(true); setError("");
 
+    const nuovaRiga = {
+      project_id: selectedProject.id, project_name: selectedProject.name,
+      date: selectedDate, hours, notes: notes.trim() || null,
+      team_member: currentMember?.id,
+      user_name: currentMember?.user_name || currentMember?.user_email || "Utente",
+      studio: studioId,
+    };
+    // Senza campo: le ore restano sul telefono e partono da sole appena torna la rete
+    const salvaOffline = async () => {
+      const el = await salvaInCoda({ tipo: "insert", table: "timesheet", row: nuovaRiga, studioId });
+      setEntries(p => [{ ...nuovaRiga, id: el.id, _offline: true }, ...p]);
+      setSelectedProject(null); setProjectSearch(""); setHours(1); setNotes("");
+      showToast("Niente connessione: ore salvate sul telefono, le invio appena torna la rete", "success");
+      setAdding(false);
+    };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { await salvaOffline(); return; }
+
     // Se esiste già una voce per lo stesso progetto in questa data, somma le ore
-    const existing = entries.find(en => en.project_id === selectedProject.id && en.date === selectedDate);
+    const existing = entries.find(en => en.project_id === selectedProject.id && en.date === selectedDate && !en._offline);
     if (existing) {
       const newHours = (Number(existing.hours) || 0) + Number(hours);
       const mergedNotes = [existing.notes, notes.trim()].filter(Boolean).join(" — ") || null;
@@ -451,16 +475,12 @@ export default function TimesheetPage() {
         .update({ hours: newHours, notes: mergedNotes })
         .eq("id", existing.id)
         .select("*").single();
+      if (uErr && erroreDiRete(uErr)) { await salvaOffline(); return; }
       if (uErr) { setError(uErr.message); }
       else { setEntries(p => p.map(en => en.id === data.id ? data : en)); setSelectedProject(null); setProjectSearch(""); setHours(1); setNotes(""); setTeamRefreshKey(k => k + 1); }
     } else {
-      const { data, error: iErr } = await supabase.from("timesheet").insert({
-        project_id: selectedProject.id, project_name: selectedProject.name,
-        date: selectedDate, hours, notes: notes.trim() || null,
-        team_member: currentMember?.id,
-        user_name: currentMember?.user_name || currentMember?.user_email || "Utente",
-        studio: studioId,
-      }).select("*").single();
+      const { data, error: iErr } = await supabase.from("timesheet").insert(nuovaRiga).select("*").single();
+      if (iErr && erroreDiRete(iErr)) { await salvaOffline(); return; }
       if (iErr) { setError(iErr.message); }
       else { setEntries(p => [data, ...p]); setSelectedProject(null); setProjectSearch(""); setHours(1); setNotes(""); setTeamRefreshKey(k => k + 1); }
     }
@@ -634,12 +654,12 @@ export default function TimesheetPage() {
           ) : entries.length > 0 && (
             <div style={{ margin: '0 -8px' }}>
               {entries.map((en, i) => (
-                <button key={en.id} className="glass-row" onClick={() => { setEditingEntry(en); setEditHours(en.hours); setEditNotes(en.notes || ""); }}
+                <button key={en.id} className="glass-row" onClick={() => { if (en._offline) return; setEditingEntry(en); setEditHours(en.hours); setEditNotes(en.notes || ""); }}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 8px', background: 'none', border: 'none', borderTop: i ? `0.5px solid ${T.border}` : 'none', borderRadius: 10, cursor: 'pointer', textAlign: 'left', width: '100%', fontFamily: 'var(--font-ui)' }}>
                   <span style={{ width: 4, alignSelf: 'stretch', borderRadius: 99, background: T.navy, opacity: 0.6 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getProjectName(en.project_id) || en.project_name || '—'}</div>
-                    <div style={{ fontSize: 12, color: T.muted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[getClientName(en.project_id), en.notes].filter(Boolean).join(' · ') || 'Nessuna nota'}</div>
+                    <div style={{ fontSize: 12, color: T.muted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[en._offline ? '⏳ da inviare' : null, getClientName(en.project_id), en.notes].filter(Boolean).join(' · ') || 'Nessuna nota'}</div>
                   </div>
                   <div style={{ fontSize: 16, fontWeight: 700, color: T.ink, letterSpacing: '-0.01em', flexShrink: 0 }}>{formatOre(en.hours)} h</div>
                 </button>

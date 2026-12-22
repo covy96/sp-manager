@@ -1,5 +1,6 @@
 import React from 'react';
 import QuickAddFab from "./QuickAddFab";
+import OfflineBanner from "./OfflineBanner";
 import { useEffect, useRef, useState } from "react";
 import { Sentry } from "../lib/sentry";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -383,6 +384,8 @@ export default function MobileLayout({ session, children }) {
           {children}
         </ErrorBoundary>
       </main>
+
+      <OfflineBanner top={`calc(${HEADER_H} + 8px)`} />
 
       {/* ── PULSANTE + RAPIDO ── */}
       <QuickAddFab hidden={!showFab || menuOpen} />
