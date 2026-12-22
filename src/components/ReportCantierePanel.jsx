@@ -15,6 +15,8 @@ import { useStudio } from "../hooks/useStudio";
 import SlidingTabs from "./SlidingTabs";
 import { FormRow, FormGroup, inputPiatto } from "./FormRows";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { condividiFile, scaricaFile } from "../lib/condividiFile";
+import BodyPortal from "./BodyPortal";
 
 // Registra i font Groteska globalmente (una volta sola)
 registerGroteskaFonts();
@@ -123,7 +125,7 @@ async function urlToBase64(url, { maxPx = 1200, quality = 0.78, format = "image/
 
 // ── PDF generator ─────────────────────────────────────────────────────────────
 // Usa lo snapshot salvato nel report se disponibile, altrimenti le impostazioni correnti
-async function generatePdf({ report, project, studio, fotos = [] }) {
+async function generatePdf({ report, project, studio, fotos = [], modo = "download" }) {
   const s = report.header_snapshot ? { ...studio, ...report.header_snapshot } : studio;
   const doc = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4" });
   const W = 210, ml = 20, mr = 20, cw = W - ml - mr;
@@ -457,8 +459,14 @@ async function generatePdf({ report, project, studio, fotos = [] }) {
   }
 
   const safeTitle = (report.titolo || "report").replace(/[^a-zA-Z0-9_\-\. ]/g,"").trim() || "report";
+  // modo "file": ritorna il PDF come File (per la condivisione dal telefono)
+  if (modo === "file") return new File([doc.output("blob")], `${safeTitle}.pdf`, { type: "application/pdf" });
   doc.save(`${safeTitle}.pdf`);
 }
+
+const IconaCondividi = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>
+);
 
 // ── MAIN COMPONENT ────────────────────────────────────────────────────────────
 const emptyForm = (address = "") => ({
@@ -500,6 +508,25 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
   const [contacts, setContacts] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [menuReport, setMenuReport] = useState(null);
+  // Condividi PDF: id del report in preparazione + file pronto se Safari chiede un nuovo tocco
+  const [shareBusy, setShareBusy] = useState(null);
+  const [shareReady, setShareReady] = useState(null);
+  const [shareMsg, setShareMsg] = useState("");
+  const shareReport = async (r) => {
+    if (shareBusy) return;
+    setShareBusy(r.id); setShareMsg("");
+    try {
+      const { data:rf } = await supabase.from("report_cantiere_foto").select("*").eq("report_id",r.id).order("ordine",{ascending:true});
+      const file = await generatePdf({ report:r, project, studio, fotos:rf||[], modo:"file" });
+      const d = r.data_ora ? new Date(r.data_ora).toLocaleDateString("it-IT") : "";
+      const info = { title: r.titolo || "Report di cantiere", text: `Report di cantiere${project?.name ? ` · ${project.name}` : ""}${d ? ` · ${d}` : ""}` };
+      const esito = await condividiFile(file, info);
+      if (esito === "serve-tocco") setShareReady({ file, ...info });
+      else if (esito === "non-supportato") { scaricaFile(file); setShareMsg("Questo browser non permette di condividere: ho scaricato il PDF."); }
+    } catch (e) {
+      setShareMsg("Non sono riuscito a preparare il PDF: " + (e?.message || e));
+    } finally { setShareBusy(null); }
+  };
   const [previewReport, setPreviewReport] = useState(null); // report selezionato per anteprima
   const [previewFotos, setPreviewFotos]   = useState([]);
   const [form, setForm]           = useState(emptyForm());
@@ -910,6 +937,10 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                           }} style={{ ...icona, color:T.navy }}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                           </button>
+                          <button aria-label="Condividi PDF" title="Condividi (WhatsApp, Mail…)" onClick={()=>shareReport(r)} disabled={shareBusy===r.id}
+                            style={{ ...icona, color:T.navy, opacity: shareBusy===r.id ? 0.4 : 1 }}>
+                            {shareBusy===r.id ? <span className="asm-spin" style={{ width:14, height:14 }}/> : <IconaCondividi />}
+                          </button>
                           {canManage && isMobile && (
                             <div style={{ position:'relative' }}>
                               <button aria-label="Altre azioni" onClick={()=>setMenuReport(m => m === r.id ? null : r.id)} style={{ ...icona, color:T.muted, fontSize:18, fontWeight:700 }}>···</button>
@@ -1255,6 +1286,9 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
                     const { data:rf } = await supabase.from("report_cantiere_foto").select("*").eq("report_id",previewReport.id).order("ordine",{ascending:true});
                     generatePdf({ report:previewReport, project, studio, fotos:rf||[] });
                   }}>↓ PDF</Btn>
+                  <Btn ghost onClick={()=>shareReport(previewReport)} disabled={shareBusy===previewReport.id}>
+                    <span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><IconaCondividi size={15}/>{shareBusy===previewReport.id ? "Preparo…" : "Condividi"}</span>
+                  </Btn>
                   {canManage && <Btn onClick={()=>{ openEdit(previewReport); }}>Modifica</Btn>}
                 </div>
               </div>
@@ -1454,5 +1488,25 @@ export default function ReportCantierePanel({ projectId, studioId, canManage = f
     </ToolModal>
   );
 
-  return <>{widget}{modal}</>;
+  // Foglio "PDF pronto": Safari vuole un tocco nuovo per aprire la condivisione
+  const sheetShare = (shareReady || shareMsg) && (
+    <BodyPortal>
+      <div onClick={()=>{ setShareReady(null); setShareMsg(""); }} style={{ position:'fixed', inset:0, zIndex:400, background:'rgba(0,0,0,0.25)', display:'flex', alignItems:'flex-end', justifyContent:'center', padding:16 }}>
+        <div onClick={e=>e.stopPropagation()} className="asm-menu" style={{ width:'100%', maxWidth:420, background:isDark?'#1c1c1e':'#ffffff', borderRadius:16, padding:16, boxShadow:T.shadowMd, display:'flex', flexDirection:'column', gap:12, marginBottom:'env(safe-area-inset-bottom)' }}>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize:15, fontWeight:600, color:T.ink }}>{shareReady ? "PDF pronto" : "Condivisione"}</div>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize:13, color:T.muted }}>{shareReady ? shareReady.file.name : shareMsg}</div>
+          <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+            <Btn ghost onClick={()=>{ setShareReady(null); setShareMsg(""); }}>{shareReady ? "Annulla" : "Chiudi"}</Btn>
+            {shareReady && <Btn onClick={async ()=>{
+              const r = shareReady; setShareReady(null);
+              const esito = await condividiFile(r.file, { title:r.title, text:r.text });
+              if (esito === "non-supportato" || esito === "serve-tocco") scaricaFile(r.file);
+            }}><span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><IconaCondividi size={15}/>Condividi</span></Btn>}
+          </div>
+        </div>
+      </div>
+    </BodyPortal>
+  );
+
+  return <>{widget}{modal}{sheetShare}</>;
 }
