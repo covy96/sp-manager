@@ -175,8 +175,9 @@ export default function MobileLayout({ session, children }) {
     };
   }, [T.sidebarBg]);
 
-  // Il "+" rapido non serve nelle impostazioni né nelle pagine informative
-  const showFab = !/^\/(impostazioni|info|onboarding)/.test(loc.pathname);
+  // Il "+" rapido non serve nelle impostazioni, nelle pagine informative
+  // né nel dettaglio progetto, dove coprirebbe i moduli degli strumenti (report, pratiche…)
+  const showFab = !/^\/(impostazioni|info|onboarding)/.test(loc.pathname) && !/^\/progetti\/[^/]+/.test(loc.pathname);
   const handleLogout = async () => { await supabase.auth.signOut(); navigate("/login"); };
   const handleResultClick = (item) => {
     clear(); setSearchOpen(false);
