@@ -465,6 +465,8 @@ export default function ProjectDetailPage() {
   // si apre in linea al posto dei task, ricordato per progetto nella sessione.
   const toolKey = `asm_pd_tool_${projectId}`;
   const [activeTool, setActiveTool] = useState(() => {
+    // link da notifica pratica (/progetti/:id?pratica=…): apre subito Pratiche
+    if (new URLSearchParams(location.search).has("pratica")) return "pratiche";
     try { return sessionStorage.getItem(`asm_pd_tool_${projectId}`) || TOOL_ATTIVITA; } catch { return TOOL_ATTIVITA; }
   });
   useEffect(() => {

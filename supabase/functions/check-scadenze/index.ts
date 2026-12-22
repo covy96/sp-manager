@@ -1,7 +1,8 @@
 // supabase/functions/check-scadenze/index.ts
 // Cron giornaliero (es. ogni giorno alle 08:00 Europe/Rome)
 // Controlla: proforma in scadenza, commesse con residuo >60gg,
-// offerte ancora "In attesa" dopo 30 e 60 giorni
+// offerte ancora "In attesa" dopo 30 e 60 giorni,
+// pratiche edilizie con scadenza vicina o passata
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -321,6 +322,73 @@ async function checkOfferteInAttesa() {
   }
 }
 
+// ── 5. Pratiche edilizie in scadenza ────────────────────────────────────────
+// La scadenza sta nel JSON di pratiche_edilizie.note ({ scadenza, stato, ... }).
+// Avvisi agli Owner: 7 giorni prima, il giorno stesso e il giorno dopo (scaduta).
+// Una sola volta per pratica e per tipo (onlyOnce sul link con la data).
+
+function scadenzaPratica(note: string | null): { scadenza: string | null; stato: string } {
+  if (!note) return { scadenza: null, stato: "in_istruttoria" };
+  try {
+    const p = JSON.parse(note);
+    if (p && typeof p === "object") return { scadenza: p.scadenza || null, stato: p.stato || "in_istruttoria" };
+  } catch { /* nota in testo libero */ }
+  return { scadenza: null, stato: "in_istruttoria" };
+}
+
+const STATI_PRATICA_CHIUSI = ["respinta", "ritirata"];
+
+async function checkPraticheScadenze() {
+  const { data: pratiche, error } = await db
+    .from("pratiche_edilizie")
+    .select("id, studio, project_id, tipo_pratica, protocollo, note")
+    .not("note", "is", null);
+  if (error) { console.error("[pratiche]", error.message); return; }
+
+  const inScadenza: { p: any; scadenza: string; giorni: number }[] = [];
+  for (const p of (pratiche ?? [])) {
+    const { scadenza, stato } = scadenzaPratica(p.note);
+    if (!scadenza || STATI_PRATICA_CHIUSI.includes(stato)) continue;
+    const giorni = -giorniDa(String(scadenza)); // giorni mancanti
+    if (giorni === 7 || giorni === 0 || giorni === -1) inScadenza.push({ p, scadenza: String(scadenza).slice(0, 10), giorni });
+  }
+  if (!inScadenza.length) return;
+
+  const studioIds = [...new Set(inScadenza.map((x) => x.p.studio).filter(Boolean))];
+  const projectIds = [...new Set(inScadenza.map((x) => x.p.project_id).filter(Boolean))];
+  const [{ data: owners }, { data: progetti }] = await Promise.all([
+    db.from("team_members").select("studio, user_email")
+      .in("studio", studioIds).eq("role_internal", "Owner").eq("active", true),
+    projectIds.length
+      ? db.from("projects").select("id, name, deleted_at, archived").in("id", projectIds)
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const progettoById: Record<string, any> = {};
+  (progetti ?? []).forEach((pr: any) => { progettoById[pr.id] = pr; });
+
+  for (const { p, scadenza, giorni } of inScadenza) {
+    const pr = progettoById[p.project_id];
+    if (pr?.deleted_at || pr?.archived) continue;
+    const nome = `${p.tipo_pratica || "Pratica"}${p.protocollo ? ` prot. ${p.protocollo}` : ""}`;
+    const dove = pr?.name ? ` (${pr.name})` : "";
+    const [y, m, d] = scadenza.split("-");
+    const data = `${d}/${m}/${y}`;
+    const type = giorni < 0 ? "pratica_scaduta" : "pratica_in_scadenza";
+    const title = giorni < 0 ? "Pratica scaduta" : giorni === 0 ? "Pratica in scadenza oggi" : "Pratica in scadenza";
+    const message = giorni < 0
+      ? `${nome}${dove} è scaduta il ${data}`
+      : giorni === 0 ? `${nome}${dove} scade oggi` : `${nome}${dove} scade tra ${giorni} giorni (${data})`;
+    for (const o of (owners ?? []).filter((o: any) => o.studio === p.studio)) {
+      await notify({
+        studioId: p.studio, userEmail: o.user_email,
+        type, title, message,
+        link: `/progetti/${p.project_id}?pratica=${p.id}&scad=${scadenza}&g=${giorni}`,
+        onlyOnce: true,
+      });
+    }
+  }
+}
+
 // ── Entry point ───────────────────────────────────────────────────────────────
 
 serve(async (req) => {
@@ -348,6 +416,7 @@ serve(async (req) => {
       checkProformaScadenze(),
       checkCommesseResiduo(),
       checkOfferteInAttesa(),
+      checkPraticheScadenze(),
     ]);
     console.log(`[check-scadenze] completato`);
     return new Response(JSON.stringify({ success: true, date: todayISO }), {

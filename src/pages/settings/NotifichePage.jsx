@@ -14,6 +14,7 @@ const DEFAULT_PREFS = {
   nuovo_membro: true, proforma_in_scadenza: true, commessa_residuo_60gg: true,
   nota_condivisa: true, nota_aggiornata: true,
   offerta_attesa_30: true, offerta_attesa_60: true,
+  pratica_in_scadenza: true, pratica_scaduta: true,
   ore_da_compilare: true,
 };
 const ORE_ORARIO_DEFAULT = "18:00";
@@ -31,6 +32,8 @@ const NOTIF_ITEMS = [
   { key: "task_orari",            emoji: "🕗", label: "Orari degli avvisi task", isOrari: true },
   { key: "nuovo_membro",          emoji: "👤", label: "Nuovo membro aggiunto allo studio" },
   { key: "proforma_in_scadenza",  emoji: "📄", label: "Proforma in scadenza", hasDays: true },
+  { key: "pratica_in_scadenza",   emoji: "🏛️", label: "Pratica edilizia in scadenza (7 giorni prima e il giorno stesso)", soloOwner: true },
+  { key: "pratica_scaduta",       emoji: "⛔", label: "Pratica edilizia scaduta", soloOwner: true },
   { key: "commessa_residuo_60gg", emoji: "💰", label: "Commessa con residuo da +60 giorni" },
   { key: "offerta_attesa_30",     emoji: "⏳", label: "Offerta in attesa da 30 giorni", soloAlertOfferte: true },
   { key: "offerta_attesa_60",     emoji: "⌛", label: "Offerta in attesa da 60 giorni", soloAlertOfferte: true },
@@ -213,7 +216,7 @@ export default function NotifichePage() {
         <div style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted, padding: '10px 20px', borderBottom: `0.5px solid ${T.border}` }}>Tipo di notifica</div>
         {prefsLoading ? (
           <div style={{ padding: '24px 0', textAlign: 'center', fontFamily: "var(--font-ui)", fontSize: 13, color: T.muted }}>Caricamento...</div>
-        ) : NOTIF_ITEMS.filter(item => !item.soloAlertOfferte || teamMember?.alert_offerte === true).map(item => item.isOrari ? (
+        ) : NOTIF_ITEMS.filter(item => (!item.soloAlertOfferte || teamMember?.alert_offerte === true) && (!item.soloOwner || teamMember?.role_internal === "Owner")).map(item => item.isOrari ? (
           (prefs.task_scadenza_oggi || prefs.task_scaduta) && (
           <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, padding: '16px 20px', borderBottom: `0.5px solid ${T.border}` }}>
             <span style={{ fontSize: 18, flexShrink: 0 }}>{item.emoji}</span>
