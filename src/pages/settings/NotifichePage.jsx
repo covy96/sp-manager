@@ -14,7 +14,7 @@ const DEFAULT_PREFS = {
   nuovo_membro: true, proforma_in_scadenza: true, commessa_residuo_60gg: true,
   nota_condivisa: true, nota_aggiornata: true,
   offerta_attesa_30: true, offerta_attesa_60: true,
-  pratica_in_scadenza: true, pratica_scaduta: true,
+  pratica_in_scadenza: true, pratica_scaduta: true, rata_da_fatturare: true,
   ore_da_compilare: true,
 };
 const ORE_ORARIO_DEFAULT = "18:00";
@@ -34,6 +34,7 @@ const NOTIF_ITEMS = [
   { key: "proforma_in_scadenza",  emoji: "📄", label: "Proforma in scadenza", hasDays: true },
   { key: "pratica_in_scadenza",   emoji: "🏛️", label: "Pratica edilizia in scadenza (7 giorni prima e il giorno stesso)", soloOwner: true },
   { key: "pratica_scaduta",       emoji: "⛔", label: "Pratica edilizia scaduta", soloOwner: true },
+  { key: "rata_da_fatturare",     emoji: "🧾", label: "Rata da fatturare (data d'incasso prevista)", soloOwner: true },
   { key: "commessa_residuo_60gg", emoji: "💰", label: "Commessa con residuo da +60 giorni" },
   { key: "offerta_attesa_30",     emoji: "⏳", label: "Offerta in attesa da 30 giorni", soloAlertOfferte: true },
   { key: "offerta_attesa_60",     emoji: "⌛", label: "Offerta in attesa da 60 giorni", soloAlertOfferte: true },

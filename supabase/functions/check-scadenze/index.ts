@@ -2,7 +2,7 @@
 // Cron giornaliero (es. ogni giorno alle 08:00 Europe/Rome)
 // Controlla: proforma in scadenza, commesse con residuo >60gg,
 // offerte ancora "In attesa" dopo 30 e 60 giorni,
-// pratiche edilizie con scadenza vicina o passata
+// pratiche edilizie con scadenza vicina o passata, rate da fatturare oggi
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -389,6 +389,54 @@ async function checkPraticheScadenze() {
   }
 }
 
+// ── 6. Rate da fatturare (data d'incasso prevista = oggi) ───────────────────
+// suddivisione_pagamenti.data_prevista (database/rate_data_prevista.sql). Se la
+// colonna non esiste ancora la query fallisce e il controllo viene saltato.
+
+async function checkRateDaFatturare() {
+  const { data: rate, error } = await db
+    .from("suddivisione_pagamenti")
+    .select("id, studio, commessa_id, numero_rata, label, percentuale, importo_fisso, data_prevista")
+    .eq("data_prevista", todayISO)
+    .eq("pagato", false)
+    .is("deleted_at", null);
+  if (error) { console.warn("[rate] saltato:", error.message); return; }
+  if (!rate?.length) return;
+
+  const commessaIds = [...new Set(rate.map((r) => r.commessa_id).filter(Boolean))];
+  const [{ data: commesse }, { data: proforme }] = await Promise.all([
+    db.from("commesse").select("id, studio, nome_commessa, cliente, importo_offerta_base, archived, deleted_at").in("id", commessaIds),
+    db.from("proforma").select("suddivisione_pagamento_ids").is("deleted_at", null).not("suddivisione_pagamento_ids", "is", null),
+  ]);
+  const inProforma = new Set<string>();
+  (proforme ?? []).forEach((p: any) => (p.suddivisione_pagamento_ids ?? []).forEach((id: string) => inProforma.add(String(id))));
+  const commById: Record<string, any> = {};
+  (commesse ?? []).forEach((c: any) => { commById[c.id] = c; });
+
+  const studioIds = [...new Set((commesse ?? []).map((c: any) => c.studio).filter(Boolean))];
+  if (!studioIds.length) return;
+  const { data: owners } = await db.from("team_members").select("studio, user_email")
+    .in("studio", studioIds).eq("role_internal", "Owner").eq("active", true);
+
+  for (const r of rate) {
+    if (inProforma.has(String(r.id))) continue;
+    const c = commById[r.commessa_id];
+    if (!c || c.archived || c.deleted_at) continue;
+    const importo = Number(r.importo_fisso) || (Number(c.importo_offerta_base) || 0) * (Number(r.percentuale) || 0) / 100;
+    const nomeRata = r.label && !/^rata\s*\d+$/i.test(String(r.label).trim()) ? r.label : `Rata ${r.numero_rata ?? ""}`.trim();
+    const message = `${nomeRata} di "${c.nome_commessa}"${c.cliente ? ` (${c.cliente})` : ""}: oggi è la data prevista d'incasso${importo > 0 ? ` (€${Math.round(importo).toLocaleString("it-IT")})` : ""}. Puoi emettere la proforma.`;
+    for (const o of (owners ?? []).filter((o: any) => o.studio === c.studio)) {
+      await notify({
+        studioId: c.studio, userEmail: o.user_email,
+        type: "rata_da_fatturare",
+        title: "Rata da fatturare",
+        message,
+        link: `/commesse/${c.id}?rata=${r.id}`,
+      });
+    }
+  }
+}
+
 // ── Entry point ───────────────────────────────────────────────────────────────
 
 serve(async (req) => {
@@ -417,6 +465,7 @@ serve(async (req) => {
       checkCommesseResiduo(),
       checkOfferteInAttesa(),
       checkPraticheScadenze(),
+      checkRateDaFatturare(),
     ]);
     console.log(`[check-scadenze] completato`);
     return new Response(JSON.stringify({ success: true, date: todayISO }), {

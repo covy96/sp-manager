@@ -167,6 +167,12 @@ function RowMenu({ open, onOpen, onClose, items }) {
 }
 
 // ── MAIN COMPONENT ────────────────────────────────────────────────
+// La colonna suddivisione_pagamenti.data_prevista arriva con database/rate_data_prevista.sql
+const erroreDataPrevista = err => /data_prevista/.test(err?.message || "")
+  ? "Per salvare la data prevista va prima eseguito lo script SQL rate_data_prevista.sql in Supabase."
+  : null;
+const fmtDataIt = iso => { const [y, m, d] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+
 export default function CommessaDetailPage() {
   const [costiAperti, setCostiAperti] = useState(() => { try { return localStorage.getItem('asm_commessa_costi_aperti') === '1'; } catch { return false; } });
   const { T } = useTheme();
@@ -527,7 +533,7 @@ export default function CommessaDetailPage() {
     const base = rataMode === "percentuale"
       ? parseFloat((100 / n).toFixed(1))
       : parseFloat((importoBase / n).toFixed(2));
-    setRateRows(Array.from({ length: n }, (_, i) => ({ label: `Rata ${i + 1}`, value: base })));
+    setRateRows(Array.from({ length: n }, (_, i) => ({ label: `Rata ${i + 1}`, value: base, data_prevista: "" })));
     setRataStep("edit"); setRataError("");
   };
   const handleSaveRate = async e => {
@@ -540,9 +546,11 @@ export default function CommessaDetailPage() {
       percentuale: rataMode === "percentuale" ? Number(r.value) : null,
       importo_fisso: rataMode === "importo" ? Number(r.value) : null,
       pagato: false,
+      // colonna opzionale (database/rate_data_prevista.sql): inviata solo se compilata
+      ...(r.data_prevista ? { data_prevista: r.data_prevista } : {}),
     }));
     const { error: iErr } = await supabase.from("suddivisione_pagamenti").insert(payload);
-    if (iErr) { setRataError(iErr.message); setRataSaving(false); return; }
+    if (iErr) { setRataError(erroreDataPrevista(iErr) || iErr.message); setRataSaving(false); return; }
     setRataModal(false); setRataStep("config"); setRateRows([]); await loadData(); setRataSaving(false);
   };
   const handleRataValueChange = (idx, newVal) => {
@@ -563,12 +571,16 @@ export default function CommessaDetailPage() {
 
   const openEditRata = rata => {
     setEditRataData(rata);
-    setEditRataForm({ percentuale: rata.percentuale ?? "", importo_fisso: rata.importo_fisso ?? "", data_pagamento: rata.data_pagamento ?? "", pagato: rata.pagato ?? false });
+    setEditRataForm({ percentuale: rata.percentuale ?? "", importo_fisso: rata.importo_fisso ?? "", data_pagamento: rata.data_pagamento ?? "", data_prevista: rata.data_prevista ?? "", pagato: rata.pagato ?? false });
     setEditRataModal(true); setOpenMenuId(null);
   };
   const handleSaveRata = async e => {
     e.preventDefault(); setEditRataSaving(true);
-    await supabase.from("suddivisione_pagamenti").update({ percentuale: editRataForm.percentuale !== "" ? Number(editRataForm.percentuale) : null, importo_fisso: editRataForm.importo_fisso !== "" ? Number(editRataForm.importo_fisso) : null, data_pagamento: editRataForm.data_pagamento || null, pagato: editRataForm.pagato }).eq("id", editRataData.id);
+    const upd = { percentuale: editRataForm.percentuale !== "" ? Number(editRataForm.percentuale) : null, importo_fisso: editRataForm.importo_fisso !== "" ? Number(editRataForm.importo_fisso) : null, data_pagamento: editRataForm.data_pagamento || null, pagato: editRataForm.pagato };
+    // data prevista: inviata solo se cambiata (la colonna può non esistere ancora)
+    if ((editRataForm.data_prevista || null) !== (editRataData.data_prevista || null)) upd.data_prevista = editRataForm.data_prevista || null;
+    const { error: uErr } = await supabase.from("suddivisione_pagamenti").update(upd).eq("id", editRataData.id);
+    if (uErr) { showToast(erroreDataPrevista(uErr) || ("Errore: " + uErr.message)); setEditRataSaving(false); return; }
     setEditRataModal(false); setEditRataData(null); await loadData(); setEditRataSaving(false);
   };
   const handleDeleteRata = async id => {
@@ -1008,6 +1020,7 @@ export default function CommessaDetailPage() {
               </div>
             )}
             {suddivisione.map((r, i) => {
+              const oggiISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
               const imp = r.importo_fisso || (importoBase * (Number(r.percentuale) || 0) / 100);
               const pf = proformaPerRata[r.id];
               return (
@@ -1016,7 +1029,12 @@ export default function CommessaDetailPage() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>Rata {r.numero_rata || i + 1}{r.percentuale ? <span style={{ fontWeight: 400, color: T.muted }}> · {pct(r.percentuale)}</span> : null}{r.label && !/^rata\s*\d+$/i.test(r.label.trim()) ? <span style={{ fontWeight: 400, color: T.muted }}> · {r.label}</span> : null}</div>
                     <div style={{ fontSize: 12, color: r.pagato ? T.green : T.muted, marginTop: 2 }}>
-                      {r.pagato ? `pagata${r.data_pagamento ? ' ' + new Date(r.data_pagamento).toLocaleDateString('it-IT') : ''}` : pf ? <span style={{ color: T.navy }}>pf {pf.numero_proforma}</span> : 'in attesa'}
+                      {r.pagato ? `pagata${r.data_pagamento ? ' ' + new Date(r.data_pagamento).toLocaleDateString('it-IT') : ''}` : pf ? <span style={{ color: T.navy }}>pf {pf.numero_proforma}</span>
+                        : r.data_prevista
+                          ? (String(r.data_prevista).slice(0, 10) < oggiISO
+                            ? <span style={{ color: T.red, fontWeight: 600 }}>da fatturare · prevista {fmtDataIt(r.data_prevista)}</span>
+                            : <span>incasso previsto {fmtDataIt(r.data_prevista)}</span>)
+                          : 'in attesa'}
                     </div>
                   </div>
                   <span style={{ fontSize: 14, fontWeight: 650, color: T.ink }}>{currency(imp)}</span>
@@ -1416,13 +1434,13 @@ export default function CommessaDetailPage() {
           </div>
         ) : (
           <form onSubmit={handleSaveRate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginBottom: 4 }}>
-              {['Rata', rataMode === 'percentuale' ? '%' : '€'].map(h => (
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.4fr', gap: 8, marginBottom: 4 }}>
+              {['Rata', rataMode === 'percentuale' ? '%' : '€', 'Incasso previsto'].map(h => (
                 <div key={h} style={{ fontFamily: "var(--font-ui)", fontSize: 12,  color: T.muted }}>{h}</div>
               ))}
             </div>
             {rateRows.map((r, i) => (
-              <div key={i} style={{ display:'grid', gridTemplateColumns:'2fr 1fr', gap:8 }}>
+              <div key={i} style={{ display:'grid', gridTemplateColumns:'1.2fr 1fr 1.4fr', gap:8 }}>
                 <div style={{ padding:'8px 12px', border:`0.5px solid ${T.border}`, borderRadius: T.radiusSm, background:T.surface2, fontFamily:"var(--font-ui)", fontSize: 14, color:T.muted, display:'flex', alignItems:'center' }}>
                   {r.label}
                 </div>
@@ -1433,6 +1451,8 @@ export default function CommessaDetailPage() {
                   disabled={i === rateRows.length - 1}
                   style={{ background: i === rateRows.length - 1 ? T.surface2 : T.inputBg, color: i === rateRows.length - 1 ? T.muted : T.inputText }}
                 />
+                <Input type="date" value={r.data_prevista || ""} aria-label={`Incasso previsto ${r.label}`}
+                  onChange={e => setRateRows(prev => prev.map((x, j) => j === i ? { ...x, data_prevista: e.target.value } : x))} />
               </div>
             ))}
             {(() => {
@@ -1472,6 +1492,8 @@ export default function CommessaDetailPage() {
           <form onSubmit={handleSaveRata} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div><FieldLabel>Percentuale</FieldLabel><Input type="number" value={editRataForm.percentuale ?? ""} onChange={e => setEditRataForm(p => ({ ...p, percentuale: e.target.value }))} /></div>
             <div><FieldLabel>Importo fisso</FieldLabel><Input type="number" value={editRataForm.importo_fisso ?? ""} onChange={e => setEditRataForm(p => ({ ...p, importo_fisso: e.target.value }))} /></div>
+            <div><FieldLabel>Incasso previsto</FieldLabel><Input type="date" value={editRataForm.data_prevista ?? ""} onChange={e => setEditRataForm(p => ({ ...p, data_prevista: e.target.value }))} />
+              <div style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: T.muted, marginTop: 4 }}>Quando pensi di fatturarla: serve per la previsione incassi in Statistiche e per l'avviso "rata da fatturare".</div></div>
             <div><FieldLabel>Data pagamento</FieldLabel><Input type="date" value={editRataForm.data_pagamento ?? ""} onChange={e => setEditRataForm(p => ({ ...p, data_pagamento: e.target.value }))} /></div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontFamily: "var(--font-ui)", fontSize: 13, color: T.ink }}>
               <Toggle size="sm" checked={editRataForm.pagato ?? false} onChange={v => setEditRataForm(p => ({ ...p, pagato: v }))} />Segna come pagata

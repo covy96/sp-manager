@@ -98,7 +98,10 @@ export function importoProforma(p, rateById, commById) {
 
 /**
  * Incassi previsti: proforma emesse non pagate per mese di scadenza (prossimi
- * 12 mesi, + scadute + oltre), più le rate non ancora in proforma (senza data).
+ * 12 mesi, + scadute + oltre), più le rate non ancora in proforma: quelle con
+ * una data prevista (suddivisione_pagamenti.data_prevista) vanno nel loro mese
+ * (se la data è passata, nel mese corrente = "da fatturare in ritardo"), le
+ * altre restano senza data in "Rate da fatturare".
  */
 export function calcolaIncassiPrevisti({ commesse, rate, proforma, oggi = oggiLocale(), mesi = 12 }) {
   const commById = Object.fromEntries(commesse.map(c => [c.id, c]));
@@ -106,7 +109,7 @@ export function calcolaIncassiPrevisti({ commesse, rate, proforma, oggi = oggiLo
   const start = new Date(oggi.getFullYear(), oggi.getMonth(), 1);
   const buckets = Array.from({ length: mesi }, (_, i) => {
     const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
-    return { key: meseKey(d), label: `${MESI[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`, importo: 0, n: 0 };
+    return { key: meseKey(d), label: `${MESI[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`, importo: 0, n: 0, rate: 0, nRate: 0 };
   });
   const byKey = Object.fromEntries(buckets.map(b => [b.key, b]));
   const scadute = []; // proforma oltre la scadenza
@@ -132,16 +135,23 @@ export function calcolaIncassiPrevisti({ commesse, rate, proforma, oggi = oggiLo
 
   // Rate ancora da fatturare (non pagate e in nessuna proforma) delle commesse attive
   const daFattMap = {};
+  let senzaDataRate = 0, nSenzaDataRate = 0, rateInRitardo = 0, nRateInRitardo = 0, oltreRate = 0;
   for (const r of rate) {
     if (r.pagato || inProforma.has(r.id)) continue;
     const c = commById[r.commessa_id];
     if (!c || c.archived) continue;
     const v = importoRata(r, c);
     if (v <= 0) continue;
-    const e = daFattMap[c.id] || (daFattMap[c.id] = { commessaId: c.id, commessa: c.nome_commessa || "—", cliente: norm(c.cliente) || "—", importo: 0, n: 0 });
+    const e = daFattMap[c.id] || (daFattMap[c.id] = { commessaId: c.id, commessa: c.nome_commessa || "—", cliente: norm(c.cliente) || "—", importo: 0, n: 0, prossima: null, inRitardo: false });
     e.importo += v; e.n++;
+    const dp = parseDay(r.data_prevista);
+    if (!dp) { senzaDataRate += v; nSenzaDataRate++; continue; }
+    if (!e.prossima || dp < e.prossima) e.prossima = dp;
+    if (dp < oggi) { e.inRitardo = true; rateInRitardo += v; nRateInRitardo++; }
+    const b = dp < start ? buckets[0] : byKey[meseKey(dp)];
+    if (b) { b.rate += v; b.nRate++; } else { oltreRate += v; }
   }
-  const daFatturare = Object.values(daFattMap).sort((a, b) => b.importo - a.importo);
+  const daFatturare = Object.values(daFattMap).sort((a, b) => (b.inRitardo - a.inRitardo) || b.importo - a.importo);
 
   const totScaduto = scadute.reduce((s, x) => s + x.importo, 0);
   const totMesi = buckets.reduce((s, b) => s + b.importo, 0);
@@ -153,6 +163,8 @@ export function calcolaIncassiPrevisti({ commesse, rate, proforma, oggi = oggiLo
     oltre, nOltre, senzaScad, nSenzaScad,
     daFatturare, totDaFatturare: daFatturare.reduce((s, x) => s + x.importo, 0),
     nRateDaFatturare: daFatturare.reduce((s, x) => s + x.n, 0),
+    totRateMesi: buckets.reduce((s, b) => s + b.rate, 0),
+    oltreRate, senzaDataRate, nSenzaDataRate, rateInRitardo, nRateInRitardo,
   };
 }
 
